@@ -1,5 +1,15 @@
 import { isAdmin, json } from "../../_utils/admin.js";
 
+async function writeActivity(env, action, details, reference = "") {
+  try {
+    await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "logAdminActivity", apiKey: env.ORDER_API_SECRET,
+        entry: { action, details, reference, createdAt: new Date().toISOString() } })
+    });
+  } catch { /* Audit logging must not interrupt the main admin operation. */ }
+}
+
 async function sheetsRequest(env, action, extra = {}) {
   const response = await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
     method: "POST",
@@ -34,6 +44,7 @@ export async function onRequestPost({ request, env }) {
       return json({ success: false, message: "দুটি চার্জই ০ থেকে ১,০০,০০০ টাকার মধ্যে পূর্ণসংখ্যা হতে হবে।" }, 400);
     }
     const data = await sheetsRequest(env, "updateDeliverySettings", { settings: { insideDhaka: inside, outsideDhaka: outside } });
+    await writeActivity(env, "Delivery settings updated", `Inside Dhaka: ${inside} BDT; Outside Dhaka: ${outside} BDT`);
     return json({ success: true, settings: data.settings, message: "ডেলিভারি চার্জ সংরক্ষণ হয়েছে।" });
   } catch {
     return json({ success: false, message: "ডেলিভারি চার্জ সংরক্ষণ করা যায়নি।" }, 502);
