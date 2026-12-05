@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ShoppingBag, MapPin, Phone, Mail, ArrowUpRight, Facebook } from "lucide-react";
+import { ShoppingBag, MapPin, Phone, Mail, ArrowUpRight, Facebook, Instagram, Youtube, MessageCircle, Users } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import settings from "../../data/settings.json";
 
@@ -67,23 +67,37 @@ export default function Footer() {
 
         <div>
           <h3 className="text-sm font-bold text-white">{t("যোগাযোগ করুন", "Get in touch")}</h3>
-          <div className="mt-4 grid gap-4 text-sm">
-            {settings.contact.phone && (
-              <a href={`tel:${settings.contact.phone}`} className="flex items-start gap-3 text-slate-400 transition hover:text-brand-300">
-                <Phone size={17} className="mt-0.5 shrink-0 text-brand-400" />
-                <span>{settings.contact.phone}</span>
-              </a>
-            )}
-            {settings.contact.email && (
-              <a href={`mailto:${settings.contact.email}`} className="flex items-start gap-3 break-all text-slate-400 transition hover:text-brand-300">
-                <Mail size={17} className="mt-0.5 shrink-0 text-brand-400" />
-                <span>{settings.contact.email}</span>
-              </a>
-            )}
-            <div className="flex items-start gap-3 text-slate-400">
-              <MapPin size={17} className="mt-0.5 shrink-0 text-brand-400" />
+          <div className="mt-4 grid gap-3 text-sm">
+            <a href={`tel:${settings.contact.phone}`} className="flex items-center gap-3 text-slate-400 transition hover:text-brand-300">
+              <Phone size={17} className="shrink-0 text-brand-400" />
+              <span>{settings.contact.phone}</span>
+            </a>
+            <a href={`mailto:${settings.contact.email}`} className="flex items-center gap-3 break-all text-slate-400 transition hover:text-brand-300">
+              <Mail size={17} className="shrink-0 text-brand-400" />
+              <span>{settings.contact.email}</span>
+            </a>
+            <div className="flex items-center gap-3 text-slate-400">
+              <MapPin size={17} className="shrink-0 text-brand-400" />
               <span>{t("বাংলাদেশজুড়ে ডেলিভারি", "Delivery across Bangladesh")}</span>
             </div>
+          </div>
+          <div className="mt-6">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">{t("আমাদের সোশ্যাল মিডিয়া", "Connect with us")}</h4>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[
+                { label: "Facebook Page", href: "https://www.facebook.com/share/1CgomDSThh/", Icon: Facebook },
+                { label: "WhatsApp", href: "https://wa.me/8801842409206", Icon: MessageCircle },
+                { label: "Instagram", href: "https://www.instagram.com/digitalpoint009", Icon: Instagram },
+                { label: "Facebook Group", href: "https://www.facebook.com/share/g/1DnSeRmDhZ/", Icon: Users },
+                { label: "YouTube", href: "https://www.youtube.com/@digitalpoint-f6e", Icon: Youtube }
+              ].map(({ label, href, Icon }) => (
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}
+                  className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/5 text-slate-300 transition hover:border-brand-400/50 hover:bg-brand-500/15 hover:text-brand-300">
+                  <Icon size={18} />
+                </a>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">{t("Facebook, WhatsApp, Instagram, Group ও YouTube-এ আমাদের সঙ্গে যুক্ত থাকুন।", "Follow Digital Point on Facebook, WhatsApp, Instagram, our Group and YouTube.")}</p>
           </div>
         </div>
       </div>
