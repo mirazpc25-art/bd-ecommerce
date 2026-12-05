@@ -1,9 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, LoaderCircle, MapPin, PackageCheck, ShieldCheck } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useCommerce } from "../context/CommerceContext";
-import settings from "../data/settings.json";
 
 const money = (value) => `৳${Number(value || 0).toLocaleString("en-BD")}`;
 const localized = (value, language) => typeof value === "object" && value !== null
@@ -21,15 +20,30 @@ export default function Checkout({ kind }) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(null);
+  const [deliverySettings, setDeliverySettings] = useState(null);
+  const [settingsLoading, setSettingsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/delivery-settings")
+      .then(response => response.json().then(data => ({ ok: response.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok || !data.success) throw new Error(data.message || "ডেলিভারি চার্জ পাওয়া যায়নি।");
+        if (active) setDeliverySettings(data.settings);
+      })
+      .catch(() => { if (active) setDeliverySettings(null); })
+      .finally(() => { if (active) setSettingsLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0),
     [items]
   );
   const configuredFee = form.deliveryArea === "insideDhaka"
-    ? settings.delivery?.insideDhaka
-    : settings.delivery?.outsideDhaka;
-  const deliveryFee = Number.isFinite(Number(configuredFee)) && configuredFee !== null
+    ? deliverySettings?.insideDhaka
+    : deliverySettings?.outsideDhaka;
+  const deliveryFee = deliverySettings && Number.isFinite(Number(configuredFee))
     ? Number(configuredFee) : null;
   const total = subtotal + (deliveryFee ?? 0);
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -37,6 +51,7 @@ export default function Checkout({ kind }) {
   const submitOrder = async (event) => {
     event.preventDefault();
     setError("");
+    if (settingsLoading || deliveryFee === null) return setError(t("ডেলিভারি চার্জ লোড হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।", "Delivery fee is not available. Refresh and try again."));
     if (!items.length) return setError(t("আপনার কার্ট খালি।", "Your cart is empty."));
     if (!/^01[3-9]\d{8}$/.test(form.phone.trim())) {
       return setError(t("সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন।", "Enter a valid 11-digit Bangladesh mobile number."));
@@ -139,13 +154,13 @@ export default function Checkout({ kind }) {
           </div>
           <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
             <div className="flex justify-between text-slate-500"><span>{t("সাবটোটাল", "Subtotal")}</span><span>{money(subtotal)}</span></div>
-            <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{deliveryFee === null ? t("নিশ্চিত করা হবে", "To be confirmed") : money(deliveryFee)}</span></div>
+            <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{settingsLoading ? t("লোড হচ্ছে...", "Loading...") : deliveryFee === null ? t("লোড হয়নি", "Unavailable") : money(deliveryFee)}</span></div>
             <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>{t("মোট পণ্য/সার্ভিস মূল্য", "Total before delivery")}</span><span className="text-brand-700">{money(total)}</span></div>
           </div>
-          {deliveryFee === null && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ এখনো নির্ধারণ করা হয়নি। অর্ডার নিশ্চিত করার সময় চার্জ জানানো হবে।", "Delivery fee is not configured yet. We will confirm it with you before dispatch.")}</p>}
+          {(settingsLoading || deliveryFee === null) && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ লোড করা যাচ্ছে না। চার্জ নিশ্চিত না হওয়া পর্যন্ত অর্ডার নেওয়া হবে না।", "Delivery fee is unavailable. Orders cannot be submitted until it is loaded.")}</p>}
           <div className="mt-4 flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600"><ShieldCheck size={17} className="shrink-0 text-brand-600" />{t("পেমেন্ট: পণ্য হাতে পেয়ে Cash on Delivery", "Payment: Cash on Delivery")}</div>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <button disabled={submitting} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+          <button disabled={submitting || settingsLoading || deliveryFee === null} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
             {submitting ? <><LoaderCircle size={18} className="animate-spin" />{t("অর্ডার পাঠানো হচ্ছে...", "Submitting...")}</> : t("অর্ডার কনফার্ম করুন", "Place order")}
           </button>
           <p className="mt-3 text-center text-[11px] leading-5 text-slate-400">{t("অর্ডার জমা দেওয়ার পর ফোনে নিশ্চিত করা হতে পারে।", "We may call to confirm your order.")}</p>
