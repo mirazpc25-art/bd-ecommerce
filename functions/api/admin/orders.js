@@ -22,7 +22,7 @@ async function updateProductStock(env, order, direction) {
   const response = await fetch(url, { headers });
   const file = await response.json().catch(() => null);
   if (!response.ok || !file?.content) throw new Error("Could not load product catalog");
-  const binary = atob(file.content.replace(/\\n/g, ""));
+  const binary = atob(file.content.replace(/\s/g, ""));
   const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
   const products = JSON.parse(new TextDecoder().decode(bytes));
   const changes = [];
