@@ -28,16 +28,16 @@ export default function App() {
       <Route element={<SiteLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/account" element={<Account />} />
-        <Route path="/about" element={<InformationPages />} />
-        <Route path="/contact" element={<InformationPages />} />
-        <Route path="/privacy-policy" element={<InformationPages />} />
-        <Route path="/terms-conditions" element={<InformationPages />} />
-        <Route path="/return-policy" element={<InformationPages />} />
-        <Route path="/refund-policy" element={<InformationPages />} />
-        <Route path="/cancellation-policy" element={<InformationPages />} />
-        <Route path="/shipping-delivery-policy" element={<InformationPages />} />
-        <Route path="/service-policy" element={<InformationPages />} />
-        <Route path="/warranty-policy" element={<InformationPages />} />
+        <Route path="/about" element={<InformationPages slug="about" />} />
+        <Route path="/contact" element={<InformationPages slug="contact" />} />
+        <Route path="/privacy-policy" element={<InformationPages slug="privacy-policy" />} />
+        <Route path="/terms-conditions" element={<InformationPages slug="terms-conditions" />} />
+        <Route path="/return-policy" element={<InformationPages slug="return-policy" />} />
+        <Route path="/refund-policy" element={<InformationPages slug="refund-policy" />} />
+        <Route path="/cancellation-policy" element={<InformationPages slug="cancellation-policy" />} />
+        <Route path="/shipping-delivery-policy" element={<InformationPages slug="shipping-delivery-policy" />} />
+        <Route path="/service-policy" element={<InformationPages slug="service-policy" />} />
+        <Route path="/warranty-policy" element={<InformationPages slug="warranty-policy" />} />
         <Route path="/products" element={<Products />} />
         <Route path="/products/:id" element={<ItemDetails kind="product" />} />
         <Route path="/services" element={<Services />} />
