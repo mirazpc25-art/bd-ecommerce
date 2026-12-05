@@ -96,3 +96,13 @@ After updating the repository, update the Apps Script code:
 The script creates a `Customers` sheet automatically when the first customer registers. It adds a `Customer ID` column to the `Orders` sheet and links new orders placed by logged-in customers. Passwords are stored as PBKDF2 hashes with per-customer random salts, never as plain text.
 
 Customers can open `/account` to register, log in, update their profile, change their password after confirming the current password, and view their own orders. Guest checkout remains available. Password reset by phone/email OTP is not enabled because no free verified OTP/email delivery service is connected.
+
+
+## Admin Activity Log
+The Admin Dashboard now includes `/admin/activity`. It records catalog changes, delivery-setting updates, and order-status changes in a Google Sheets tab named `Activity Log`. The tab is created automatically when the first activity is recorded.
+
+After updating `docs/GOOGLE_SHEETS_SETUP.gs`, save the full script and deploy it as a new version:
+1. Open the linked Google Sheet → Extensions → Apps Script.
+2. Replace the script with the latest repository file and Save.
+3. Deploy → Manage deployments → Edit → New version → Deploy.
+4. Keep the existing Cloudflare `GOOGLE_APPS_SCRIPT_URL` and `ORDER_API_SECRET` values unchanged.
