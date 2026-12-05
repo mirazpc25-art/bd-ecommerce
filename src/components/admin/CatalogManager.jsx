@@ -3,7 +3,7 @@ import { Plus, Pencil, Trash2, Save, X, RefreshCw, Search } from "lucide-react";
 
 const EMPTY = { name: "", slug: "", category: "", price: "", oldPrice: "", stock: "0", shortDescription: "", description: "", image: "", active: true, featured: false, sku: "", purchasePrice: "", specifications: "" };
 const label = value => typeof value === "object" && value ? value.bn || value.en || "" : value || "";
-const slugify = value => String(value || "").toLowerCase().trim().replace(/[^a-z0-9-বাংলা\s-]/g, "").replace(/\s+/g, "-");
+const slugify = value => String(value || "").toLowerCase().trim().replace(/[^a-z0-9\u0980-\u09FF\s-]/g, "").replace(/\s+/g, "-");
 
 export default function CatalogManager({ kind = "products" }) {
   const isProduct = kind === "products";
