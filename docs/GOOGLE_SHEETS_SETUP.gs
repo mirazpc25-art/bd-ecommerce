@@ -177,7 +177,7 @@ function getCustomerByPhone(phone) {
   try {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Customers");
     if (!sheet || sheet.getLastRow() < 2) return output({ success: true, customer: null });
-    var normalized = String(phone || "").replace(/[\\s-]/g, "");
+    var normalized = String(phone || "").replace(/[\s-]/g, "");
     var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 10).getValues();
     for (var i = 0; i < rows.length; i++) {
       if (String(rows[i][2]) === normalized) {
@@ -204,11 +204,11 @@ function createCustomer(customer) {
     var sheet = ss.getSheetByName("Customers") || ss.insertSheet("Customers");
     var headers = ["Customer ID", "Name", "Phone", "Email", "District", "Area", "Address", "Salt", "Password Hash", "Created At"];
     if (sheet.getLastRow() === 0) sheet.appendRow(headers);
-    var phone = String(customer.phone).replace(/[\\s-]/g, "");
+    var phone = String(customer.phone).replace(/[\s-]/g, "");
     if (sheet.getLastRow() > 1) {
       var phones = sheet.getRange(2, 3, sheet.getLastRow() - 1, 1).getValues();
       if (phones.some(function(row) { return String(row[0]) === phone; })) {
-        return output({ success: false, message: "Phone already registered" });
+        return output({ success: true, customer: null });
       }
     }
     var id = Utilities.getUuid();
