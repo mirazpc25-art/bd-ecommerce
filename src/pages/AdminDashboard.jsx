@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import CatalogManager from "../components/admin/CatalogManager";
+import { CategoryManager, InventoryManager, ReportsManager, CustomersManager } from "../components/admin/AdminExtraSections";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Box, CheckCircle2, Clock3, LayoutDashboard,
   LogOut, Menu, Package, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X
@@ -62,8 +63,8 @@ function Login({ onLogin }) {
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const activePage = pathname.endsWith("/orders") ? "orders" : pathname.endsWith("/settings") ? "settings" : pathname.endsWith("/products") ? "products" : pathname.endsWith("/services") ? "services" : pathname.endsWith("/categories") ? "categories" : "overview";
-  const pageTitle = ({orders:"Orders",settings:"Settings",products:"Products",services:"Services",categories:"Categories"})[activePage] || "Dashboard Overview";
+  const activePage = pathname.endsWith("/orders") ? "orders" : pathname.endsWith("/settings") ? "settings" : pathname.endsWith("/products") ? "products" : pathname.endsWith("/services") ? "services" : pathname.endsWith("/categories") ? "categories" : pathname.endsWith("/inventory") ? "inventory" : pathname.endsWith("/customers") ? "customers" : pathname.endsWith("/reports") ? "reports" : "overview";
+  const pageTitle = ({orders:"Orders",settings:"Settings",products:"Products",services:"Services",categories:"Categories",inventory:"Inventory",customers:"Customers",reports:"Sales & Reports"})[activePage] || "Dashboard Overview";
   const [authenticated, setAuthenticated] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -194,7 +195,10 @@ export default function AdminDashboard() {
       <button onClick={() => { setMobileNav(false); navigate("/admin/settings"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "settings" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Settings size={18}/> Settings</button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/products"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "products" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Package size={18}/> Products</button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/services"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "services" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><ShoppingBag size={18}/> Services</button>
-      <button onClick={() => { setMobileNav(false); navigate("/admin/categories"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "categories" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Box size={18}/> Categories</button>
+      <button onClick={() => { setMobileNav(false); navigate("/admin/categories"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "categories" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Box size={18}/> Categories</button>      <button onClick={() => { setMobileNav(false); navigate("/admin/inventory"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "inventory" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Truck size={18}/> Inventory</button>
+      <button onClick={() => { setMobileNav(false); navigate("/admin/customers"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "customers" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Activity size={18}/> Customers</button>
+      <button onClick={() => { setMobileNav(false); navigate("/admin/reports"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "reports" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><ArrowUpRight size={18}/> Reports</button>
+
     </div>
     <div className="mt-auto border-t border-white/10 p-4">
       <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/5 p-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"><ShieldCheck size={18}/></div><div><p className="text-sm font-bold text-white">Administrator</p><p className="text-xs text-slate-400">নিরাপদ সেশন</p></div></div>
@@ -243,7 +247,10 @@ export default function AdminDashboard() {
         </>}
 {activePage === "products" && <CatalogManager kind="products"/>}
 {activePage === "services" && <CatalogManager kind="services"/>}
-{activePage === "categories" && <div className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="text-xl font-extrabold">Category Management</h2><p className="mt-2 text-sm text-slate-500">পণ্য ও সার্ভিসের ক্যাটাগরি ব্যবস্থাপনা Catalog Manager-এর পরবর্তী ধাপে যুক্ত হবে।</p></div>}
+{activePage === "categories" && <CategoryManager/>}
+{activePage === "inventory" && <InventoryManager/>}
+{activePage === "customers" && <CustomersManager/>}
+{activePage === "reports" && <ReportsManager orders={orders}/> }
 {activePage === "settings" && <>
 <section ref={settingsSectionRef} id="admin-settings" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-start gap-3">
