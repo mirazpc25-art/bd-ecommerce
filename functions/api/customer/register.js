@@ -3,7 +3,7 @@ export async function onRequestPost({request,env}) {
   try {
     if(!env.ADMIN_SESSION_SECRET) return json({success:false,message:"অ্যাকাউন্ট সিস্টেমের নিরাপত্তা সেটআপ নেই।"},503);
     const body=await request.json();
-    const name=String(body?.name||"").trim(), phone=String(body?.phone||"").replace(/[\s-]/g,""), password=String(body?.password||"");
+    const name=String(body?.name||"").trim(), phone=normalizeBangladeshPhone(body?.phone), password=String(body?.password||"");
     if(name.length<2 || name.length>120 || !/^01[3-9]\d{8}$/.test(phone) || password.length<8 || password.length>128)
       return json({success:false,message:"নাম, সঠিক মোবাইল নম্বর ও কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন।"},400);
     const salt=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
