@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, LoaderCircle, MapPin, PackageCheck, ShieldCheck } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useCommerce } from "../context/CommerceContext";
@@ -13,7 +13,6 @@ const localized = (value, language) => typeof value === "object" && value !== nu
 export default function Checkout({ kind }) {
   const { language, t } = useLanguage();
   const { productCart, serviceCart, clearCart } = useCommerce();
-  const navigate = useNavigate();
   const items = kind === "product" ? productCart : serviceCart;
   const [form, setForm] = useState({
     name: "", phone: "", email: "", deliveryArea: "insideDhaka",
