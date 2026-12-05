@@ -30,6 +30,7 @@ export default function App() {
         <Route path="/account" element={<Account />} />
         <Route path="/about" element={<InformationPages slug="about" />} />
         <Route path="/contact" element={<InformationPages slug="contact" />} />
+        <Route path="/policies" element={<InformationPages slug="policies" />} />
         <Route path="/privacy-policy" element={<InformationPages slug="privacy-policy" />} />
         <Route path="/terms-conditions" element={<InformationPages slug="terms-conditions" />} />
         <Route path="/return-policy" element={<InformationPages slug="return-policy" />} />
