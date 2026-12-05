@@ -205,6 +205,7 @@ function createCustomer(customer) {
     lock.waitLock(20000);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ss.getSheetByName("Customers") || ss.insertSheet("Customers");
+    sheet.getRange("C:C").setNumberFormat("@");
     var headers = ["Customer ID", "Name", "Phone", "Email", "District", "Area", "Address", "Salt", "Password Hash", "Created At"];
     if (sheet.getLastRow() === 0) sheet.appendRow(headers);
     var phone = String(customer.phone).replace(/[\s-]/g, "");
