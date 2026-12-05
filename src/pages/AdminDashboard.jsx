@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import CatalogManager from "../components/admin/CatalogManager";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Box, CheckCircle2, Clock3, LayoutDashboard,
   LogOut, Menu, Package, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X
@@ -61,8 +62,8 @@ function Login({ onLogin }) {
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const activePage = pathname.endsWith("/orders") ? "orders" : pathname.endsWith("/settings") ? "settings" : "overview";
-  const pageTitle = activePage === "orders" ? "Orders" : activePage === "settings" ? "Settings" : "Dashboard Overview";
+  const activePage = pathname.endsWith("/orders") ? "orders" : pathname.endsWith("/settings") ? "settings" : pathname.endsWith("/products") ? "products" : pathname.endsWith("/services") ? "services" : pathname.endsWith("/categories") ? "categories" : "overview";
+  const pageTitle = ({orders:"Orders",settings:"Settings",products:"Products",services:"Services",categories:"Categories"})[activePage] || "Dashboard Overview";
   const [authenticated, setAuthenticated] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -191,6 +192,9 @@ export default function AdminDashboard() {
       <button onClick={() => { setMobileNav(false); navigate("/admin"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "overview" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><LayoutDashboard size={18}/> Overview</button>
       <button onClick={() => { setFilter("All"); setMobileNav(false); navigate("/admin/orders"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "orders" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Package size={18}/> Orders <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-xs">{orders.length}</span></button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/settings"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "settings" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Settings size={18}/> Settings</button>
+      <button onClick={() => { setMobileNav(false); navigate("/admin/products"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "products" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Package size={18}/> Products</button>
+      <button onClick={() => { setMobileNav(false); navigate("/admin/services"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "services" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><ShoppingBag size={18}/> Services</button>
+      <button onClick={() => { setMobileNav(false); navigate("/admin/categories"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "categories" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Box size={18}/> Categories</button>
     </div>
     <div className="mt-auto border-t border-white/10 p-4">
       <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/5 p-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"><ShieldCheck size={18}/></div><div><p className="text-sm font-bold text-white">Administrator</p><p className="text-xs text-slate-400">নিরাপদ সেশন</p></div></div>
@@ -204,7 +208,7 @@ export default function AdminDashboard() {
     <main className="min-w-0 flex-1 lg:ml-64">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur sm:px-7">
         <div className="flex items-center gap-3"><button onClick={() => setMobileNav(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={21}/></button><div><h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">{pageTitle}</h1><p className="hidden text-xs text-slate-500 sm:block">{activePage === "orders" ? "সব অর্ডার দেখুন ও Status পরিবর্তন করুন" : activePage === "settings" ? "ডেলিভারি চার্জ ও শপ সেটিংস পরিচালনা করুন" : "আপনার অনলাইন শপের সার্বিক চিত্র"}</p></div></div>
-        <button onClick={activePage === "settings" ? loadDeliverySettings : loadOrders} disabled={activePage === "settings" ? settingsLoading : loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"><RefreshCw size={16} className={(activePage === "settings" ? settingsLoading : loading) ? "animate-spin" : ""}/><span className="hidden sm:inline">Refresh</span></button>
+        <button onClick={activePage === "settings" ? loadDeliverySettings : activePage === "products" || activePage === "services" ? () => window.location.reload() : loadOrders} disabled={activePage === "settings" ? settingsLoading : loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"><RefreshCw size={16} className={(activePage === "settings" ? settingsLoading : loading) ? "animate-spin" : ""}/><span className="hidden sm:inline">Refresh</span></button>
       </header>
       <div className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7">
         {error && <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700"><span>{error}</span><button onClick={() => setError("")}><X size={17}/></button></div>}
@@ -237,6 +241,9 @@ export default function AdminDashboard() {
           <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">দেখানো হচ্ছে {filtered.length} টি / মোট {orders.length} টি অর্ডার</div>
         </section>
         </>}
+{activePage === "products" && <CatalogManager kind="products"/>}
+{activePage === "services" && <CatalogManager kind="services"/>}
+{activePage === "categories" && <div className="rounded-2xl border border-slate-200 bg-white p-6"><h2 className="text-xl font-extrabold">Category Management</h2><p className="mt-2 text-sm text-slate-500">পণ্য ও সার্ভিসের ক্যাটাগরি ব্যবস্থাপনা Catalog Manager-এর পরবর্তী ধাপে যুক্ত হবে।</p></div>}
 {activePage === "settings" && <>
 <section ref={settingsSectionRef} id="admin-settings" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-start gap-3">
