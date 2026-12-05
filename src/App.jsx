@@ -6,11 +6,13 @@ import Services from "./pages/Services";
 import ItemDetails from "./pages/ItemDetails";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
+import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
   return (
     <Routes>
+      <Route path="/admin" element={<AdminDashboard />} />
       <Route element={<SiteLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/products" element={<Products />} />
