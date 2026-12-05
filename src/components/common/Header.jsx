@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { ShoppingBag, Menu, X, ChevronRight, ShoppingCart, ClipboardList, UserRound } from "lucide-react";
+import { Menu, X, ChevronRight, ShoppingCart, ClipboardList, UserRound } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useCommerce } from "../../context/CommerceContext";
 
@@ -19,14 +19,15 @@ export default function Header() {
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm shadow-slate-900/[0.03] backdrop-blur-xl">
       <div className="container-shell flex h-[68px] items-center justify-between gap-3">
         <Link to="/" onClick={closeMenu} className="group flex min-w-0 items-center gap-2.5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-500 text-white shadow-md shadow-brand-500/20 transition-transform group-hover:-rotate-3"><ShoppingBag size={21} strokeWidth={2.2} /></span>
-          <span className="truncate text-base font-extrabold tracking-tight text-slate-900">{t("আমাদের শপ", "Our Store")}</span>
+          <img src="/digital-point-logo.svg" alt="Digital Point logo" className="h-11 w-11 shrink-0 object-contain transition-transform group-hover:scale-105" />
+          <span className="truncate text-lg font-extrabold tracking-tight text-slate-900">Digital Point</span>
         </Link>
         <nav className="hidden items-center gap-7 md:flex" aria-label="Main navigation">
           <NavLink to="/" end className={navClass}>{t("হোম", "Home")}</NavLink>
           <NavLink to="/products" className={navClass}>{t("পণ্য", "Products")}</NavLink>
           <NavLink to="/services" className={navClass}>{t("সার্ভিস", "Services")}</NavLink>
           <NavLink to="/account" className={navClass}>{t("অ্যাকাউন্ট", "Account")}</NavLink>
+          <NavLink to="/policies" className={navClass}>{t("নীতিমালা ও তথ্য", "Policies & Information")}</NavLink>
         </nav>
         <div className="flex shrink-0 items-center gap-1.5">
           <Link to="/account" aria-label={t("আমার অ্যাকাউন্ট", "My account")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><UserRound size={19} /></Link>
