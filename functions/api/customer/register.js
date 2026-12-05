@@ -1,4 +1,4 @@
-import { createCustomerSession, passwordHash, sheetsRequest, json, sessionCookie } from "../../_utils/customer.js";
+import { createCustomerSession, passwordHash, sheetsRequest, json, sessionCookie, normalizeBangladeshPhone } from "../../_utils/customer.js";
 export async function onRequestPost({request,env}) {
   try {
     if(!env.ADMIN_SESSION_SECRET) return json({success:false,message:"অ্যাকাউন্ট সিস্টেমের নিরাপত্তা সেটআপ নেই।"},503);
