@@ -57,16 +57,30 @@ The checkout page reads the latest saved amounts automatically. The order API in
 
 No new Cloudflare secrets are required. Keep the existing `GOOGLE_APPS_SCRIPT_URL` and `ORDER_API_SECRET` secrets unchanged.
 
-## What this version manages
+## Admin sections and additional setup
 
-- Overview counts and order totals
-- Search by Order ID, customer name, phone, and area
-- Filter by order status
-- View customer, address, item, and payment details
-- Update order status: Pending, Confirmed, Processing, Shipped, Delivered, Cancelled
-- Manage inside-Dhaka and outside-Dhaka delivery fees from Settings
+The Admin sidebar now has separate pages for Overview, Orders, Products, Services, Categories, Inventory, Customers, Reports, and Settings.
 
-Product/service catalog editing and customer account management are not included in this first admin release.
+### GitHub catalog access
+
+Product, Service, and Category records are stored in the repository JSON files. To let the secure Cloudflare Function update those files:
+
+1. Create a GitHub Fine-grained Personal Access Token for **only** `mirazpc25-art/bd-ecommerce`.
+2. Grant **Contents: Read and write** permission. No organization-wide access is needed.
+3. In Cloudflare Dashboard → Workers & Pages → your Pages project → Settings → Variables and Secrets, add `GITHUB_TOKEN` as a **Secret**.
+4. Trigger a new Cloudflare deployment so the Pages Function receives the secret.
+
+Never put this token in React code, GitHub files, screenshots, or chat. Saving a catalog item creates a GitHub commit and triggers a Cloudflare build/deployment; the customer-facing catalog updates after deployment completes.
+
+### Customer list
+
+The Customers page lists registered customer accounts from the Google Sheets `Customers` sheet. To activate it, replace Apps Script with the latest `docs/GOOGLE_SHEETS_SETUP.gs`, Save, then Deploy → Manage deployments → Edit → New version → Deploy. Existing `ORDER_API_SECRET` Script Property remains unchanged.
+
+### Inventory and reports
+
+Inventory currently reads product stock from the GitHub product catalog and saves manual stock changes there. Low stock is shown as 1–5 units and zero stock is shown as Out of Stock. Automatic stock deduction/restoration on order transitions and a permanent Stock Log are not yet enabled.
+
+Reports summarize order revenue by selected period and support CSV export. Revenue is not profit; profit is intentionally not displayed until purchase cost and operating expenses can be reliably reconciled. Customer list currently contains registered accounts, not guest checkout records.
 
 ## Customer Account System
 
