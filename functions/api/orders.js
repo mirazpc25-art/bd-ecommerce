@@ -70,7 +70,9 @@ export async function onRequestPost({ request, env }) {
     if (!Number.isInteger(deliveryFee) || deliveryFee < 0) {
       return json({ success: false, message: "ডেলিভারি চার্জ সঠিকভাবে সেট করা নেই।" }, 503);
     }
+    const customerSession = await getCustomerSession(request, env);
     const order = {
+      customerId: customerSession && customerSession.phone === String(customer.phone).replace(/[\s-]/g, "") ? customerSession.customerId : "",
       orderId: `DP-${Date.now()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
       createdAt: new Date().toISOString(),
       cartType,
