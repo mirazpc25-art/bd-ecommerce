@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import settings from "../data/settings.json";
 
@@ -57,13 +57,26 @@ export default function InformationPages({ slug: pageSlug }) {
       ["service-policy", "সার্ভিস নীতিমালা", "Service Policy"],
       ["warranty-policy", "ওয়ারেন্টি নীতিমালা", "Warranty Policy"]
     ];
-    return <main className="container-shell max-w-5xl py-10 sm:py-14">
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
+    return <main className="container-shell max-w-4xl py-8 sm:py-12">
+      <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Digital Point</p>
-        <h1 className="mt-2 text-3xl font-black text-slate-900">{t("নীতিমালা ও তথ্য", "Policies & Information")}</h1>
-        <p className="mt-3 text-sm leading-7 text-slate-600">{t("আমাদের সকল নীতিমালা ও প্রয়োজনীয় তথ্য এক জায়গায় দেখুন।", "Find all our policies and useful information in one place.")}</p>
-        <div className="mt-7 grid gap-3 sm:grid-cols-2">
-          {policyLinks.map(([slug, bn, en]) => <Link key={slug} to={`/${slug}`} className="flex items-center justify-between rounded-2xl border border-slate-200 p-4 text-sm font-semibold text-slate-700 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-800"><span>{t(bn, en)}</span><ArrowUpRight size={17} /></Link>)}
+        <h1 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">{t("নীতিমালা ও তথ্য", "Policies & Information")}</h1>
+        <p className="mt-3 text-sm leading-7 text-slate-600">{t("প্রতিটি বিষয়ের ওপর ক্লিক করে বিস্তারিত নীতিমালা পড়ুন।", "Select a section below to read its details.")}</p>
+        <div className="mt-6 space-y-3">
+          {policyLinks.map(([policySlug, bn, en]) => {
+            const policy = pages[policySlug];
+            const [heading, paragraphs] = policy[language] || policy.bn;
+            return <details key={policySlug} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white open:border-brand-200 open:bg-brand-50/30">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-slate-800 marker:hidden sm:px-5">
+                <span>{t(bn, en)}</span>
+                <ChevronDown size={19} className="shrink-0 text-brand-600 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="border-t border-slate-100 px-4 py-4 text-sm leading-7 text-slate-600 sm:px-5">
+                <h2 className="mb-2 font-bold text-slate-800">{heading}</h2>
+                <div className="space-y-3">{paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+              </div>
+            </details>;
+          })}
         </div>
       </div>
     </main>;
