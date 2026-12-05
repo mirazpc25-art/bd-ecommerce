@@ -22,7 +22,7 @@ export async function onRequestPost({ request, env }) {
 
     const { cartType, customer, deliveryArea, note, paymentMethod, items } = body || {};
     if (!["product", "service"].includes(cartType)) return json({ success: false, message: "Invalid cart type." }, 400);
-    if (!customer || !/^(?:01|০১)[0-9০-৯]{9}$/.test(String(customer.phone || "").replace(/[\s-]/g, ""))) {
+    if (!customer || !/^01[3-9]\d{8}$/.test(normalizeBangladeshPhone(customer.phone))) {
       return json({ success: false, message: "সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন।" }, 400);
     }
     if (!String(customer.name || "").trim() || !String(customer.address || "").trim() || !String(customer.area || "").trim()) {
@@ -72,13 +72,13 @@ export async function onRequestPost({ request, env }) {
     }
     const customerSession = await getCustomerSession(request, env);
     const order = {
-      customerId: customerSession && customerSession.phone === String(customer.phone).replace(/[\s-]/g, "") ? customerSession.customerId : "",
+      customerId: customerSession && customerSession.phone === normalizeBangladeshPhone(customer.phone) ? customerSession.customerId : "",
       orderId: `DP-${Date.now()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
       createdAt: new Date().toISOString(),
       cartType,
       customer: {
         name: String(customer.name).trim().slice(0, 120),
-        phone: String(customer.phone).replace(/[\s-]/g, "").slice(0, 20),
+        phone: normalizeBangladeshPhone(customer.phone).slice(0, 20),
         email: String(customer.email || "").trim().slice(0, 160),
         district: String(customer.district || "").trim().slice(0, 100),
         area: String(customer.area).trim().slice(0, 120),
