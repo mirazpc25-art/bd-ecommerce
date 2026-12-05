@@ -7,6 +7,16 @@ const FILES = {
   serviceCategories: "src/data/service-categories.json"
 };
 
+async function writeActivity(env, action, details, reference = "") {
+  try {
+    await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "logAdminActivity", apiKey: env.ORDER_API_SECRET,
+        entry: { action, details, reference, createdAt: new Date().toISOString() } })
+    });
+  } catch { /* Audit logging must not interrupt the main admin operation. */ }
+}
+
 async function githubRequest(env, path, options = {}) {
   const response = await fetch("https://api.github.com/repos/mirazpc25-art/bd-ecommerce/contents/" + path, {
     ...options,
@@ -53,6 +63,7 @@ export async function onRequestPost({ request, env }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: "Update " + body.collection + " from Admin Dashboard", content: encoded, sha: current.sha, branch: "main" })
     });
+    await writeActivity(env, "Catalog updated", `${body.collection}: ${body.items.length} entries`);
     return json({ success: true, commit: saved.commit?.sha || "", message: "GitHub-এ সংরক্ষণ হয়েছে। Cloudflare deployment শেষ হলে সাইটে পরিবর্তন দেখা যাবে।" });
   } catch {
     return json({ success: false, message: "Catalog সংরক্ষণ করা যায়নি। GitHub token-এ Contents Read and write permission আছে কি না দেখুন।" }, 502);
