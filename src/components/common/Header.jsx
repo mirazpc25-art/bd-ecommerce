@@ -1,74 +1,59 @@
 import { useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { ShoppingBag, Menu, X, ChevronRight } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
+import { ShoppingBag, Menu, X, ChevronRight, ShoppingCart } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
+import { useCommerce } from "../../context/CommerceContext";
 
 const navClass = ({ isActive }) =>
   `text-sm font-semibold transition-colors ${isActive ? "text-brand-700" : "text-slate-600 hover:text-brand-700"}`;
 
 export default function Header() {
   const { language, setLanguage, t } = useLanguage();
+  const { productCart, serviceCart } = useCommerce();
   const [menuOpen, setMenuOpen] = useState(false);
-  const location = useLocation();
-
-  // Close the mobile drawer whenever the visitor changes page.
+  const productCount = productCart.reduce((sum, item) => sum + item.quantity, 0);
+  const serviceCount = serviceCart.reduce((sum, item) => sum + item.quantity, 0);
   const closeMenu = () => setMenuOpen(false);
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm shadow-slate-900/[0.03] backdrop-blur-xl">
-      <div className="container-shell flex h-[68px] items-center justify-between gap-4">
+      <div className="container-shell flex h-[68px] items-center justify-between gap-3">
         <Link to="/" onClick={closeMenu} className="group flex min-w-0 items-center gap-2.5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-500 text-white shadow-md shadow-brand-500/20 transition-transform group-hover:-rotate-3">
-            <ShoppingBag size={21} strokeWidth={2.2} />
-          </span>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-500 text-white shadow-md shadow-brand-500/20 transition-transform group-hover:-rotate-3"><ShoppingBag size={21} strokeWidth={2.2} /></span>
           <span className="truncate text-base font-extrabold tracking-tight text-slate-900">{t("আমাদের শপ", "Our Store")}</span>
         </Link>
-
-        <nav className="hidden items-center gap-8 md:flex" aria-label="Main navigation">
+        <nav className="hidden items-center gap-7 md:flex" aria-label="Main navigation">
           <NavLink to="/" end className={navClass}>{t("হোম", "Home")}</NavLink>
           <NavLink to="/products" className={navClass}>{t("পণ্য", "Products")}</NavLink>
           <NavLink to="/services" className={navClass}>{t("সার্ভিস", "Services")}</NavLink>
         </nav>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setLanguage(language === "bn" ? "en" : "bn")}
-            className="rounded-xl border border-brand-100 bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 transition hover:border-brand-300 hover:bg-brand-100"
-            aria-label={t("ভাষা পরিবর্তন করুন", "Change language")}
-          >
-            {language === "bn" ? "EN" : "বাংলা"}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMenuOpen((open) => !open)}
-            className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-300 md:hidden"
-            aria-label={menuOpen ? t("মেনু বন্ধ করুন", "Close menu") : t("মেনু খুলুন", "Open menu")}
-            aria-expanded={menuOpen}
-            aria-controls="mobile-navigation"
-          >
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Link to="/cart/products" aria-label={t("পণ্যের কার্ট", "Product cart")} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700">
+            <ShoppingCart size={19} />
+            {productCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{productCount}</span>}
+          </Link>
+          <Link to="/cart/services" aria-label={t("সার্ভিসের কার্ট", "Service cart")} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700">
+            <span className="text-[11px] font-extrabold">S</span>
+            {serviceCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{serviceCount}</span>}
+          </Link>
+          <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-xl border border-brand-100 bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 transition hover:border-brand-300 hover:bg-brand-100" aria-label={t("ভাষা পরিবর্তন করুন", "Change language")}>{language === "bn" ? "EN" : "বাংলা"}</button>
+          <button type="button" onClick={() => setMenuOpen((open) => !open)} className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-700 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-300 md:hidden" aria-label={menuOpen ? t("মেনু বন্ধ করুন", "Close menu") : t("মেনু খুলুন", "Open menu")} aria-expanded={menuOpen} aria-controls="mobile-navigation">
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </div>
-
       {menuOpen && (
         <div id="mobile-navigation" className="border-t border-slate-100 bg-white px-4 pb-4 pt-2 shadow-lg shadow-slate-900/10 md:hidden">
           <nav className="container-shell flex flex-col" aria-label="Mobile navigation">
             {[
               { to: "/", label: t("হোম", "Home") },
               { to: "/products", label: t("পণ্য", "Products") },
-              { to: "/services", label: t("সার্ভিস", "Services") }
+              { to: "/services", label: t("সার্ভিস", "Services") },
+              { to: "/cart/products", label: t("পণ্যের কার্ট", "Product cart"), count: productCount },
+              { to: "/cart/services", label: t("সার্ভিসের কার্ট", "Service cart"), count: serviceCount }
             ].map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === "/"}
-                onClick={closeMenu}
-                className={({ isActive }) => `flex items-center justify-between rounded-xl px-3 py-3.5 text-sm font-semibold transition ${isActive ? "bg-brand-50 text-brand-700" : "text-slate-700 hover:bg-slate-50"}`}
-              >
-                {item.label}
-                <ChevronRight size={17} className="text-brand-500" />
+              <NavLink key={item.to} to={item.to} end={item.to === "/"} onClick={closeMenu} className={({ isActive }) => `flex items-center justify-between rounded-xl px-3 py-3.5 text-sm font-semibold transition ${isActive ? "bg-brand-50 text-brand-700" : "text-slate-700 hover:bg-slate-50"}`}>
+                <span>{item.label}{item.count > 0 ? ` (${item.count})` : ""}</span><ChevronRight size={17} className="text-brand-500" />
               </NavLink>
             ))}
           </nav>
