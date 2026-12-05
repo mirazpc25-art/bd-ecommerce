@@ -30,6 +30,7 @@ function doPost(e) {
   if (payload.action === "getCustomerByPhone") return getCustomerByPhone(payload.phone);
   if (payload.action === "createCustomer") return createCustomer(payload.customer);
   if (payload.action === "updateCustomer") return updateCustomer(payload.customerId, payload.profile);
+  if (payload.action === "updateCustomerPassword") return updateCustomerPassword(payload.customerId, payload.salt, payload.passwordHash);
   if (payload.action === "listCustomerOrders") return listCustomerOrders(payload.customerId);
   return output({ success: false, message: "Invalid action" });
 }
@@ -237,6 +238,19 @@ function updateCustomer(customerId, profile) {
     sheet.getRange(row, 2, 1, 5).setValues([values]);
     return output({ success: true, customer: { customerId: String(customerId), name: values[0], phone: String(sheet.getRange(row,3).getValue()), email: values[1], district: values[2], area: values[3], address: values[4] }});
   } catch (err) { return output({ success: false, message: "Could not update customer" }); }
+}
+
+
+function updateCustomerPassword(customerId, salt, passwordHash) {
+  try {
+    if (!customerId || !salt || !passwordHash) return output({ success: false, message: "Invalid password update" });
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Customers");
+    if (!sheet || sheet.getLastRow() < 2) return output({ success: false, message: "Customer not found" });
+    var finder = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).createTextFinder(String(customerId)).matchEntireCell(true).findNext();
+    if (!finder) return output({ success: false, message: "Customer not found" });
+    sheet.getRange(finder.getRow(), 8, 1, 2).setValues([[String(salt), String(passwordHash)]]);
+    return output({ success: true });
+  } catch (err) { return output({ success: false, message: "Could not update password" }); }
 }
 
 function listCustomerOrders(customerId) {
