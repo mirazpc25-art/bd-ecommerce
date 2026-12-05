@@ -36,6 +36,27 @@ export default function Checkout({ kind }) {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    fetch("/api/customer/me")
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (!active || !data?.customer) return;
+        const customer = data.customer;
+        setForm(current => ({
+          ...current,
+          name: customer.name || current.name,
+          phone: customer.phone || current.phone,
+          email: customer.email || current.email,
+          district: customer.district || current.district,
+          area: customer.area || current.area,
+          address: customer.address || current.address
+        }));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0),
     [items]
