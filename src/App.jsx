@@ -3,6 +3,8 @@ import SiteLayout from "./layouts/SiteLayout";
 import Home from "./pages/Home";
 import Products from "./pages/Products";
 import Services from "./pages/Services";
+import ItemDetails from "./pages/ItemDetails";
+import Cart from "./pages/Cart";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
@@ -11,7 +13,11 @@ export default function App() {
       <Route element={<SiteLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/products" element={<Products />} />
+        <Route path="/products/:id" element={<ItemDetails kind="product" />} />
         <Route path="/services" element={<Services />} />
+        <Route path="/services/:id" element={<ItemDetails kind="service" />} />
+        <Route path="/cart/products" element={<Cart kind="product" />} />
+        <Route path="/cart/services" element={<Cart kind="service" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
