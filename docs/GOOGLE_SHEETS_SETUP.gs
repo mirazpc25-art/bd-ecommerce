@@ -35,6 +35,8 @@ function doPost(e) {
   if (payload.action === "listCustomers") return listCustomers();
   if (payload.action === "logAdminActivity") return logAdminActivity(payload.entry);
   if (payload.action === "listAdminActivity") return listAdminActivity();
+  if (payload.action === "logInventoryMovement") return logInventoryMovement(payload.entry);
+  if (payload.action === "listInventoryMovements") return listInventoryMovements();
   return output({ success: false, message: "Invalid action" });
 }
 
@@ -340,4 +342,39 @@ function listAdminActivity() {
     });
     return output({ success: true, activities: activities });
   } catch (err) { return output({ success: false, message: "Could not read activity" }); }
+}
+
+
+function logInventoryMovement(entry) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!entry || !entry.productId || !entry.type || !entry.quantity) return output({ success: false, message: "Invalid inventory movement" });
+    lock.waitLock(10000);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName("Inventory Log") || ss.insertSheet("Inventory Log");
+    if (sheet.getLastRow() === 0) sheet.appendRow(["Created At", "Product ID", "Product Name", "Movement Type", "Quantity", "Previous Stock", "New Stock", "Reference", "Note"]);
+    var ref = String(entry.reference || "");
+    if (ref && sheet.getLastRow() > 1) {
+      var refs = sheet.getRange(2, 8, sheet.getLastRow() - 1, 1).getValues();
+      if (refs.some(function(row) { return String(row[0]) === ref; })) return output({ success: true, duplicate: true });
+    }
+    sheet.appendRow([entry.createdAt || new Date().toISOString(), String(entry.productId), String(entry.productName || ""),
+      String(entry.type), Number(entry.quantity), Number(entry.previousStock), Number(entry.newStock), ref, String(entry.note || "").slice(0, 300)]);
+    return output({ success: true });
+  } catch (err) { return output({ success: false, message: "Could not write inventory log" }); }
+  finally { try { lock.releaseLock(); } catch (ignored) {} }
+}
+
+function listInventoryMovements() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Inventory Log");
+    if (!sheet || sheet.getLastRow() < 2) return output({ success: true, movements: [] });
+    var count = Math.min(sheet.getLastRow() - 1, 500);
+    var rows = sheet.getRange(sheet.getLastRow() - count + 1, 1, count, 9).getValues().reverse();
+    return output({ success: true, movements: rows.map(function(row, index) {
+      return { id: String(index), createdAt: dateValue(row[0]), productId: String(row[1]), productName: String(row[2]),
+        type: String(row[3]), quantity: Number(row[4]) || 0, previousStock: Number(row[5]) || 0,
+        newStock: Number(row[6]) || 0, reference: String(row[7] || ""), note: String(row[8] || "") };
+    }) });
+  } catch (err) { return output({ success: false, message: "Could not list inventory log" }); }
 }
