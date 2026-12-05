@@ -48,7 +48,8 @@ function createOrder(order) {
     var orderItems = ss.getSheetByName("Order Items") || ss.insertSheet("Order Items");
     var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID"];
     var itemHeaders = ["Order ID", "Item ID", "Item Name", "Unit Price", "Quantity", "Line Total"];
-    if (orders.getLastRow() === 0) orders.appendRow(orderHeaders);\n    else if (orders.getRange(1, 17).getValue() !== "Customer ID") orders.getRange(1, 17).setValue("Customer ID");
+    if (orders.getLastRow() === 0) orders.appendRow(orderHeaders);
+    else if (orders.getRange(1, 17).getValue() !== "Customer ID") orders.getRange(1, 17).setValue("Customer ID");
     if (orderItems.getLastRow() === 0) orderItems.appendRow(itemHeaders);
 
     var existing = orders.createTextFinder(String(order.orderId)).matchEntireCell(true).findNext();
@@ -58,7 +59,7 @@ function createOrder(order) {
       order.orderId, order.createdAt, "Pending", order.cartType,
       order.customer.name, order.customer.phone, order.customer.email || "",
       order.customer.district || "", order.customer.area || "", order.customer.address,
-      order.deliveryArea, "COD", order.subtotal, Number(order.deliveryFee) || 0, order.total, order.note || ""
+      order.deliveryArea, "COD", order.subtotal, Number(order.deliveryFee) || 0, order.total, order.note || "", order.customerId || ""
     ]);
 
     var rows = order.items.map(function(item) {
