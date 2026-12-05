@@ -1,4 +1,4 @@
-import { createSession, json } from "../../_utils/admin.js";
+import { createSession, isAdmin, json } from "../../_utils/admin.js";
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -20,7 +20,6 @@ export async function onRequestPost({ request, env }) {
 }
 
 export async function onRequestGet({ request, env }) {
-  const { isAdmin } = await import("../../_utils/admin.js");
   return json({ authenticated: await isAdmin(request, env) });
 }
 
