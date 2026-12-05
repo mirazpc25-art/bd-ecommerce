@@ -103,7 +103,7 @@ export async function onRequestPost({ request, env }) {
     }
     await writeActivity(env, "Order status updated", `Order ${String(body.orderId)} → ${body.status}`, String(body.orderId));
     return json({ success: true, order: data.order || null, stockChanged: changes.length > 0 });
-  } catch {
-    return json({ success: false, message: "অর্ডারের Status পরিবর্তন করা যায়নি।" }, 502);
+  } catch (error) {
+    return json({ success: false, message: error?.message || "অর্ডারের Status পরিবর্তন করা যায়নি।" }, 502);
   }
 }
