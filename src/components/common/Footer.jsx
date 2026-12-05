@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ShoppingBag, MapPin, Phone, Mail, ArrowUpRight, Facebook, Instagram, Youtube, MessageCircle, Users } from "lucide-react";
+import { ShoppingBag, MapPin, Phone, Mail, Facebook, Instagram, Youtube, MessageCircle, Users } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import settings from "../../data/settings.json";
 
@@ -8,7 +8,7 @@ export default function Footer() {
   return (
     <footer className="mt-16 overflow-hidden bg-slate-950 text-slate-300">
       <div className="h-1 w-full bg-gradient-to-r from-brand-700 via-brand-500 to-cyan-400" />
-      <div className="container-shell grid gap-10 py-11 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_1.2fr] lg:gap-14 lg:py-14">
+      <div className="container-shell grid gap-10 py-11 sm:grid-cols-2 lg:grid-cols-2 lg:gap-14 lg:py-14">
         <div>
           <Link to="/" className="inline-flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-500 text-white shadow-lg shadow-brand-500/20">
@@ -26,26 +26,6 @@ export default function Footer() {
         </div>
 
         <div>
-          <h3 className="text-sm font-bold text-white">{t("দ্রুত লিংক", "Quick links")}</h3>
-          <div className="mt-4 grid gap-3">
-            {[
-              { to: "/", label: t("হোম", "Home") },
-              { to: "/products", label: t("সকল পণ্য", "All products") },
-              { to: "/services", label: t("সকল সার্ভিস", "All services") },
-              { to: "/about", label: t("আমাদের সম্পর্কে", "About Us") },
-              { to: "/contact", label: t("যোগাযোগ", "Contact Us") },
-              { to: "/policies", label: t("নীতিমালা ও তথ্য", "Policies & Information") }
-            ].map((item) => (
-              <Link key={item.to} to={item.to} className="group inline-flex w-fit items-center gap-2 text-sm text-slate-400 transition hover:text-brand-300">
-                <ArrowUpRight size={14} className="text-brand-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                {item.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-
-
-        <div>
           <h3 className="text-sm font-bold text-white">{t("যোগাযোগ করুন", "Get in touch")}</h3>
           <div className="mt-4 grid gap-3 text-sm">
             <a href={`tel:${settings.contact.phone}`} className="flex items-center gap-3 text-slate-400 transition hover:text-brand-300">
@@ -58,7 +38,7 @@ export default function Footer() {
             </a>
             <div className="flex items-center gap-3 text-slate-400">
               <MapPin size={17} className="shrink-0 text-brand-400" />
-              <span>{t("বাংলাদেশজুড়ে ডেলিভারি", "Delivery across Bangladesh")}</span>
+              <span className="break-words">{settings.contact.address || t("ঠিকানা শীঘ্রই যুক্ত করা হবে", "Address will be added soon")}</span>
             </div>
           </div>
           <div className="mt-6">
