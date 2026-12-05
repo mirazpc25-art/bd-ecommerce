@@ -1,0 +1,157 @@
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, CheckCircle2, LoaderCircle, MapPin, PackageCheck, ShieldCheck } from "lucide-react";
+import { useLanguage } from "../context/LanguageContext";
+import { useCommerce } from "../context/CommerceContext";
+import settings from "../data/settings.json";
+
+const money = (value) => `৳${Number(value || 0).toLocaleString("en-BD")}`;
+const localized = (value, language) => typeof value === "object" && value !== null
+  ? value[language] || value.bn || value.en || ""
+  : value || "";
+
+export default function Checkout({ kind }) {
+  const { language, t } = useLanguage();
+  const { productCart, serviceCart, clearCart } = useCommerce();
+  const navigate = useNavigate();
+  const items = kind === "product" ? productCart : serviceCart;
+  const [form, setForm] = useState({
+    name: "", phone: "", email: "", deliveryArea: "insideDhaka",
+    district: "ঢাকা", area: "", address: "", note: ""
+  });
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState(null);
+
+  const subtotal = useMemo(
+    () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0),
+    [items]
+  );
+  const configuredFee = form.deliveryArea === "insideDhaka"
+    ? settings.delivery?.insideDhaka
+    : settings.delivery?.outsideDhaka;
+  const deliveryFee = Number.isFinite(Number(configuredFee)) && configuredFee !== null
+    ? Number(configuredFee) : null;
+  const total = subtotal + (deliveryFee ?? 0);
+  const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+
+  const submitOrder = async (event) => {
+    event.preventDefault();
+    setError("");
+    if (!items.length) return setError(t("আপনার কার্ট খালি।", "Your cart is empty."));
+    if (!/^01[3-9]\d{8}$/.test(form.phone.trim())) {
+      return setError(t("সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন।", "Enter a valid 11-digit Bangladesh mobile number."));
+    }
+    if (!form.name.trim() || !form.address.trim() || !form.area.trim()) {
+      return setError(t("নাম, এলাকা ও পূর্ণ ঠিকানা পূরণ করুন।", "Please complete your name, area and full address."));
+    }
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cartType: kind,
+          customer: {
+            name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(),
+            district: form.district.trim(), area: form.area.trim(), address: form.address.trim()
+          },
+          deliveryArea: form.deliveryArea,
+          note: form.note.trim(),
+          paymentMethod: "COD",
+          items: items.map(({ id, quantity }) => ({ id: String(id), quantity: Number(quantity) }))
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) throw new Error(data.message || t("অর্ডার পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", "Could not submit the order. Please try again."));
+      setSuccess(data);
+      clearCart(kind);
+    } catch (err) {
+      setError(err.message || t("সার্ভারের সাথে সংযোগ করা যায়নি।", "Could not connect to the server."));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (success) return (
+    <section className="container-shell py-14">
+      <div className="mx-auto max-w-xl rounded-3xl border border-emerald-100 bg-white p-8 text-center shadow-xl shadow-emerald-900/5">
+        <CheckCircle2 className="mx-auto text-emerald-500" size={58} />
+        <h1 className="mt-4 text-2xl font-extrabold text-slate-900">{t("অর্ডার সফলভাবে গ্রহণ করা হয়েছে!", "Your order has been received!")}</h1>
+        <p className="mt-2 text-sm text-slate-500">{t("আপনার অর্ডার নম্বর:", "Your order number:")} <strong className="text-slate-900">{success.orderId}</strong></p>
+        <p className="mt-3 text-sm leading-6 text-slate-600">{t("অর্ডার নিশ্চিত করতে আমাদের টিম আপনার সাথে যোগাযোগ করবে।", "Our team will contact you to confirm the order.")}</p>
+        <Link to="/" className="mt-6 inline-flex rounded-xl bg-brand-500 px-6 py-3 font-bold text-white">{t("হোমে ফিরে যান", "Back to home")}</Link>
+      </div>
+    </section>
+  );
+
+  if (!items.length) return (
+    <section className="container-shell py-16 text-center">
+      <PackageCheck className="mx-auto text-brand-500" size={46} />
+      <h1 className="mt-4 text-2xl font-extrabold text-slate-900">{t("কার্ট খালি", "Your cart is empty")}</h1>
+      <Link to={kind === "product" ? "/products" : "/services"} className="mt-5 inline-flex rounded-xl bg-brand-500 px-5 py-3 font-bold text-white">{t("আইটেম দেখুন", "Browse items")}</Link>
+    </section>
+  );
+
+  return (
+    <section className="container-shell py-8 sm:py-10">
+      <Link to={kind === "product" ? "/cart/products" : "/cart/services"} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brand-700"><ArrowLeft size={16} /> {t("কার্টে ফিরে যান", "Back to cart")}</Link>
+      <div className="mt-5">
+        <h1 className="text-3xl font-extrabold text-slate-900">{t("Checkout", "Checkout")}</h1>
+        <p className="mt-1 text-sm text-slate-500">{t("আপনার তথ্য দিয়ে অর্ডার সম্পন্ন করুন।", "Enter your details to place the order.")}</p>
+      </div>
+
+      <form onSubmit={submitOrder} className="mt-7 grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="grid gap-5">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+            <h2 className="text-lg font-extrabold text-slate-900">{t("গ্রাহকের তথ্য", "Customer information")}</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">{t("আপনার নাম *", "Full name *")}<input required name="name" value={form.name} onChange={update} autoComplete="name" className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder={t("সম্পূর্ণ নাম", "Your full name")} /></label>
+              <label className="text-sm font-semibold text-slate-700">{t("মোবাইল নম্বর *", "Mobile number *")}<input required name="phone" value={form.phone} onChange={update} inputMode="numeric" autoComplete="tel" maxLength={11} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="01XXXXXXXXX" /></label>
+              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("ইমেইল (ঐচ্ছিক)", "Email (optional)")}<input type="email" name="email" value={form.email} onChange={update} autoComplete="email" className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="name@example.com" /></label>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900"><MapPin size={19} className="text-brand-600" /> {t("ডেলিভারি ঠিকানা", "Delivery address")}</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className={`cursor-pointer rounded-xl border p-4 ${form.deliveryArea === "insideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
+                <input type="radio" name="deliveryArea" value="insideDhaka" checked={form.deliveryArea === "insideDhaka"} onChange={update} className="mr-2 accent-brand-600" />
+                <span className="text-sm font-bold text-slate-800">{t("ঢাকার ভিতরে", "Inside Dhaka")}</span>
+              </label>
+              <label className={`cursor-pointer rounded-xl border p-4 ${form.deliveryArea === "outsideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
+                <input type="radio" name="deliveryArea" value="outsideDhaka" checked={form.deliveryArea === "outsideDhaka"} onChange={update} className="mr-2 accent-brand-600" />
+                <span className="text-sm font-bold text-slate-800">{t("ঢাকার বাইরে", "Outside Dhaka")}</span>
+              </label>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">{t("জেলা *", "District *")}<input required name="district" value={form.district} onChange={update} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" /></label>
+              <label className="text-sm font-semibold text-slate-700">{t("এলাকা/থানা *", "Area / Thana *")}<input required name="area" value={form.area} onChange={update} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder={t("এলাকার নাম", "Area name")} /></label>
+              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("সম্পূর্ণ ঠিকানা *", "Full address *")}<textarea required name="address" value={form.address} onChange={update} rows={3} autoComplete="street-address" className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder={t("বাসা/রোড/ব্লক/ল্যান্ডমার্কসহ লিখুন", "House, road, block and nearby landmark")} /></label>
+              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("অতিরিক্ত নির্দেশনা (ঐচ্ছিক)", "Order note (optional)")}<textarea name="note" value={form.note} onChange={update} rows={2} className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder={t("ডেলিভারি সংক্রান্ত কোনো নির্দেশনা থাকলে লিখুন", "Any delivery instructions")} /></label>
+            </div>
+          </section>
+        </div>
+
+        <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-extrabold text-slate-900">{t("অর্ডার সারাংশ", "Order summary")}</h2>
+          <div className="mt-4 max-h-56 space-y-3 overflow-auto">
+            {items.map((item) => <div key={item.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0 flex-1 text-slate-600">{localized(item.name, language)} <span className="text-slate-400">× {item.quantity}</span></span><strong className="shrink-0 text-slate-800">{money(Number(item.price || 0) * item.quantity)}</strong></div>)}
+          </div>
+          <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
+            <div className="flex justify-between text-slate-500"><span>{t("সাবটোটাল", "Subtotal")}</span><span>{money(subtotal)}</span></div>
+            <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{deliveryFee === null ? t("নিশ্চিত করা হবে", "To be confirmed") : money(deliveryFee)}</span></div>
+            <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>{t("মোট পণ্য/সার্ভিস মূল্য", "Total before delivery")}</span><span className="text-brand-700">{money(total)}</span></div>
+          </div>
+          {deliveryFee === null && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ এখনো নির্ধারণ করা হয়নি। অর্ডার নিশ্চিত করার সময় চার্জ জানানো হবে।", "Delivery fee is not configured yet. We will confirm it with you before dispatch.")}</p>}
+          <div className="mt-4 flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600"><ShieldCheck size={17} className="shrink-0 text-brand-600" />{t("পেমেন্ট: পণ্য হাতে পেয়ে Cash on Delivery", "Payment: Cash on Delivery")}</div>
+          {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          <button disabled={submitting} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+            {submitting ? <><LoaderCircle size={18} className="animate-spin" />{t("অর্ডার পাঠানো হচ্ছে...", "Submitting...")}</> : t("অর্ডার কনফার্ম করুন", "Place order")}
+          </button>
+          <p className="mt-3 text-center text-[11px] leading-5 text-slate-400">{t("অর্ডার জমা দেওয়ার পর ফোনে নিশ্চিত করা হতে পারে।", "We may call to confirm your order.")}</p>
+        </aside>
+      </form>
+    </section>
+  );
+}
