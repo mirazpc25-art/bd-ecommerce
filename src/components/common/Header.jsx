@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { ShoppingBag, Menu, X, ChevronRight, ShoppingCart } from "lucide-react";
+import { ShoppingBag, Menu, X, ChevronRight, ShoppingCart, ClipboardList } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useCommerce } from "../../context/CommerceContext";
 
@@ -33,7 +33,7 @@ export default function Header() {
             {productCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{productCount}</span>}
           </Link>
           <Link to="/cart/services" aria-label={t("সার্ভিসের কার্ট", "Service cart")} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700">
-            <span className="text-[11px] font-extrabold">S</span>
+            <ClipboardList size={19} />
             {serviceCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{serviceCount}</span>}
           </Link>
           <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-xl border border-brand-100 bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 transition hover:border-brand-300 hover:bg-brand-100" aria-label={t("ভাষা পরিবর্তন করুন", "Change language")}>{language === "bn" ? "EN" : "বাংলা"}</button>
