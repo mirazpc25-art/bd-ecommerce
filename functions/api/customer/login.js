@@ -2,7 +2,7 @@ import { createCustomerSession, passwordHash, sheetsRequest, json, sessionCookie
 export async function onRequestPost({request,env}) {
   try {
     if(!env.ADMIN_SESSION_SECRET) return json({success:false,message:"অ্যাকাউন্ট সিস্টেমের নিরাপত্তা সেটআপ নেই।"},503);
-    const body=await request.json(), phone=String(body?.phone||"").replace(/[\s-]/g,""), password=String(body?.password||"");
+    const body=await request.json(), phone=normalizeBangladeshPhone(body?.phone), password=String(body?.password||"");
     if(!/^01[3-9]\d{8}$/.test(phone) || !password || password.length>128) return json({success:false,message:"মোবাইল নম্বর বা পাসওয়ার্ড সঠিক নয়।"},400);
     const data=await sheetsRequest(env,"getCustomerByPhone",{phone}), customer=data.customer;
     if(!customer || await passwordHash(password,customer.salt)!==customer.passwordHash) return json({success:false,message:"মোবাইল নম্বর অথবা পাসওয়ার্ড সঠিক নয়।"},401);
