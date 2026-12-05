@@ -81,4 +81,4 @@ After updating the repository, update the Apps Script code:
 
 The script creates a `Customers` sheet automatically when the first customer registers. It adds a `Customer ID` column to the `Orders` sheet and links new orders placed by logged-in customers. Passwords are stored as PBKDF2 hashes with per-customer random salts, never as plain text.
 
-Customers can open `/account` to register, log in, update their profile, and view their own orders. Guest checkout remains available.
+Customers can open `/account` to register, log in, update their profile, change their password after confirming the current password, and view their own orders. Guest checkout remains available. Password reset by phone/email OTP is not enabled because no free verified OTP/email delivery service is connected.
