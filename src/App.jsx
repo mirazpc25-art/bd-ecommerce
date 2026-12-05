@@ -8,6 +8,7 @@ import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
+import Account from "./pages/Account";
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
       <Route path="/admin" element={<AdminDashboard />} />
       <Route element={<SiteLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/account" element={<Account />} />
         <Route path="/products" element={<Products />} />
         <Route path="/products/:id" element={<ItemDetails kind="product" />} />
         <Route path="/services" element={<Services />} />
