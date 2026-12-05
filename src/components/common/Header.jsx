@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { ShoppingBag, Menu, X, ChevronRight, ShoppingCart, ClipboardList } from "lucide-react";
+import { ShoppingBag, Menu, X, ChevronRight, ShoppingCart, ClipboardList, UserRound } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useCommerce } from "../../context/CommerceContext";
 
@@ -26,8 +26,10 @@ export default function Header() {
           <NavLink to="/" end className={navClass}>{t("হোম", "Home")}</NavLink>
           <NavLink to="/products" className={navClass}>{t("পণ্য", "Products")}</NavLink>
           <NavLink to="/services" className={navClass}>{t("সার্ভিস", "Services")}</NavLink>
+          <NavLink to="/account" className={navClass}>{t("অ্যাকাউন্ট", "Account")}</NavLink>
         </nav>
         <div className="flex shrink-0 items-center gap-1.5">
+          <Link to="/account" aria-label={t("আমার অ্যাকাউন্ট", "My account")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><UserRound size={19} /></Link>
           <Link to="/cart/products" aria-label={t("পণ্যের কার্ট", "Product cart")} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700">
             <ShoppingCart size={19} />
             {productCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{productCount}</span>}
@@ -49,6 +51,7 @@ export default function Header() {
               { to: "/", label: t("হোম", "Home") },
               { to: "/products", label: t("পণ্য", "Products") },
               { to: "/services", label: t("সার্ভিস", "Services") },
+              { to: "/account", label: t("আমার অ্যাকাউন্ট", "My account") },
               { to: "/cart/products", label: t("পণ্যের কার্ট", "Product cart"), count: productCount },
               { to: "/cart/services", label: t("সার্ভিসের কার্ট", "Service cart"), count: serviceCount }
             ].map((item) => (
