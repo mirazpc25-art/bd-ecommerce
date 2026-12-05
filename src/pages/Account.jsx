@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { UserRound, LogIn, UserPlus, Package, LogOut, Save } from "lucide-react";
+import { UserRound, LogIn, UserPlus, Package, LogOut, Save, LockKeyhole } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 
 const money = (v) => "৳" + Number(v || 0).toLocaleString("en-BD");
@@ -9,6 +9,7 @@ export default function Account() {
   const [customer,setCustomer]=useState(null), [orders,setOrders]=useState([]);
   const [mode,setMode]=useState("login"), [busy,setBusy]=useState(false), [error,setError]=useState(""), [notice,setNotice]=useState("");
   const [form,setForm]=useState({name:"",phone:"",email:"",password:"",district:"",area:"",address:""});
+  const [passwordForm,setPasswordForm]=useState({currentPassword:"",newPassword:"",confirmPassword:""});
   const update=(e)=>setForm(v=>({...v,[e.target.name]:e.target.value}));
   const load=async()=>{
     const r=await fetch("/api/customer/me"), d=await r.json().catch(()=>({}));
@@ -38,6 +39,18 @@ export default function Account() {
       setCustomer(d.customer);setNotice("প্রোফাইল আপডেট হয়েছে।");
     }catch(err){setError(err.message);}finally{setBusy(false);}
   };
+  const changePassword=async(e)=>{
+    e.preventDefault();setBusy(true);setError("");setNotice("");
+    if(passwordForm.newPassword!==passwordForm.confirmPassword){setError("নতুন পাসওয়ার্ড দুটি মিলছে না।");setBusy(false);return;}
+    try{
+      const r=await fetch("/api/customer/password",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentPassword:passwordForm.currentPassword,newPassword:passwordForm.newPassword})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok||!d.success)throw new Error(d.message||"পাসওয়ার্ড পরিবর্তন হয়নি।");
+      setPasswordForm({currentPassword:"",newPassword:"",confirmPassword:""});
+      setNotice("পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।");
+    }catch(err){setError(err.message||"সমস্যা হয়েছে।");}
+    finally{setBusy(false);}
+  };
   const logout=async()=>{await fetch("/api/customer/me",{method:"DELETE"});setCustomer(null);setOrders([]);setForm({name:"",phone:"",email:"",password:"",district:"",area:"",address:""});setNotice("লগআউট হয়েছে।");};
   const field=(name,label,type="text",required=false)=> <label className="block text-sm font-semibold text-slate-700">{label}<input name={name} type={type} value={form[name]||""} onChange={update} required={required} autoComplete={name==="password"?(mode==="login"?"current-password":"new-password"):name} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"/></label>;
   return <section className="container-shell py-9 sm:py-12">
@@ -61,11 +74,22 @@ export default function Account() {
           <button onClick={logout} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600"><LogOut className="mr-1 inline" size={15}/>লগআউট</button>
         </div>
         <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+          <div className="space-y-5">
           <form onSubmit={save} className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="mb-4 font-extrabold text-slate-900">প্রোফাইল তথ্য</h2>
             <div className="grid gap-3">{field("name","নাম *","text",true)}<label className="block text-sm font-semibold text-slate-700">মোবাইল নম্বর<input value={customer.phone||""} readOnly className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 font-normal"/></label>{field("email","ইমেইল","email")}{field("district","জেলা")}{field("area","এলাকা / থানা")}{field("address","সম্পূর্ণ ঠিকানা")}</div>
             <button disabled={busy} className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-3 font-bold text-white"><Save className="mr-2 inline" size={16}/>তথ্য সংরক্ষণ</button>
           </form>
+          <form onSubmit={changePassword} className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="mb-4 flex items-center gap-2 font-extrabold text-slate-900"><LockKeyhole size={18}/>পাসওয়ার্ড পরিবর্তন</h2>
+            <div className="grid gap-3">
+              <label className="block text-sm font-semibold text-slate-700">বর্তমান পাসওয়ার্ড<input required type="password" autoComplete="current-password" value={passwordForm.currentPassword} onChange={e=>setPasswordForm(v=>({...v,currentPassword:e.target.value}))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal"/></label>
+              <label className="block text-sm font-semibold text-slate-700">নতুন পাসওয়ার্ড<input required minLength={8} type="password" autoComplete="new-password" value={passwordForm.newPassword} onChange={e=>setPasswordForm(v=>({...v,newPassword:e.target.value}))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal"/></label>
+              <label className="block text-sm font-semibold text-slate-700">নতুন পাসওয়ার্ড আবার লিখুন<input required minLength={8} type="password" autoComplete="new-password" value={passwordForm.confirmPassword} onChange={e=>setPasswordForm(v=>({...v,confirmPassword:e.target.value}))} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal"/></label>
+            </div>
+            <button disabled={busy} className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-3 font-bold text-white">পাসওয়ার্ড আপডেট করুন</button>
+          </form>
+          </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="mb-4 flex items-center gap-2 font-extrabold text-slate-900"><Package size={19}/>আমার অর্ডার</h2>
             {!orders.length?<p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">এখনো কোনো অর্ডার পাওয়া যায়নি। <Link to="/products" className="font-bold text-brand-700">পণ্য দেখুন</Link></p>:
