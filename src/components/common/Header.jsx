@@ -52,6 +52,7 @@ export default function Header() {
               { to: "/products", label: t("পণ্য", "Products") },
               { to: "/services", label: t("সার্ভিস", "Services") },
               { to: "/account", label: t("আমার অ্যাকাউন্ট", "My account") },
+              { to: "/policies", label: t("নীতিমালা ও তথ্য", "Policies & Information") },
               { to: "/cart/products", label: t("পণ্যের কার্ট", "Product cart"), count: productCount },
               { to: "/cart/services", label: t("সার্ভিসের কার্ট", "Service cart"), count: serviceCount }
             ].map((item) => (
