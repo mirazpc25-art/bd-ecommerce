@@ -19,8 +19,8 @@ export default function Header() {
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm shadow-slate-900/[0.03] backdrop-blur-xl">
       <div className="container-shell flex h-[68px] items-center justify-between gap-3">
         <Link to="/" onClick={closeMenu} className="group flex min-w-0 items-center gap-2.5">
-          <img src="/digital-point-logo.svg" alt="Digital Point logo" className="h-11 w-11 shrink-0 object-contain transition-transform group-hover:scale-105" />
-          <span className="truncate text-lg font-extrabold tracking-tight text-slate-900">Digital Point</span>
+          <img src="/digital-point-logo.svg" alt="Digital Point logo" className="h-8 w-8 shrink-0 object-contain transition-transform group-hover:scale-105" />
+          <span className="truncate text-lg font-extrabold tracking-tight text-slate-900">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</span>
         </Link>
         <nav className="hidden items-center gap-7 md:flex" aria-label="Main navigation">
           <NavLink to="/" end className={navClass}>{t("হোম", "Home")}</NavLink>
