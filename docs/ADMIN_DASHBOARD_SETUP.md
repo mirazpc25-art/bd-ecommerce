@@ -78,7 +78,7 @@ The Customers page lists registered customer accounts from the Google Sheets `Cu
 
 ### Inventory and reports
 
-Inventory currently reads product stock from the GitHub product catalog and saves manual stock changes there. Low stock is shown as 1–5 units and zero stock is shown as Out of Stock. Automatic stock deduction/restoration on order transitions and a permanent Stock Log are not yet enabled.
+Inventory reads product stock from the GitHub product catalog and saves manual stock changes there. Low stock is shown as 1–5 units and zero stock is shown as Out of Stock. Manual changes are recorded in the Google Sheets `Inventory Log` tab. For product orders, stock is deducted when the order moves from Pending/Cancelled to Confirmed, Processing, Shipped, or Delivered; it is restored when a stock-applied order moves to Pending or Cancelled. Repeating the same status does not apply another movement. Service orders do not change product stock. Stock updates require the existing Cloudflare `GITHUB_TOKEN` Secret and the updated Apps Script actions `logInventoryMovement` and `listInventoryMovements`.
 
 Reports summarize order revenue by selected period and support CSV export. Revenue is not profit; profit is intentionally not displayed until purchase cost and operating expenses can be reliably reconciled. Customer list currently contains registered accounts, not guest checkout records.
 
@@ -106,3 +106,8 @@ After updating `docs/GOOGLE_SHEETS_SETUP.gs`, save the full script and deploy it
 2. Replace the script with the latest repository file and Save.
 3. Deploy → Manage deployments → Edit → New version → Deploy.
 4. Keep the existing Cloudflare `GOOGLE_APPS_SCRIPT_URL` and `ORDER_API_SECRET` values unchanged.
+
+
+## Inventory Stock Log and order-based stock movement
+
+The Inventory page shows the latest 500 stock movements. The `Inventory Log` Google Sheets tab is created automatically on the first manual or order-based stock movement. Before using this feature, replace the Apps Script code with the latest `docs/GOOGLE_SHEETS_SETUP.gs`, save it, and deploy a **New version**. Keep `ORDER_API_SECRET` unchanged. The Cloudflare Pages project must also have the `GITHUB_TOKEN` Secret with Contents: Read and write access to this repository. Product stock is updated in `src/data/products.json` through the authenticated Cloudflare Function; do not edit the stock count independently in Sheets.
