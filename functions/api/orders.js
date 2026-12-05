@@ -54,6 +54,21 @@ export async function onRequestPost({ request, env }) {
     }
 
     const subtotal = normalized.reduce((sum, item) => sum + item.lineTotal, 0);
+    const settingsResponse = await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "getDeliverySettings", apiKey: env.ORDER_API_SECRET })
+    });
+    const settingsResult = await settingsResponse.json().catch(() => null);
+    if (!settingsResponse.ok || !settingsResult?.success) {
+      return json({ success: false, message: "ডেলিভারি চার্জ যাচাই করা যায়নি। পরে আবার চেষ্টা করুন।" }, 502);
+    }
+    const deliverySettings = settingsResult.settings || {};
+    const selectedArea = deliveryArea === "outsideDhaka" ? "outsideDhaka" : "insideDhaka";
+    const deliveryFee = Number(deliverySettings[selectedArea]);
+    if (!Number.isInteger(deliveryFee) || deliveryFee < 0) {
+      return json({ success: false, message: "ডেলিভারি চার্জ সঠিকভাবে সেট করা নেই।" }, 503);
+    }
     const order = {
       orderId: `DP-${Date.now()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
       createdAt: new Date().toISOString(),
@@ -66,13 +81,13 @@ export async function onRequestPost({ request, env }) {
         area: String(customer.area).trim().slice(0, 120),
         address: String(customer.address).trim().slice(0, 500)
       },
-      deliveryArea: deliveryArea === "outsideDhaka" ? "outsideDhaka" : "insideDhaka",
+      deliveryArea: selectedArea,
       note: String(note || "").trim().slice(0, 500),
       paymentMethod: paymentMethod === "COD" ? "COD" : "COD",
       items: normalized,
       subtotal,
-      deliveryFee: null,
-      total: subtotal,
+      deliveryFee,
+      total: subtotal + deliveryFee,
       status: "Pending"
     };
 
