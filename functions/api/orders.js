@@ -1,0 +1,82 @@
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status,
+  headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+});
+
+export async function onRequestPost({ request, env }) {
+  try {
+    if (!env.GOOGLE_APPS_SCRIPT_URL) {
+      return json({ success: false, message: "অর্ডার সিস্টেম এখনো সংযুক্ত করা হয়নি। অনুগ্রহ করে পরে চেষ্টা করুন।" }, 503);
+    }
+
+    const body = await request.json();
+    const { cartType, customer, deliveryArea, note, paymentMethod, items } = body || {};
+    if (!["product", "service"].includes(cartType)) return json({ success: false, message: "Invalid cart type." }, 400);
+    if (!customer || !/^[\u09E6-\u09EF0-9]{11}$/.test(String(customer.phone || "").replace(/[\s-]/g, ""))) {
+      return json({ success: false, message: "সঠিক মোবাইল নম্বর দিন।" }, 400);
+    }
+    if (!String(customer.name || "").trim() || !String(customer.address || "").trim() || !String(customer.area || "").trim()) {
+      return json({ success: false, message: "গ্রাহকের প্রয়োজনীয় তথ্য পূরণ করুন।" }, 400);
+    }
+    if (!Array.isArray(items) || items.length < 1 || items.length > 50) return json({ success: false, message: "কার্টে সঠিক আইটেম নেই।" }, 400);
+
+    const file = cartType === "product" ? "products.json" : "services.json";
+    const catalogUrl = `https://raw.githubusercontent.com/mirazpc25-art/bd-ecommerce/main/src/data/${file}`;
+    const catalogResponse = await fetch(catalogUrl, { cf: { cacheTtl: 60, cacheEverything: true } });
+    if (!catalogResponse.ok) return json({ success: false, message: "পণ্যের তালিকা যাচাই করা যাচ্ছে না।" }, 502);
+    const catalog = await catalogResponse.json();
+    const normalized = [];
+    for (const requested of items) {
+      const product = catalog.find((entry) => String(entry.id) === String(requested.id) || String(entry.slug) === String(requested.id));
+      const quantity = Number(requested.quantity);
+      if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+        return json({ success: false, message: "কার্টের একটি আইটেম বা পরিমাণ সঠিক নয়।" }, 400);
+      }
+      const price = Number(product.price);
+      if (!Number.isFinite(price) || price < 0) return json({ success: false, message: "এই আইটেমের মূল্য এখনো নির্ধারণ করা হয়নি।" }, 400);
+      normalized.push({
+        id: String(product.id ?? product.slug),
+        name: product.name,
+        price,
+        quantity,
+        lineTotal: price * quantity
+      });
+    }
+
+    const subtotal = normalized.reduce((sum, item) => sum + item.lineTotal, 0);
+    const order = {
+      orderId: `DP-${Date.now()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
+      createdAt: new Date().toISOString(),
+      cartType,
+      customer: {
+        name: String(customer.name).trim().slice(0, 120),
+        phone: String(customer.phone).trim().slice(0, 20),
+        email: String(customer.email || "").trim().slice(0, 160),
+        district: String(customer.district || "").trim().slice(0, 100),
+        area: String(customer.area).trim().slice(0, 120),
+        address: String(customer.address).trim().slice(0, 500)
+      },
+      deliveryArea: deliveryArea === "outsideDhaka" ? "outsideDhaka" : "insideDhaka",
+      note: String(note || "").trim().slice(0, 500),
+      paymentMethod: paymentMethod === "COD" ? "COD" : "COD",
+      items: normalized,
+      subtotal,
+      deliveryFee: null,
+      total: subtotal,
+      status: "Pending"
+    };
+
+    const upstream = await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "createOrder", order })
+    });
+    const result = await upstream.json().catch(() => null);
+    if (!upstream.ok || !result || result.success !== true) {
+      return json({ success: false, message: "অর্ডার সংরক্ষণ করা যায়নি। পরে আবার চেষ্টা করুন।" }, 502);
+    }
+    return json({ success: true, orderId: order.orderId, message: "Order received." }, 201);
+  } catch (error) {
+    return json({ success: false, message: "অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।" }, 500);
+  }
+}
