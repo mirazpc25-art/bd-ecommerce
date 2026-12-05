@@ -8,7 +8,7 @@ export default function Footer() {
   return (
     <footer className="mt-16 overflow-hidden bg-slate-950 text-slate-300">
       <div className="h-1 w-full bg-gradient-to-r from-brand-700 via-brand-500 to-cyan-400" />
-      <div className="container-shell grid gap-10 py-11 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_1fr_1.2fr] lg:gap-14 lg:py-14">
+      <div className="container-shell grid gap-10 py-11 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_1.2fr] lg:gap-14 lg:py-14">
         <div>
           <Link to="/" className="inline-flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-500 text-white shadow-lg shadow-brand-500/20">
@@ -33,7 +33,8 @@ export default function Footer() {
               { to: "/products", label: t("সকল পণ্য", "All products") },
               { to: "/services", label: t("সকল সার্ভিস", "All services") },
               { to: "/about", label: t("আমাদের সম্পর্কে", "About Us") },
-              { to: "/contact", label: t("যোগাযোগ", "Contact Us") }
+              { to: "/contact", label: t("যোগাযোগ", "Contact Us") },
+              { to: "/policies", label: t("নীতিমালা ও তথ্য", "Policies & Information") }
             ].map((item) => (
               <Link key={item.to} to={item.to} className="group inline-flex w-fit items-center gap-2 text-sm text-slate-400 transition hover:text-brand-300">
                 <ArrowUpRight size={14} className="text-brand-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -43,27 +44,6 @@ export default function Footer() {
           </div>
         </div>
 
-
-        <div>
-          <h3 className="text-sm font-bold text-white">{t("নীতিমালা ও তথ্য", "Policies & Information")}</h3>
-          <div className="mt-4 grid gap-3">
-            {[
-              { to: "/privacy-policy", label: t("গোপনীয়তা নীতিমালা", "Privacy Policy") },
-              { to: "/terms-conditions", label: t("শর্তাবলি", "Terms & Conditions") },
-              { to: "/return-policy", label: t("রিটার্ন নীতিমালা", "Return Policy") },
-              { to: "/refund-policy", label: t("রিফান্ড নীতিমালা", "Refund Policy") },
-              { to: "/cancellation-policy", label: t("অর্ডার বাতিল নীতিমালা", "Cancellation Policy") },
-              { to: "/shipping-delivery-policy", label: t("শিপিং ও ডেলিভারি", "Shipping & Delivery") },
-              { to: "/service-policy", label: t("সার্ভিস নীতিমালা", "Service Policy") },
-              { to: "/warranty-policy", label: t("ওয়ারেন্টি নীতিমালা", "Warranty Policy") }
-            ].map((item) => (
-              <Link key={item.to} to={item.to} className="group inline-flex w-fit items-center gap-2 text-sm text-slate-400 transition hover:text-brand-300">
-                <ArrowUpRight size={14} className="text-brand-500 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                {item.label}
-              </Link>
-            ))}
-          </div>
-        </div>
 
         <div>
           <h3 className="text-sm font-bold text-white">{t("যোগাযোগ করুন", "Get in touch")}</h3>
