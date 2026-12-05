@@ -143,6 +143,7 @@ function listOrders() {
         deliveryFee: row[13] === "" ? null : Number(row[13]),
         total: Number(row[14]) || 0,
         note: String(row[15] || ""),
+        customerId: String(row[16] || ""),
         items: itemsByOrder[id] || []
       };
     }).reverse();
