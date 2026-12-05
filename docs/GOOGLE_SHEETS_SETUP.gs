@@ -33,6 +33,8 @@ function doPost(e) {
   if (payload.action === "updateCustomerPassword") return updateCustomerPassword(payload.customerId, payload.salt, payload.passwordHash);
   if (payload.action === "listCustomerOrders") return listCustomerOrders(payload.customerId);
   if (payload.action === "listCustomers") return listCustomers();
+  if (payload.action === "logAdminActivity") return logAdminActivity(payload.entry);
+  if (payload.action === "listAdminActivity") return listAdminActivity();
   return output({ success: false, message: "Invalid action" });
 }
 
@@ -307,4 +309,35 @@ function nameText(value) {
 function output(data) {
   return ContentService.createTextOutput(JSON.stringify(data))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+
+function logAdminActivity(entry) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!entry || !entry.action) return output({ success: false, message: "Invalid activity" });
+    lock.waitLock(10000);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName("Activity Log") || ss.insertSheet("Activity Log");
+    if (sheet.getLastRow() === 0) sheet.appendRow(["Created At", "Action", "Details", "Reference"]);
+    sheet.appendRow([entry.createdAt || new Date().toISOString(),
+      String(entry.action).slice(0, 100), String(entry.details || "").slice(0, 500),
+      String(entry.reference || "").slice(0, 120)]);
+    return output({ success: true });
+  } catch (err) { return output({ success: false, message: "Could not write activity" }); }
+  finally { try { lock.releaseLock(); } catch (ignored) {} }
+}
+
+function listAdminActivity() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Activity Log");
+    if (!sheet || sheet.getLastRow() < 2) return output({ success: true, activities: [] });
+    var count = Math.min(sheet.getLastRow() - 1, 200);
+    var rows = sheet.getRange(sheet.getLastRow() - count + 1, 1, count, 4).getValues();
+    var activities = rows.reverse().map(function(row, index) {
+      return { id: String(sheet.getLastRow() - index), createdAt: dateValue(row[0]),
+        action: String(row[1] || ""), details: String(row[2] || ""), reference: String(row[3] || "") };
+    });
+    return output({ success: true, activities: activities });
+  } catch (err) { return output({ success: false, message: "Could not read activity" }); }
 }
