@@ -32,6 +32,7 @@ function doPost(e) {
   if (payload.action === "updateCustomer") return updateCustomer(payload.customerId, payload.profile);
   if (payload.action === "updateCustomerPassword") return updateCustomerPassword(payload.customerId, payload.salt, payload.passwordHash);
   if (payload.action === "listCustomerOrders") return listCustomerOrders(payload.customerId);
+  if (payload.action === "listCustomers") return listCustomers();
   return output({ success: false, message: "Invalid action" });
 }
 
@@ -277,6 +278,20 @@ function listCustomerOrders(customerId) {
     });
     return output({ success: true, orders: orders.reverse() });
   } catch (err) { return output({ success: false, message: "Could not read customer orders" }); }
+}
+
+function listCustomers() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Customers");
+    if (!sheet || sheet.getLastRow() < 2) return output({ success: true, customers: [] });
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 10).getValues();
+    var customers = rows.map(function(row) {
+      return { customerId: String(row[0] || ""), name: String(row[1] || ""), phone: String(row[2] || ""),
+        email: String(row[3] || ""), district: String(row[4] || ""), area: String(row[5] || ""),
+        address: String(row[6] || ""), createdAt: dateValue(row[9]) };
+    }).reverse();
+    return output({ success: true, customers: customers });
+  } catch (err) { return output({ success: false, message: "Could not list customers" }); }
 }
 
 function dateValue(value) {
