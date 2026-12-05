@@ -1,8 +1,21 @@
 {
-  "storeName": { "bn": "আমাদের অনলাইন শপ", "en": "Our Online Store" },
+  "storeName": {
+    "bn": "আমাদের অনলাইন শপ",
+    "en": "Our Online Store"
+  },
   "currency": "BDT",
   "languageDefault": "bn",
-  "contact": { "phone": "", "email": "", "address": "" },
-  "delivery": { "insideDhaka": null, "outsideDhaka": null },
-  "branding": { "primary": "#0f766e", "accent": "#14b8a6" }
+  "contact": {
+    "phone": "",
+    "email": "",
+    "address": ""
+  },
+  "delivery": {
+    "insideDhaka": null,
+    "outsideDhaka": null
+  },
+  "branding": {
+    "primary": "#19c7a2",
+    "accent": "#19c7a2"
+  }
 }
