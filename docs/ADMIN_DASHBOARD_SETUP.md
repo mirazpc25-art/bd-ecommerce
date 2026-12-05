@@ -42,6 +42,21 @@ Copy the generated value directly into the Cloudflare `ADMIN_SESSION_SECRET` sec
 
 The session expires after 8 hours. Use Logout when finished.
 
+## 2.1 Delivery charge settings
+
+The admin dashboard now includes **Settings** in the left navigation. It stores the two delivery amounts in Google Apps Script Script Properties, not in the public website files.
+
+After updating `docs/GOOGLE_SHEETS_SETUP.gs` and deploying a **New version** of the Apps Script Web App:
+
+1. Open `/admin` and sign in.
+2. Select **Settings** in the left menu.
+3. Enter the delivery fee for Inside Dhaka and Outside Dhaka (BDT).
+4. Click **Save Settings**.
+
+The checkout page reads the latest saved amounts automatically. The order API independently reads the same settings and calculates the delivery fee and total on the server, so the amount shown to the customer cannot be changed by editing the browser request. The Orders sheet records the delivery fee and total.
+
+No new Cloudflare secrets are required. Keep the existing `GOOGLE_APPS_SCRIPT_URL` and `ORDER_API_SECRET` secrets unchanged.
+
 ## What this version manages
 
 - Overview counts and order totals
@@ -49,5 +64,6 @@ The session expires after 8 hours. Use Logout when finished.
 - Filter by order status
 - View customer, address, item, and payment details
 - Update order status: Pending, Confirmed, Processing, Shipped, Delivered, Cancelled
+- Manage inside-Dhaka and outside-Dhaka delivery fees from Settings
 
 Product/service catalog editing and customer account management are not included in this first admin release.
