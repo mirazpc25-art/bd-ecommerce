@@ -24,6 +24,8 @@ function doPost(e) {
 
   if (payload.action === "createOrder") return createOrder(payload.order);
   if (payload.action === "listOrders") return listOrders();
+  if (payload.action === "getDeliverySettings") return getDeliverySettings();
+  if (payload.action === "updateDeliverySettings") return updateDeliverySettings(payload.settings);
   if (payload.action === "updateOrderStatus") return updateOrderStatus(payload.orderId, payload.status);
   return output({ success: false, message: "Invalid action" });
 }
@@ -52,7 +54,7 @@ function createOrder(order) {
       order.orderId, order.createdAt, "Pending", order.cartType,
       order.customer.name, order.customer.phone, order.customer.email || "",
       order.customer.district || "", order.customer.area || "", order.customer.address,
-      order.deliveryArea, "COD", order.subtotal, "", order.total, order.note || ""
+      order.deliveryArea, "COD", order.subtotal, Number(order.deliveryFee) || 0, order.total, order.note || ""
     ]);
 
     var rows = order.items.map(function(item) {
@@ -65,6 +67,36 @@ function createOrder(order) {
   } finally {
     try { lock.releaseLock(); } catch (ignored) {}
   }
+}
+
+function getDeliverySettings() {
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty("DELIVERY_SETTINGS");
+    var settings = raw ? JSON.parse(raw) : { insideDhaka: 0, outsideDhaka: 0 };
+    return output({ success: true, settings: normalizeDeliverySettings(settings) });
+  } catch (err) {
+    return output({ success: false, message: "Could not read delivery settings" });
+  }
+}
+
+function updateDeliverySettings(settings) {
+  try {
+    var normalized = normalizeDeliverySettings(settings);
+    if (!normalized) return output({ success: false, message: "Invalid delivery fees" });
+    PropertiesService.getScriptProperties().setProperty("DELIVERY_SETTINGS", JSON.stringify(normalized));
+    return output({ success: true, settings: normalized });
+  } catch (err) {
+    return output({ success: false, message: "Could not save delivery settings" });
+  }
+}
+
+function normalizeDeliverySettings(settings) {
+  if (!settings || typeof settings !== "object") return null;
+  var inside = Number(settings.insideDhaka);
+  var outside = Number(settings.outsideDhaka);
+  if (!Number.isFinite(inside) || !Number.isFinite(outside) ||
+      inside < 0 || outside < 0 || inside > 100000 || outside > 100000) return null;
+  return { insideDhaka: Math.round(inside), outsideDhaka: Math.round(outside) };
 }
 
 function listOrders() {
