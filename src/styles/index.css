@@ -1,0 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif; color: #0f172a; background: #fff; font-synthesis: none; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, a { -webkit-tap-highlight-color: transparent; }
+.container-shell { width: min(1160px, calc(100% - 40px)); margin-inline: auto; }
+@media (max-width: 640px) { .container-shell { width: min(100% - 28px, 1160px); } }
