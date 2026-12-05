@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import CatalogManager from "../components/admin/CatalogManager";
+import ActivityLog from "../components/admin/ActivityLog";
 import { CategoryManager, InventoryManager, ReportsManager, CustomersManager } from "../components/admin/AdminExtraSections";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Box, CheckCircle2, Clock3, LayoutDashboard,
@@ -63,8 +64,8 @@ function Login({ onLogin }) {
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const activePage = pathname.endsWith("/orders") ? "orders" : pathname.endsWith("/settings") ? "settings" : pathname.endsWith("/products") ? "products" : pathname.endsWith("/services") ? "services" : pathname.endsWith("/categories") ? "categories" : pathname.endsWith("/inventory") ? "inventory" : pathname.endsWith("/customers") ? "customers" : pathname.endsWith("/reports") ? "reports" : "overview";
-  const pageTitle = ({orders:"Orders",settings:"Settings",products:"Products",services:"Services",categories:"Categories",inventory:"Inventory",customers:"Customers",reports:"Sales & Reports"})[activePage] || "Dashboard Overview";
+  const activePage = pathname.endsWith("/orders") ? "orders" : pathname.endsWith("/settings") ? "settings" : pathname.endsWith("/products") ? "products" : pathname.endsWith("/services") ? "services" : pathname.endsWith("/categories") ? "categories" : pathname.endsWith("/inventory") ? "inventory" : pathname.endsWith("/customers") ? "customers" : pathname.endsWith("/reports") ? "reports" : pathname.endsWith("/activity") ? "activity" : "overview";
+  const pageTitle = ({orders:"Orders",settings:"Settings",products:"Products",services:"Services",categories:"Categories",inventory:"Inventory",customers:"Customers",reports:"Sales & Reports",activity:"Activity Log"})[activePage] || "Dashboard Overview";
   const [authenticated, setAuthenticated] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -197,6 +198,7 @@ export default function AdminDashboard() {
       <button onClick={() => { setMobileNav(false); navigate("/admin/services"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "services" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><ShoppingBag size={18}/> Services</button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/categories"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "categories" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Box size={18}/> Categories</button>      <button onClick={() => { setMobileNav(false); navigate("/admin/inventory"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "inventory" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Truck size={18}/> Inventory</button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/customers"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "customers" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Activity size={18}/> Customers</button>
+      <button onClick={() => { setMobileNav(false); navigate("/admin/activity"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "activity" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Activity size={18}/> Activity Log</button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/reports"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "reports" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><ArrowUpRight size={18}/> Reports</button>
 
     </div>
@@ -251,6 +253,7 @@ export default function AdminDashboard() {
 {activePage === "inventory" && <InventoryManager/>}
 {activePage === "customers" && <CustomersManager/>}
 {activePage === "reports" && <ReportsManager orders={orders}/> }
+{activePage === "activity" && <ActivityLog/>}
 {activePage === "settings" && <>
 <section ref={settingsSectionRef} id="admin-settings" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-start gap-3">
