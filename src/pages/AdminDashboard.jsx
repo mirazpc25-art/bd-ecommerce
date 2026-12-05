@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Box, CheckCircle2, Clock3, LayoutDashboard,
-  LogOut, Menu, Package, RefreshCw, Search, ShieldCheck, ShoppingBag, Truck, X
+  LogOut, Menu, Package, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X
 } from "lucide-react";
 
 const STATUSES = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
@@ -69,6 +69,11 @@ export default function AdminDashboard() {
   const [updating, setUpdating] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
   const ordersSectionRef = useRef(null);
+  const settingsSectionRef = useRef(null);
+  const [deliverySettings, setDeliverySettings] = useState({ insideDhaka: 0, outsideDhaka: 0 });
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [settingsMessage, setSettingsMessage] = useState("");
 
   const checkAuth = useCallback(async () => {
     try {
@@ -77,6 +82,47 @@ export default function AdminDashboard() {
       setAuthenticated(Boolean(data.authenticated));
     } catch { setAuthenticated(false); }
   }, []);
+
+  const loadDeliverySettings = useCallback(async () => {
+    setSettingsLoading(true);
+    setSettingsMessage("");
+    try {
+      const response = await fetch("/api/admin/settings");
+      const data = await response.json();
+      if (response.status === 401) { setAuthenticated(false); return; }
+      if (!response.ok || !data.success) throw new Error(data.message || "সেটিংস লোড করা যায়নি।");
+      setDeliverySettings({
+        insideDhaka: Number(data.settings?.insideDhaka ?? 0),
+        outsideDhaka: Number(data.settings?.outsideDhaka ?? 0)
+      });
+    } catch (err) {
+      setSettingsMessage(err.message);
+    } finally {
+      setSettingsLoading(false);
+    }
+  }, []);
+
+  const saveDeliverySettings = async (event) => {
+    event.preventDefault();
+    setSettingsSaving(true);
+    setSettingsMessage("");
+    try {
+      const response = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings: deliverySettings })
+      });
+      const data = await response.json();
+      if (response.status === 401) { setAuthenticated(false); return; }
+      if (!response.ok || !data.success) throw new Error(data.message || "সেটিংস সংরক্ষণ করা যায়নি।");
+      setDeliverySettings(data.settings);
+      setSettingsMessage("ডেলিভারি চার্জ সফলভাবে সংরক্ষণ হয়েছে। এখন থেকে নতুন অর্ডার ফর্মে এই চার্জ দেখাবে।");
+    } catch (err) {
+      setSettingsMessage(err.message);
+    } finally {
+      setSettingsSaving(false);
+    }
+  };
 
   const loadOrders = useCallback(async () => {
     setLoading(true); setError("");
@@ -91,7 +137,7 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => { checkAuth(); }, [checkAuth]);
-  useEffect(() => { if (authenticated) loadOrders(); }, [authenticated, loadOrders]);
+  useEffect(() => { if (authenticated) { loadOrders(); loadDeliverySettings(); } }, [authenticated, loadOrders, loadDeliverySettings]);
 
   const filtered = useMemo(() => orders.filter(order => {
     const text = [order.orderId, order.customer?.name, order.customer?.phone, order.customer?.area].join(" ").toLowerCase();
@@ -140,6 +186,7 @@ export default function AdminDashboard() {
     <div className="mt-3 space-y-1 px-3">
       <div className="flex items-center gap-3 rounded-xl bg-emerald-400/10 px-3 py-3 text-sm font-bold text-emerald-300"><LayoutDashboard size={18}/> Overview</div>
       <button onClick={() => { setFilter("All"); setMobileNav(false); ordersSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-300 hover:bg-white/5"><Package size={18}/> Orders <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-xs">{orders.length}</span></button>
+      <button onClick={() => { setMobileNav(false); settingsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-300 hover:bg-white/5"><Settings size={18}/> Settings</button>
     </div>
     <div className="mt-auto border-t border-white/10 p-4">
       <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/5 p-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"><ShieldCheck size={18}/></div><div><p className="text-sm font-bold text-white">Administrator</p><p className="text-xs text-slate-400">নিরাপদ সেশন</p></div></div>
@@ -181,6 +228,35 @@ export default function AdminDashboard() {
             <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs font-bold text-slate-500"><tr><th className="px-5 py-3">অর্ডার</th><th className="px-5 py-3">গ্রাহক</th><th className="px-5 py-3">তারিখ</th><th className="px-5 py-3">পরিমাণ</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{filtered.map(order => <tr key={order.orderId} className="hover:bg-slate-50/70"><td className="px-5 py-4"><button onClick={() => setSelected(order)} className="font-extrabold text-emerald-700 hover:underline">{order.orderId}</button><p className="mt-1 text-[11px] text-slate-400">{order.cartType === "product" ? "Product" : "Service"}</p></td><td className="px-5 py-4"><p className="font-bold text-slate-800">{order.customer?.name}</p><p className="mt-1 text-xs text-slate-500">{order.customer?.phone}</p></td><td className="px-5 py-4 text-xs text-slate-500">{dateText(order.createdAt)}</td><td className="px-5 py-4 font-extrabold text-slate-800">{money(order.total)}</td><td className="px-5 py-4"><StatusPill status={order.status}/></td><td className="px-5 py-4"><button onClick={() => setSelected(order)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:border-emerald-300 hover:text-emerald-700">বিস্তারিত</button></td></tr>)}</tbody></table></div>
           }
           <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">দেখানো হচ্ছে {filtered.length} টি / মোট {orders.length} টি অর্ডার</div>
+        </section>
+        <section ref={settingsSectionRef} id="admin-settings" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><Settings size={21}/></div>
+            <div><h3 className="text-lg font-extrabold text-slate-900">Settings</h3><p className="mt-1 text-sm text-slate-500">এখান থেকে ডেলিভারি চার্জ পরিবর্তন করুন। Save করলে নতুন অর্ডার ফর্মে স্বয়ংক্রিয়ভাবে আপডেট হবে।</p></div>
+          </div>
+          <form onSubmit={saveDeliverySettings} className="mt-6 grid gap-4 sm:grid-cols-2">
+            <label className="text-sm font-bold text-slate-700">ঢাকার ভিতরে ডেলিভারি চার্জ (৳)
+              <input type="number" min="0" max="100000" step="1" required disabled={settingsLoading || settingsSaving}
+                value={deliverySettings.insideDhaka}
+                onChange={e => setDeliverySettings(current => ({ ...current, insideDhaka: e.target.value }))}
+                className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-base font-semibold outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-50"/>
+            </label>
+            <label className="text-sm font-bold text-slate-700">ঢাকার বাইরে ডেলিভারি চার্জ (৳)
+              <input type="number" min="0" max="100000" step="1" required disabled={settingsLoading || settingsSaving}
+                value={deliverySettings.outsideDhaka}
+                onChange={e => setDeliverySettings(current => ({ ...current, outsideDhaka: e.target.value }))}
+                className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-base font-semibold outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-50"/>
+            </label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+              <button type="submit" disabled={settingsLoading || settingsSaving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60">
+                {settingsSaving ? <RefreshCw size={16} className="animate-spin"/> : <CheckCircle2 size={16}/>}
+                {settingsSaving ? "সংরক্ষণ হচ্ছে..." : "Save Settings"}
+              </button>
+              {settingsLoading && <span className="text-xs text-slate-400">সেটিংস লোড হচ্ছে...</span>}
+            </div>
+          </form>
+          {settingsMessage && <p role="status" className={`mt-4 rounded-xl p-3 text-sm ${settingsMessage.includes("সফলভাবে") ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>{settingsMessage}</p>}
+          <p className="mt-4 text-xs leading-5 text-slate-400">চার্জ ০ থেকে ১,০০,০০০ টাকার মধ্যে পূর্ণসংখ্যা হিসেবে দিন। নতুন অর্ডারে সংরক্ষিত চার্জ সার্ভার থেকে যাচাই করা হবে।</p>
         </section>
         <p className="pb-4 text-center text-xs text-slate-400">© {new Date().getFullYear()} Digital Point · Admin Dashboard</p>
       </div>
