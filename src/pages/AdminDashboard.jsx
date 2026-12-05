@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Box, CheckCircle2, Clock3, LayoutDashboard,
   LogOut, Menu, Package, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X
@@ -59,6 +59,10 @@ function Login({ onLogin }) {
 }
 
 export default function AdminDashboard() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const activePage = pathname.endsWith("/orders") ? "orders" : pathname.endsWith("/settings") ? "settings" : "overview";
+  const pageTitle = activePage === "orders" ? "Orders" : activePage === "settings" ? "Settings" : "Dashboard Overview";
   const [authenticated, setAuthenticated] = useState(null);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -184,9 +188,9 @@ export default function AdminDashboard() {
     </div>
     <div className="px-4 pt-6 text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-500">Management</div>
     <div className="mt-3 space-y-1 px-3">
-      <div className="flex items-center gap-3 rounded-xl bg-emerald-400/10 px-3 py-3 text-sm font-bold text-emerald-300"><LayoutDashboard size={18}/> Overview</div>
-      <button onClick={() => { setFilter("All"); setMobileNav(false); ordersSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-300 hover:bg-white/5"><Package size={18}/> Orders <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-xs">{orders.length}</span></button>
-      <button onClick={() => { setMobileNav(false); settingsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-300 hover:bg-white/5"><Settings size={18}/> Settings</button>
+      <button onClick={() => { setMobileNav(false); navigate("/admin"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "overview" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><LayoutDashboard size={18}/> Overview</button>
+      <button onClick={() => { setFilter("All"); setMobileNav(false); navigate("/admin/orders"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "orders" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Package size={18}/> Orders <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-xs">{orders.length}</span></button>
+      <button onClick={() => { setMobileNav(false); navigate("/admin/settings"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "settings" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Settings size={18}/> Settings</button>
     </div>
     <div className="mt-auto border-t border-white/10 p-4">
       <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/5 p-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"><ShieldCheck size={18}/></div><div><p className="text-sm font-bold text-white">Administrator</p><p className="text-xs text-slate-400">নিরাপদ সেশন</p></div></div>
@@ -199,8 +203,9 @@ export default function AdminDashboard() {
     {mobileNav && <div className="fixed inset-0 z-50 lg:hidden"><button aria-label="Close menu" onClick={() => setMobileNav(false)} className="absolute inset-0 bg-slate-950/60"/><aside className="relative h-full w-[min(82vw,300px)] bg-slate-950">{nav}</aside></div>}
     <main className="min-w-0 flex-1 lg:ml-64">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur sm:px-7">
-        <div className="flex items-center gap-3"><button onClick={() => setMobileNav(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={21}/></button><div><h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">Dashboard Overview</h1><p className="hidden text-xs text-slate-500 sm:block">আপনার অনলাইন শপের সার্বিক চিত্র</p></div></div>
-        <button onClick={loadOrders} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"><RefreshCw size={16} className={loading ? "animate-spin" : ""}/><span className="hidden sm:inline">Refresh</span></button>
+        <div className="flex items-center gap-3"><button onClick={() => setMobileNav(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={21}/></button><div><h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">{pageTitle}</h1><p className="hidden text-xs text-slate-500 sm:block">{activePage === "orders" ? "সব অর্ডার দেখুন ও Status পরিবর্তন করুন" : activePage === "settings" ? "ডেলিভারি চার্জ ও শপ সেটিংস পরিচালনা করুন" : "আপনার অনলাইন শপের সার্ব{activePage === "overview" && <>
+িক চিত্র"}</p></div></div>
+        <button onClick={activePage === "settings" ? loadDeliverySettings : loadOrders} disabled={activePage === "settings" ? settingsLoading : loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"><RefreshCw size={16} className={(activePage === "settings" ? settingsLoading : loading) ? "animate-spin" : ""}/><span className="hidden sm:inline">Refresh</span></button>
       </header>
       <div className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7">
         {error && <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700"><span>{error}</span><button onClick={() => setError("")}><X size={17}/></button></div>}
@@ -209,7 +214,9 @@ export default function AdminDashboard() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "মোট অর্ডার", value: stats.total, icon: ShoppingBag, tint: "bg-sky-50 text-sky-600", hint: "সব অর্ডার" },
-            { label: "নতুন Pending", value: stats.pending, icon: Clock3, tint: "bg-amber-50 text-amber-600", hint: "অপেক্ষমাণ অর্ডার" },
+            { label: "নতুন Pending", value: stats.pending, icon: Clock3, tint: "bg-amber-50 text-amber-600", h</>}
+{activePage === "orders" && <>
+int: "অপেক্ষমাণ অর্ডার" },
             { label: "প্রসেসিং", value: stats.processing, icon: Truck, tint: "bg-violet-50 text-violet-600", hint: "চলমান অর্ডার" },
             { label: "মোট বিক্রয়", value: money(stats.revenue), icon: ArrowUpRight, tint: "bg-emerald-50 text-emerald-600", hint: "বাতিল বাদে অর্ডার মূল্য" }
           ].map(card => <div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><span className="text-sm font-semibold text-slate-500">{card.label}</span><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${card.tint}`}><card.icon size={20}/></span></div><p className="mt-4 text-2xl font-extrabold text-slate-900">{card.value}</p><p className="mt-1 text-xs text-slate-400">{card.hint}</p></div>)}
@@ -225,7 +232,9 @@ export default function AdminDashboard() {
           </div>
           {loading ? <div className="p-12 text-center text-sm text-slate-500"><RefreshCw size={20} className="mx-auto mb-2 animate-spin"/>অর্ডার লোড হচ্ছে...</div> :
             filtered.length === 0 ? <div className="p-12 text-center"><Box size={34} className="mx-auto text-slate-300"/><p className="mt-3 font-bold text-slate-700">কোনো অর্ডার পাওয়া যায়নি</p><p className="mt-1 text-xs text-slate-400">নতুন অর্ডার এলে এখানে দেখা যাবে।</p></div> :
-            <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs font-bold text-slate-500"><tr><th className="px-5 py-3">অর্ডার</th><th className="px-5 py-3">গ্রাহক</th><th className="px-5 py-3">তারিখ</th><th className="px-5 py-3">পরিমাণ</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{filtered.map(order => <tr key={order.orderId} className="hover:bg-slate-50/70"><td className="px-5 py-4"><button onClick={() => setSelected(order)} className="font-extrabold text-emerald-700 hover:underline">{order.orderId}</button><p className="mt-1 text-[11px] text-slate-400">{order.cartType === "product" ? "Product" : "Service"}</p></td><td className="px-5 py-4"><p className="font-bold text-slate-800">{order.customer?.name}</p><p className="mt-1 text-xs text-slate-500">{order.customer?.phone}</p></td><td className="px-5 py-4 text-xs text-slate-500">{dateText(order.createdAt)}</td><td className="px-5 py-4 font-extrabold text-slate-800">{money(order.total)}</td><td className="px-5 py-4"><StatusPill status={order.status}/></td><td className="px-5 py-4"><button onClick={() => setSelected(order)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:border-emerald-300 hover:text-emerald-700">বিস্তারিত</button></td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs font-bold text-slate-500"><tr><th className="px-5 py-3">অর্ডার</th><th className="px-5 py-3">গ্রাহক</th><th className="px-5 py-3">তারিখ</th><th className="px-5 py-3">পরিমাণ</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{filtered.map(order => <tr key={order.orderId} className="hover:bg-slate-50/70"><td className="px-5 py-4"><button onClick={() => setSelected(order)} className="font-extrabold text-emerald-700 hover:underline">{order.orderId}</button><p className="mt-1 text-[11px] text-slate-400">{order.cartType === "product" ? "Product" : "Service"}</p></td><td </>}
+{activePage === "settings" && <>
+className="px-5 py-4"><p className="font-bold text-slate-800">{order.customer?.name}</p><p className="mt-1 text-xs text-slate-500">{order.customer?.phone}</p></td><td className="px-5 py-4 text-xs text-slate-500">{dateText(order.createdAt)}</td><td className="px-5 py-4 font-extrabold text-slate-800">{money(order.total)}</td><td className="px-5 py-4"><StatusPill status={order.status}/></td><td className="px-5 py-4"><button onClick={() => setSelected(order)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:border-emerald-300 hover:text-emerald-700">বিস্তারিত</button></td></tr>)}</tbody></table></div>
           }
           <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">দেখানো হচ্ছে {filtered.length} টি / মোট {orders.length} টি অর্ডার</div>
         </section>
@@ -248,7 +257,9 @@ export default function AdminDashboard() {
                 className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 text-base font-semibold outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-50"/>
             </label>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-              <button type="submit" disabled={settingsLoading || settingsSaving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60">
+              <button type="submit" disabled={settingsLoading || settingsSaving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 p
+</>}
+        <p className="pb-4 text-center text-xs text-slate-400"> disabled:opacity-60">
                 {settingsSaving ? <RefreshCw size={16} className="animate-spin"/> : <CheckCircle2 size={16}/>}
                 {settingsSaving ? "সংরক্ষণ হচ্ছে..." : "Save Settings"}
               </button>
