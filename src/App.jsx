@@ -5,6 +5,7 @@ import Products from "./pages/Products";
 import Services from "./pages/Services";
 import ItemDetails from "./pages/ItemDetails";
 import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
 import NotFound from "./pages/NotFound";
 
 export default function App() {
@@ -18,6 +19,8 @@ export default function App() {
         <Route path="/services/:id" element={<ItemDetails kind="service" />} />
         <Route path="/cart/products" element={<Cart kind="product" />} />
         <Route path="/cart/services" element={<Cart kind="service" />} />
+        <Route path="/checkout/products" element={<Checkout kind="product" />} />
+        <Route path="/checkout/services" element={<Checkout kind="service" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
