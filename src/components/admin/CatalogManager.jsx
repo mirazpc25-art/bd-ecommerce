@@ -1,0 +1,87 @@
+import { useEffect, useMemo, useState } from "react";
+import { Plus, Pencil, Trash2, Save, X, RefreshCw, Search } from "lucide-react";
+
+const EMPTY = { name: "", slug: "", category: "", price: "", oldPrice: "", stock: "0", shortDescription: "", description: "", image: "", active: true, featured: false, sku: "", purchasePrice: "", specifications: "" };
+const label = value => typeof value === "object" && value ? value.bn || value.en || "" : value || "";
+const slugify = value => String(value || "").toLowerCase().trim().replace(/[^a-z0-9-বাংলা\s-]/g, "").replace(/\s+/g, "-");
+
+export default function CatalogManager({ kind = "products" }) {
+  const isProduct = kind === "products";
+  const collection = isProduct ? "products" : "services";
+  const title = isProduct ? "পণ্য ব্যবস্থাপনা" : "সার্ভিস ব্যবস্থাপনা";
+  const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [form, setForm] = useState(EMPTY);
+  const [editing, setEditing] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+
+  const load = async () => {
+    setLoading(true); setMessage("");
+    try {
+      const response = await fetch("/api/admin/catalog");
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || "তথ্য লোড করা যায়নি।");
+      setItems(data.catalog?.[collection] || []);
+      setCategories(data.catalog?.[isProduct ? "productCategories" : "serviceCategories"] || []);
+    } catch (error) { setMessage(error.message); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, [collection]);
+
+  const filtered = useMemo(() => items.filter(item => [label(item.name), label(item.category), item.sku].join(" ").toLowerCase().includes(query.toLowerCase())), [items, query]);
+  const startNew = () => { setEditing(""); setForm(EMPTY); setShowForm(true); };
+  const startEdit = item => {
+    setEditing(String(item.id)); setForm({ ...EMPTY, ...item, name: label(item.name), category: label(item.category), price: item.price ?? "", oldPrice: item.oldPrice ?? "", stock: item.stock ?? "0", purchasePrice: item.purchasePrice ?? "" }); setShowForm(true);
+  };
+  const save = async event => {
+    event.preventDefault(); setBusy(true); setMessage("");
+    const item = { ...form, id: editing || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), slug: form.slug || slugify(form.name), name: form.name.trim(), price: form.price === "" ? 0 : Number(form.price), stock: isProduct ? Math.max(0, Number(form.stock) || 0) : undefined, active: Boolean(form.active), featured: Boolean(form.featured) };
+    const next = editing ? items.map(row => String(row.id) === editing ? item : row) : [item, ...items];
+    try {
+      const response = await fetch("/api/admin/catalog", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection, items: next }) });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || "সংরক্ষণ হয়নি।");
+      setItems(next); setShowForm(false); setForm(EMPTY); setEditing(""); setMessage(data.message);
+    } catch (error) { setMessage(error.message); }
+    finally { setBusy(false); }
+  };
+  const remove = async item => {
+    if (!window.confirm("এই তথ্যটি মুছে ফেলতে চান?")) return;
+    setBusy(true); setMessage("");
+    const next = items.filter(row => String(row.id) !== String(item.id));
+    try {
+      const response = await fetch("/api/admin/catalog", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ collection, items: next }) });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || "মুছে ফেলা যায়নি।");
+      setItems(next); setMessage(data.message);
+    } catch (error) { setMessage(error.message); }
+    finally { setBusy(false); }
+  };
+
+  return <section className="space-y-5">
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-extrabold text-slate-900">{title}</h2><p className="mt-1 text-sm text-slate-500">মোট {items.length}টি · GitHub JSON Catalog</p></div><button onClick={startNew} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white"><Plus size={17}/> নতুন {isProduct ? "পণ্য" : "সার্ভিস"}</button></div>
+    {message && <div role="status" className="rounded-xl bg-sky-50 p-3 text-sm text-sky-800">{message}</div>}
+    <div className="flex gap-2 rounded-xl border border-slate-200 bg-white p-3"><Search size={18} className="mt-2 text-slate-400"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="নাম, ক্যাটাগরি বা SKU দিয়ে খুঁজুন" className="min-w-0 flex-1 outline-none"/></div>
+    {loading ? <div className="rounded-2xl bg-white p-10 text-center text-slate-500"><RefreshCw className="mx-auto mb-2 animate-spin"/>লোড হচ্ছে...</div> : <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="px-4 py-3">নাম</th><th className="px-4 py-3">ক্যাটাগরি</th><th className="px-4 py-3">মূল্য</th>{isProduct && <th className="px-4 py-3">স্টক</th>}<th className="px-4 py-3">অবস্থা</th><th className="px-4 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{filtered.map(item => <tr key={item.id}><td className="px-4 py-3"><b>{label(item.name)}</b><p className="text-xs text-slate-400">{item.sku || item.slug || item.id}</p></td><td className="px-4 py-3">{label(item.category) || "—"}</td><td className="px-4 py-3">৳{Number(item.price || 0).toLocaleString("en-BD")}</td>{isProduct && <td className="px-4 py-3">{Number(item.stock || 0)}</td>}<td className="px-4 py-3">{item.active === false ? "Unpublished" : "Published"}</td><td className="px-4 py-3"><div className="flex gap-2"><button onClick={() => startEdit(item)} className="rounded-lg border p-2 text-slate-600" aria-label="Edit"><Pencil size={15}/></button><button disabled={busy} onClick={() => remove(item)} className="rounded-lg border p-2 text-rose-600" aria-label="Delete"><Trash2 size={15}/></button></div></td></tr>)}</tbody></table></div>{filtered.length === 0 && <p className="p-10 text-center text-sm text-slate-400">কোনো তথ্য পাওয়া যায়নি।</p>}</div>}
+    {showForm && <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-8"><form onSubmit={save} className="my-auto w-full max-w-3xl space-y-4 rounded-2xl bg-white p-5 shadow-2xl sm:p-7"><div className="flex items-center justify-between"><h3 className="text-xl font-extrabold">{editing ? "তথ্য সম্পাদনা" : "নতুন তথ্য যোগ করুন"}</h3><button type="button" onClick={() => setShowForm(false)}><X/></button></div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="text-sm font-bold">নাম *<input required value={form.name} onChange={e => setForm(v => ({...v,name:e.target.value}))} className="mt-1 w-full rounded-lg border p-3"/></label>
+        <label className="text-sm font-bold">Slug<input value={form.slug} onChange={e => setForm(v => ({...v,slug:e.target.value}))} placeholder="স্বয়ংক্রিয় তৈরি হবে" className="mt-1 w-full rounded-lg border p-3"/></label>
+        <label className="text-sm font-bold">ক্যাটাগরি<select value={form.category} onChange={e => setForm(v => ({...v,category:e.target.value}))} className="mt-1 w-full rounded-lg border p-3"><option value="">নির্বাচন করুন</option>{categories.map((c,i)=><option key={i} value={label(c.name || c)}>{label(c.name || c)}</option>)}</select></label>
+        <label className="text-sm font-bold">বিক্রয় মূল্য (৳) *<input required type="number" min="0" value={form.price} onChange={e => setForm(v => ({...v,price:e.target.value}))} className="mt-1 w-full rounded-lg border p-3"/></label>
+        <label className="text-sm font-bold">আগের মূল্য (৳)<input type="number" min="0" value={form.oldPrice} onChange={e => setForm(v => ({...v,oldPrice:e.target.value}))} className="mt-1 w-full rounded-lg border p-3"/></label>
+        {isProduct && <><label className="text-sm font-bold">ক্রয় মূল্য (৳)<input type="number" min="0" value={form.purchasePrice} onChange={e => setForm(v => ({...v,purchasePrice:e.target.value}))} className="mt-1 w-full rounded-lg border p-3"/></label><label className="text-sm font-bold">স্টক<input type="number" min="0" value={form.stock} onChange={e => setForm(v => ({...v,stock:e.target.value}))} className="mt-1 w-full rounded-lg border p-3"/></label><label className="text-sm font-bold">SKU<input value={form.sku} onChange={e => setForm(v => ({...v,sku:e.target.value}))} className="mt-1 w-full rounded-lg border p-3"/></label></>}
+        <label className="text-sm font-bold sm:col-span-2">ছবির URL<input value={form.image} onChange={e => setForm(v => ({...v,image:e.target.value}))} placeholder="https://..." className="mt-1 w-full rounded-lg border p-3"/></label>
+        <label className="text-sm font-bold sm:col-span-2">সংক্ষিপ্ত বিবরণ<textarea value={form.shortDescription} onChange={e => setForm(v => ({...v,shortDescription:e.target.value}))} rows="2" className="mt-1 w-full rounded-lg border p-3"/></label>
+        <label className="text-sm font-bold sm:col-span-2">বিস্তারিত বিবরণ<textarea value={form.description} onChange={e => setForm(v => ({...v,description:e.target.value}))} rows="3" className="mt-1 w-full rounded-lg border p-3"/></label>
+        {isProduct && <label className="text-sm font-bold sm:col-span-2">Specifications<textarea value={form.specifications} onChange={e => setForm(v => ({...v,specifications:e.target.value}))} rows="3" className="mt-1 w-full rounded-lg border p-3"/></label>}
+        {!isProduct && <><label className="text-sm font-bold">ডেলিভারি সময়<input value={form.deliveryTime || ""} onChange={e => setForm(v => ({...v,deliveryTime:e.target.value}))} className="mt-1 w-full rounded-lg border p-3"/></label><label className="text-sm font-bold">প্রয়োজনীয় তথ্য<input value={form.requirements || ""} onChange={e => setForm(v => ({...v,requirements:e.target.value}))} className="mt-1 w-full rounded-lg border p-3"/></label></>}
+      </div><div className="flex flex-wrap gap-5 text-sm"><label className="flex items-center gap-2"><input type="checkbox" checked={form.active} onChange={e => setForm(v => ({...v,active:e.target.checked}))}/> প্রকাশিত</label><label className="flex items-center gap-2"><input type="checkbox" checked={form.featured} onChange={e => setForm(v => ({...v,featured:e.target.checked}))}/> Featured</label></div>
+      <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowForm(false)} className="rounded-lg border px-4 py-2">বাতিল</button><button disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 font-bold text-white"><Save size={16}/>{busy ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ"}</button></div>
+    </form></div>}
+  </section>;
+}
