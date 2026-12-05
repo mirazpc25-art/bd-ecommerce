@@ -41,8 +41,9 @@ const pages = {
   }
 };
 
-export default function InformationPages() {
-  const { slug } = useParams();
+export default function InformationPages({ slug: pageSlug }) {
+  const params = useParams();
+  const slug = pageSlug || params.slug;
   const { language, t } = useLanguage();
   if (slug === "contact") {
     return <main className="container-shell max-w-4xl py-10 sm:py-14">
