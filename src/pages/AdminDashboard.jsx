@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Box, CheckCircle2, Clock3, LayoutDashboard,
@@ -68,6 +68,7 @@ export default function AdminDashboard() {
   const [selected, setSelected] = useState(null);
   const [updating, setUpdating] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  const ordersSectionRef = useRef(null);
 
   const checkAuth = useCallback(async () => {
     try {
@@ -138,7 +139,7 @@ export default function AdminDashboard() {
     <div className="px-4 pt-6 text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-500">Management</div>
     <div className="mt-3 space-y-1 px-3">
       <div className="flex items-center gap-3 rounded-xl bg-emerald-400/10 px-3 py-3 text-sm font-bold text-emerald-300"><LayoutDashboard size={18}/> Overview</div>
-      <button onClick={() => { setFilter("All"); setMobileNav(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-300 hover:bg-white/5"><Package size={18}/> Orders <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-xs">{orders.length}</span></button>
+      <button onClick={() => { setFilter("All"); setMobileNav(false); ordersSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-300 hover:bg-white/5"><Package size={18}/> Orders <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-xs">{orders.length}</span></button>
     </div>
     <div className="mt-auto border-t border-white/10 p-4">
       <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/5 p-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"><ShieldCheck size={18}/></div><div><p className="text-sm font-bold text-white">Administrator</p><p className="text-xs text-slate-400">নিরাপদ সেশন</p></div></div>
@@ -167,7 +168,7 @@ export default function AdminDashboard() {
           ].map(card => <div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><span className="text-sm font-semibold text-slate-500">{card.label}</span><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${card.tint}`}><card.icon size={20}/></span></div><p className="mt-4 text-2xl font-extrabold text-slate-900">{card.value}</p><p className="mt-1 text-xs text-slate-400">{card.hint}</p></div>)}
         </div>
 
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section ref={ordersSectionRef} id="admin-orders" className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
             <div><h3 className="text-lg font-extrabold text-slate-900">সাম্প্রতিক অর্ডার</h3><p className="mt-1 text-xs text-slate-500">অর্ডার দেখুন এবং Status আপডেট করুন</p></div>
             <div className="flex flex-wrap gap-2">
