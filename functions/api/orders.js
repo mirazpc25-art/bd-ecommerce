@@ -5,15 +5,24 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 
 export async function onRequestPost({ request, env }) {
   try {
-    if (!env.GOOGLE_APPS_SCRIPT_URL) {
-      return json({ success: false, message: "অর্ডার সিস্টেম এখনো সংযুক্ত করা হয়নি। অনুগ্রহ করে পরে চেষ্টা করুন।" }, 503);
+    if (!env.GOOGLE_APPS_SCRIPT_URL || !env.ORDER_API_SECRET) {
+      return json({ success: false, message: "অর্ডার সিস্টেমের নিরাপত্তা সেটআপ সম্পন্ন হয়নি।" }, 503);
     }
 
-    const body = await request.json();
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 100000) return json({ success: false, message: "অনুরোধটি অনেক বড়।" }, 413);
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ success: false, message: "সঠিক অর্ডার তথ্য পাঠান।" }, 400);
+    }
+
     const { cartType, customer, deliveryArea, note, paymentMethod, items } = body || {};
     if (!["product", "service"].includes(cartType)) return json({ success: false, message: "Invalid cart type." }, 400);
-    if (!customer || !/^[\u09E6-\u09EF0-9]{11}$/.test(String(customer.phone || "").replace(/[\s-]/g, ""))) {
-      return json({ success: false, message: "সঠিক মোবাইল নম্বর দিন।" }, 400);
+    if (!customer || !/^(?:01|০১)[0-9০-৯]{9}$/.test(String(customer.phone || "").replace(/[\s-]/g, ""))) {
+      return json({ success: false, message: "সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন।" }, 400);
     }
     if (!String(customer.name || "").trim() || !String(customer.address || "").trim() || !String(customer.area || "").trim()) {
       return json({ success: false, message: "গ্রাহকের প্রয়োজনীয় তথ্য পূরণ করুন।" }, 400);
@@ -26,6 +35,7 @@ export async function onRequestPost({ request, env }) {
     if (!catalogResponse.ok) return json({ success: false, message: "পণ্যের তালিকা যাচাই করা যাচ্ছে না।" }, 502);
     const catalog = await catalogResponse.json();
     const normalized = [];
+
     for (const requested of items) {
       const product = catalog.find((entry) => String(entry.id) === String(requested.id) || String(entry.slug) === String(requested.id));
       const quantity = Number(requested.quantity);
@@ -50,7 +60,7 @@ export async function onRequestPost({ request, env }) {
       cartType,
       customer: {
         name: String(customer.name).trim().slice(0, 120),
-        phone: String(customer.phone).trim().slice(0, 20),
+        phone: String(customer.phone).replace(/[\s-]/g, "").slice(0, 20),
         email: String(customer.email || "").trim().slice(0, 160),
         district: String(customer.district || "").trim().slice(0, 100),
         area: String(customer.area).trim().slice(0, 120),
@@ -69,14 +79,14 @@ export async function onRequestPost({ request, env }) {
     const upstream = await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "createOrder", order })
+      body: JSON.stringify({ action: "createOrder", apiKey: env.ORDER_API_SECRET, order })
     });
     const result = await upstream.json().catch(() => null);
     if (!upstream.ok || !result || result.success !== true) {
       return json({ success: false, message: "অর্ডার সংরক্ষণ করা যায়নি। পরে আবার চেষ্টা করুন।" }, 502);
     }
     return json({ success: true, orderId: order.orderId, message: "Order received." }, 201);
-  } catch (error) {
+  } catch {
     return json({ success: false, message: "অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।" }, 500);
   }
 }
