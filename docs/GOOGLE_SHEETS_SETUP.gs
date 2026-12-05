@@ -27,6 +27,10 @@ function doPost(e) {
   if (payload.action === "getDeliverySettings") return getDeliverySettings();
   if (payload.action === "updateDeliverySettings") return updateDeliverySettings(payload.settings);
   if (payload.action === "updateOrderStatus") return updateOrderStatus(payload.orderId, payload.status);
+  if (payload.action === "getCustomerByPhone") return getCustomerByPhone(payload.phone);
+  if (payload.action === "createCustomer") return createCustomer(payload.customer);
+  if (payload.action === "updateCustomer") return updateCustomer(payload.customerId, payload.profile);
+  if (payload.action === "listCustomerOrders") return listCustomerOrders(payload.customerId);
   return output({ success: false, message: "Invalid action" });
 }
 
@@ -42,7 +46,7 @@ function createOrder(order) {
 
     var orders = ss.getSheetByName("Orders") || ss.insertSheet("Orders");
     var orderItems = ss.getSheetByName("Order Items") || ss.insertSheet("Order Items");
-    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note"];
+    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID"];
     var itemHeaders = ["Order ID", "Item ID", "Item Name", "Unit Price", "Quantity", "Line Total"];
     if (orders.getLastRow() === 0) orders.appendRow(orderHeaders);
     if (orderItems.getLastRow() === 0) orderItems.appendRow(itemHeaders);
@@ -106,7 +110,7 @@ function listOrders() {
     var ordersSheet = ss.getSheetByName("Orders");
     if (!ordersSheet || ordersSheet.getLastRow() < 2) return output({ success: true, orders: [] });
 
-    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 16).getValues();
+    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 17).getValues();
     var itemSheet = ss.getSheetByName("Order Items");
     var itemRows = itemSheet && itemSheet.getLastRow() > 1
       ? itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 6).getValues() : [];
@@ -166,6 +170,95 @@ function updateOrderStatus(orderId, status) {
   } finally {
     try { lock.releaseLock(); } catch (ignored) {}
   }
+}
+
+
+function getCustomerByPhone(phone) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Customers");
+    if (!sheet || sheet.getLastRow() < 2) return output({ success: true, customer: null });
+    var normalized = String(phone || "").replace(/[\\s-]/g, "");
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 10).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][2]) === normalized) {
+        return output({ success: true, customer: {
+          customerId: String(rows[i][0]), name: String(rows[i][1]), phone: String(rows[i][2]),
+          email: String(rows[i][3] || ""), district: String(rows[i][4] || ""),
+          area: String(rows[i][5] || ""), address: String(rows[i][6] || ""),
+          salt: String(rows[i][7]), passwordHash: String(rows[i][8])
+        }});
+      }
+    }
+    return output({ success: true, customer: null });
+  } catch (err) { return output({ success: false, message: "Could not find customer" }); }
+}
+
+function createCustomer(customer) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!customer || !customer.name || !customer.phone || !customer.salt || !customer.passwordHash) {
+      return output({ success: false, message: "Incomplete customer" });
+    }
+    lock.waitLock(20000);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName("Customers") || ss.insertSheet("Customers");
+    var headers = ["Customer ID", "Name", "Phone", "Email", "District", "Area", "Address", "Salt", "Password Hash", "Created At"];
+    if (sheet.getLastRow() === 0) sheet.appendRow(headers);
+    var phone = String(customer.phone).replace(/[\\s-]/g, "");
+    if (sheet.getLastRow() > 1) {
+      var phones = sheet.getRange(2, 3, sheet.getLastRow() - 1, 1).getValues();
+      if (phones.some(function(row) { return String(row[0]) === phone; })) {
+        return output({ success: false, message: "Phone already registered" });
+      }
+    }
+    var id = Utilities.getUuid();
+    sheet.appendRow([id, String(customer.name).slice(0,120), phone, String(customer.email || "").slice(0,160),
+      String(customer.district || "").slice(0,100), String(customer.area || "").slice(0,120),
+      String(customer.address || "").slice(0,500), String(customer.salt), String(customer.passwordHash), new Date()]);
+    return output({ success: true, customer: { customerId: id, name: customer.name, phone: phone,
+      email: customer.email || "", district: customer.district || "", area: customer.area || "", address: customer.address || "" }});
+  } catch (err) { return output({ success: false, message: "Could not create customer" }); }
+  finally { try { lock.releaseLock(); } catch (ignored) {} }
+}
+
+function updateCustomer(customerId, profile) {
+  try {
+    if (!customerId || !profile || !String(profile.name || "").trim()) return output({ success: false, message: "Invalid profile" });
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Customers");
+    if (!sheet || sheet.getLastRow() < 2) return output({ success: false, message: "Customer not found" });
+    var finder = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).createTextFinder(String(customerId)).matchEntireCell(true).findNext();
+    if (!finder) return output({ success: false, message: "Customer not found" });
+    var row = finder.getRow();
+    var values = [String(profile.name).trim().slice(0,120), String(profile.email || "").trim().slice(0,160),
+      String(profile.district || "").trim().slice(0,100), String(profile.area || "").trim().slice(0,120),
+      String(profile.address || "").trim().slice(0,500)];
+    sheet.getRange(row, 2, 1, 5).setValues([values]);
+    return output({ success: true, customer: { customerId: String(customerId), name: values[0], phone: String(sheet.getRange(row,3).getValue()), email: values[1], district: values[2], area: values[3], address: values[4] }});
+  } catch (err) { return output({ success: false, message: "Could not update customer" }); }
+}
+
+function listCustomerOrders(customerId) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var ordersSheet = ss.getSheetByName("Orders");
+    if (!ordersSheet || ordersSheet.getLastRow() < 2) return output({ success: true, orders: [] });
+    var rows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 17).getValues();
+    var itemSheet = ss.getSheetByName("Order Items");
+    var itemRows = itemSheet && itemSheet.getLastRow() > 1 ? itemSheet.getRange(2,1,itemSheet.getLastRow()-1,6).getValues() : [];
+    var orders = [];
+    rows.forEach(function(row) {
+      if (String(row[16] || "") !== String(customerId)) return;
+      var id = String(row[0]);
+      var items = itemRows.filter(function(item) { return String(item[0]) === id; }).map(function(item) {
+        return { id: String(item[1]), name: String(item[2]), price: Number(item[3]) || 0,
+          quantity: Number(item[4]) || 0, lineTotal: Number(item[5]) || 0 };
+      });
+      orders.push({ orderId: id, createdAt: dateValue(row[1]), status: String(row[2] || "Pending"),
+        cartType: String(row[3] || "product"), subtotal: Number(row[12]) || 0,
+        deliveryFee: Number(row[13]) || 0, total: Number(row[14]) || 0, items: items });
+    });
+    return output({ success: true, orders: orders.reverse() });
+  } catch (err) { return output({ success: false, message: "Could not read customer orders" }); }
 }
 
 function dateValue(value) {
