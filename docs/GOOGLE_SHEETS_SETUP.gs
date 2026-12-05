@@ -1,38 +1,39 @@
 /**
- * Digital Point - Google Sheets order receiver
+ * Digital Point - Google Sheets order receiver + admin order manager
  *
  * Setup:
  * 1. Open the Google Sheet > Extensions > Apps Script.
- * 2. Replace the editor contents with this file and Save.
- * 3. In Apps Script: Project Settings > Script Properties > Add script property.
- *    Property: ORDER_API_SECRET
- *    Value: use the exact same long random secret stored in Cloudflare.
- * 4. Deploy > Manage deployments > Edit (pencil) > New version > Deploy.
+ * 2. Replace the editor contents with this complete file and Save.
+ * 3. Project Settings > Script Properties: ORDER_API_SECRET = same secret as Cloudflare.
+ * 4. Deploy > Manage deployments > Edit > New version > Deploy.
  *    Execute as: Me. Who has access: Anyone.
- * 5. In Cloudflare Pages > Settings > Variables and Secrets, add:
- *    GOOGLE_APPS_SCRIPT_URL (Secret) = your Web App URL
- *    ORDER_API_SECRET (Secret) = the same long random secret as Script Properties
- * 6. Redeploy the Cloudflare Pages project after saving the secrets.
- *
- * Never put either secret in frontend code or commit them to GitHub.
+ * 5. Keep GOOGLE_APPS_SCRIPT_URL and ORDER_API_SECRET only in Cloudflare secrets.
  */
 function doPost(e) {
+  var payload;
+  try {
+    payload = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+  } catch (err) {
+    return output({ success: false, message: "Invalid JSON" });
+  }
+
+  var expectedKey = PropertiesService.getScriptProperties().getProperty("ORDER_API_SECRET");
+  if (!expectedKey || !payload.apiKey || payload.apiKey !== expectedKey) {
+    return output({ success: false, message: "Unauthorized" });
+  }
+
+  if (payload.action === "createOrder") return createOrder(payload.order);
+  if (payload.action === "listOrders") return listOrders();
+  if (payload.action === "updateOrderStatus") return updateOrderStatus(payload.orderId, payload.status);
+  return output({ success: false, message: "Invalid action" });
+}
+
+function createOrder(order) {
   var lock = LockService.getScriptLock();
   try {
-    var payload = JSON.parse((e && e.postData && e.postData.contents) || "{}");
-    var expectedKey = PropertiesService.getScriptProperties().getProperty("ORDER_API_SECRET");
-    if (!expectedKey || !payload.apiKey || payload.apiKey !== expectedKey) {
-      return output({ success: false, message: "Unauthorized" });
-    }
-    if (payload.action !== "createOrder" || !payload.order) {
-      return output({ success: false, message: "Invalid request" });
-    }
-
-    var order = payload.order;
-    if (!order.orderId || !order.customer || !Array.isArray(order.items) || order.items.length < 1) {
+    if (!order || !order.orderId || !order.customer || !Array.isArray(order.items) || order.items.length < 1) {
       return output({ success: false, message: "Incomplete order" });
     }
-
     lock.waitLock(20000);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     if (!ss) return output({ success: false, message: "Spreadsheet not connected" });
@@ -64,6 +65,80 @@ function doPost(e) {
   } finally {
     try { lock.releaseLock(); } catch (ignored) {}
   }
+}
+
+function listOrders() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) return output({ success: false, message: "Spreadsheet not connected" });
+    var ordersSheet = ss.getSheetByName("Orders");
+    if (!ordersSheet || ordersSheet.getLastRow() < 2) return output({ success: true, orders: [] });
+
+    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 16).getValues();
+    var itemSheet = ss.getSheetByName("Order Items");
+    var itemRows = itemSheet && itemSheet.getLastRow() > 1
+      ? itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 6).getValues() : [];
+    var itemsByOrder = {};
+    itemRows.forEach(function(row) {
+      var key = String(row[0]);
+      if (!itemsByOrder[key]) itemsByOrder[key] = [];
+      itemsByOrder[key].push({
+        id: String(row[1]), name: String(row[2]), price: Number(row[3]) || 0,
+        quantity: Number(row[4]) || 0, lineTotal: Number(row[5]) || 0
+      });
+    });
+
+    var orders = orderRows.map(function(row) {
+      var id = String(row[0]);
+      return {
+        orderId: id,
+        createdAt: dateValue(row[1]),
+        status: String(row[2] || "Pending"),
+        cartType: String(row[3] || "product"),
+        customer: {
+          name: String(row[4] || ""), phone: String(row[5] || ""),
+          email: String(row[6] || ""), district: String(row[7] || ""),
+          area: String(row[8] || ""), address: String(row[9] || "")
+        },
+        deliveryArea: String(row[10] || ""),
+        paymentMethod: String(row[11] || "COD"),
+        subtotal: Number(row[12]) || 0,
+        deliveryFee: row[13] === "" ? null : Number(row[13]),
+        total: Number(row[14]) || 0,
+        note: String(row[15] || ""),
+        items: itemsByOrder[id] || []
+      };
+    }).reverse();
+    return output({ success: true, orders: orders });
+  } catch (err) {
+    return output({ success: false, message: "Could not read orders" });
+  }
+}
+
+function updateOrderStatus(orderId, status) {
+  var allowed = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
+  var lock = LockService.getScriptLock();
+  try {
+    if (!orderId || allowed.indexOf(status) === -1) return output({ success: false, message: "Invalid order status" });
+    lock.waitLock(20000);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss && ss.getSheetByName("Orders");
+    if (!sheet || sheet.getLastRow() < 2) return output({ success: false, message: "Order not found" });
+    var finder = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1)
+      .createTextFinder(String(orderId)).matchEntireCell(true).findNext();
+    if (!finder) return output({ success: false, message: "Order not found" });
+    sheet.getRange(finder.getRow(), 3).setValue(status);
+    return output({ success: true, orderId: String(orderId), status: status });
+  } catch (err) {
+    return output({ success: false, message: "Could not update order" });
+  } finally {
+    try { lock.releaseLock(); } catch (ignored) {}
+  }
+}
+
+function dateValue(value) {
+  if (value instanceof Date) return value.toISOString();
+  return value ? String(value) : "";
 }
 
 function nameText(value) {
