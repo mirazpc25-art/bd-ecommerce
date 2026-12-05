@@ -3,9 +3,21 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif; color: #0f172a; background: #fff; font-synthesis: none; text-rendering: optimizeLegibility; }
+:root {
+  font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+  color: #0f172a;
+  background: #fff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --brand: #19c7a2;
+}
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; }
 button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+::selection { color: #064e3b; background: #a7efdc; }
 .container-shell { width: min(1160px, calc(100% - 40px)); margin-inline: auto; }
-@media (max-width: 640px) { .container-shell { width: min(100% - 28px, 1160px); } }
+@media (max-width: 640px) {
+  .container-shell { width: min(100% - 28px, 1160px); }
+}
