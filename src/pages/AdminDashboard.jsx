@@ -48,7 +48,7 @@ function Login({ onLogin }) {
   };
   return <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
     <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/10 bg-white p-7 shadow-2xl sm:p-9">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600"><ShieldCheck size={29}/></div>
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 p-2"><img src="/digital-point-logo.svg" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
       <p className="mt-6 text-xs font-extrabold uppercase tracking-[.2em] text-emerald-600">Digital Point</p>
       <h1 className="mt-2 text-2xl font-extrabold text-slate-900">Admin Dashboard</h1>
       <p className="mt-2 text-sm text-slate-500">অ্যাডমিন প্যানেলে প্রবেশ করতে পাসওয়ার্ড দিন।</p>
@@ -186,7 +186,7 @@ export default function AdminDashboard() {
 
   const nav = <div className="flex h-full flex-col">
     <div className="flex items-center gap-3 border-b border-white/10 px-5 py-6">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400 text-slate-950"><ShoppingBag size={21}/></div>
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1.5"><img src="/digital-point-logo.svg" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
       <div><p className="font-extrabold text-white">Digital Point</p><p className="text-xs text-slate-400">Admin Panel</p></div>
       <button onClick={() => setMobileNav(false)} className="ml-auto text-slate-400 lg:hidden"><X/></button>
     </div>
