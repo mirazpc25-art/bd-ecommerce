@@ -67,3 +67,18 @@ No new Cloudflare secrets are required. Keep the existing `GOOGLE_APPS_SCRIPT_UR
 - Manage inside-Dhaka and outside-Dhaka delivery fees from Settings
 
 Product/service catalog editing and customer account management are not included in this first admin release.
+
+## Customer Account System
+
+Customer registration, login, profile, and order history use the existing Google Apps Script + Google Sheets connection. No Supabase or paid database is required.
+
+After updating the repository, update the Apps Script code:
+1. Open the Google Sheet connected to Digital Point.
+2. Select Extensions → Apps Script.
+3. Replace the old script with the complete current `docs/GOOGLE_SHEETS_SETUP.gs` file from GitHub and Save.
+4. Open Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy.
+5. Keep the existing `ORDER_API_SECRET` Script Property and Cloudflare secrets unchanged.
+
+The script creates a `Customers` sheet automatically when the first customer registers. It adds a `Customer ID` column to the `Orders` sheet and links new orders placed by logged-in customers. Passwords are stored as PBKDF2 hashes with per-customer random salts, never as plain text.
+
+Customers can open `/account` to register, log in, update their profile, and view their own orders. Guest checkout remains available.
