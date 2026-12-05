@@ -235,7 +235,7 @@ function updateCustomer(customerId, profile) {
     var values = [String(profile.name).trim().slice(0,120), String(profile.email || "").trim().slice(0,160),
       String(profile.district || "").trim().slice(0,100), String(profile.area || "").trim().slice(0,120),
       String(profile.address || "").trim().slice(0,500)];
-    sheet.getRange(row, 2, 1, 5).setValues([values]);
+    sheet.getRange(row, 2).setValue(values[0]);\n    sheet.getRange(row, 4, 1, 4).setValues([[values[1], values[2], values[3], values[4]]]);
     return output({ success: true, customer: { customerId: String(customerId), name: values[0], phone: String(sheet.getRange(row,3).getValue()), email: values[1], district: values[2], area: values[3], address: values[4] }});
   } catch (err) { return output({ success: false, message: "Could not update customer" }); }
 }
