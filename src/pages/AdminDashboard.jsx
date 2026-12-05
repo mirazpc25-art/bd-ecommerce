@@ -1,0 +1,203 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  Activity, ArrowDownToLine, ArrowUpRight, Box, CheckCircle2, Clock3, LayoutDashboard,
+  LogOut, Menu, Package, RefreshCw, Search, ShieldCheck, ShoppingBag, Truck, X
+} from "lucide-react";
+
+const STATUSES = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
+const statusText = {
+  Pending: "অপেক্ষমাণ", Confirmed: "নিশ্চিত", Processing: "প্রসেসিং",
+  Shipped: "পাঠানো হয়েছে", Delivered: "ডেলিভারি সম্পন্ন", Cancelled: "বাতিল"
+};
+const money = value => "৳" + Number(value || 0).toLocaleString("en-BD");
+const dateText = value => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("bn-BD", { dateStyle: "medium", timeStyle: "short" });
+};
+
+function StatusPill({ status }) {
+  const colors = {
+    Pending: "bg-amber-50 text-amber-700", Confirmed: "bg-sky-50 text-sky-700",
+    Processing: "bg-violet-50 text-violet-700", Shipped: "bg-indigo-50 text-indigo-700",
+    Delivered: "bg-emerald-50 text-emerald-700", Cancelled: "bg-rose-50 text-rose-700"
+  };
+  return <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${colors[status] || "bg-slate-100 text-slate-600"}`}>{statusText[status] || status}</span>;
+}
+
+function Login({ onLogin }) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async e => {
+    e.preventDefault(); setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/admin/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || "লগইন করা যায়নি।");
+      onLogin();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  };
+  return <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
+    <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/10 bg-white p-7 shadow-2xl sm:p-9">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600"><ShieldCheck size={29}/></div>
+      <p className="mt-6 text-xs font-extrabold uppercase tracking-[.2em] text-emerald-600">Digital Point</p>
+      <h1 className="mt-2 text-2xl font-extrabold text-slate-900">Admin Dashboard</h1>
+      <p className="mt-2 text-sm text-slate-500">অ্যাডমিন প্যানেলে প্রবেশ করতে পাসওয়ার্ড দিন।</p>
+      <label className="mt-7 block text-sm font-bold text-slate-700">Admin Password
+        <input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50" placeholder="আপনার অ্যাডমিন পাসওয়ার্ড"/>
+      </label>
+      {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      <button disabled={busy} className="mt-6 w-full rounded-xl bg-slate-900 px-4 py-3.5 font-bold text-white transition hover:bg-emerald-600 disabled:opacity-60">{busy ? "যাচাই হচ্ছে..." : "নিরাপদে প্রবেশ করুন"}</button>
+      <Link to="/" className="mt-5 block text-center text-sm font-semibold text-slate-500 hover:text-emerald-600">← ওয়েবসাইটে ফিরে যান</Link>
+    </form>
+  </div>;
+}
+
+export default function AdminDashboard() {
+  const [authenticated, setAuthenticated] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("All");
+  const [selected, setSelected] = useState(null);
+  const [updating, setUpdating] = useState("");
+  const [mobileNav, setMobileNav] = useState(false);
+
+  const checkAuth = useCallback(async () => {
+    try {
+      const response = await fetch("/api/admin/login");
+      const data = await response.json();
+      setAuthenticated(Boolean(data.authenticated));
+    } catch { setAuthenticated(false); }
+  }, []);
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const response = await fetch("/api/admin/orders");
+      const data = await response.json();
+      if (response.status === 401) { setAuthenticated(false); return; }
+      if (!response.ok || !data.success) throw new Error(data.message || "অর্ডার লোড করা যায়নি।");
+      setOrders(data.orders || []);
+    } catch (err) { setError(err.message); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { checkAuth(); }, [checkAuth]);
+  useEffect(() => { if (authenticated) loadOrders(); }, [authenticated, loadOrders]);
+
+  const filtered = useMemo(() => orders.filter(order => {
+    const text = [order.orderId, order.customer?.name, order.customer?.phone, order.customer?.area].join(" ").toLowerCase();
+    return (filter === "All" || order.status === filter) && text.includes(query.toLowerCase());
+  }), [orders, filter, query]);
+
+  const stats = useMemo(() => ({
+    total: orders.length,
+    pending: orders.filter(o => o.status === "Pending").length,
+    processing: orders.filter(o => ["Confirmed", "Processing", "Shipped"].includes(o.status)).length,
+    delivered: orders.filter(o => o.status === "Delivered").length,
+    revenue: orders.filter(o => o.status !== "Cancelled").reduce((sum, o) => sum + Number(o.total || 0), 0)
+  }), [orders]);
+
+  const updateStatus = async (order, status) => {
+    setUpdating(order.orderId);
+    try {
+      const response = await fetch("/api/admin/orders", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.orderId, status })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || "Status পরিবর্তন হয়নি।");
+      const updated = { ...order, status };
+      setOrders(current => current.map(item => item.orderId === order.orderId ? updated : item));
+      setSelected(current => current?.orderId === order.orderId ? updated : current);
+    } catch (err) { setError(err.message); }
+    finally { setUpdating(""); }
+  };
+
+  const logout = async () => {
+    await fetch("/api/admin/login", { method: "DELETE" });
+    setAuthenticated(false); setOrders([]); setSelected(null);
+  };
+
+  if (authenticated === null) return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white"><RefreshCw className="animate-spin" size={25}/><span className="ml-3">লোড হচ্ছে...</span></div>;
+  if (!authenticated) return <Login onLogin={() => setAuthenticated(true)}/>;
+
+  const nav = <div className="flex h-full flex-col">
+    <div className="flex items-center gap-3 border-b border-white/10 px-5 py-6">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400 text-slate-950"><ShoppingBag size={21}/></div>
+      <div><p className="font-extrabold text-white">Digital Point</p><p className="text-xs text-slate-400">Admin Panel</p></div>
+      <button onClick={() => setMobileNav(false)} className="ml-auto text-slate-400 lg:hidden"><X/></button>
+    </div>
+    <div className="px-4 pt-6 text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-500">Management</div>
+    <div className="mt-3 space-y-1 px-3">
+      <div className="flex items-center gap-3 rounded-xl bg-emerald-400/10 px-3 py-3 text-sm font-bold text-emerald-300"><LayoutDashboard size={18}/> Overview</div>
+      <button onClick={() => { setFilter("All"); setMobileNav(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-slate-300 hover:bg-white/5"><Package size={18}/> Orders <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-xs">{orders.length}</span></button>
+    </div>
+    <div className="mt-auto border-t border-white/10 p-4">
+      <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/5 p-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"><ShieldCheck size={18}/></div><div><p className="text-sm font-bold text-white">Administrator</p><p className="text-xs text-slate-400">নিরাপদ সেশন</p></div></div>
+      <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-300 hover:bg-rose-400/10 hover:text-rose-300"><LogOut size={17}/> Logout</button>
+    </div>
+  </div>;
+
+  return <div className="min-h-screen bg-slate-50 lg:flex">
+    <aside className="hidden w-64 shrink-0 bg-slate-950 lg:fixed lg:inset-y-0 lg:block">{nav}</aside>
+    {mobileNav && <div className="fixed inset-0 z-50 lg:hidden"><button aria-label="Close menu" onClick={() => setMobileNav(false)} className="absolute inset-0 bg-slate-950/60"/><aside className="relative h-full w-[min(82vw,300px)] bg-slate-950">{nav}</aside></div>}
+    <main className="min-w-0 flex-1 lg:ml-64">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur sm:px-7">
+        <div className="flex items-center gap-3"><button onClick={() => setMobileNav(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={21}/></button><div><h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">Dashboard Overview</h1><p className="hidden text-xs text-slate-500 sm:block">আপনার অনলাইন শপের সার্বিক চিত্র</p></div></div>
+        <button onClick={loadOrders} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"><RefreshCw size={16} className={loading ? "animate-spin" : ""}/><span className="hidden sm:inline">Refresh</span></button>
+      </header>
+      <div className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7">
+        {error && <div role="alert" className="flex items-start justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50 p-4 text-sm text-rose-700"><span>{error}</span><button onClick={() => setError("")}><X size={17}/></button></div>}
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-semibold text-emerald-600">স্বাগতম</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">আপনার ব্যবসার সারাংশ</h2><p className="mt-1 text-sm text-slate-500">অর্ডার ও বিক্রির সর্বশেষ তথ্য এক জায়গায়</p></div><span className="rounded-full bg-white px-3 py-2 text-xs font-semibold text-slate-500 shadow-sm"><Activity size={14} className="mr-1 inline"/> Live data from Google Sheets</span></div>
+
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { label: "মোট অর্ডার", value: stats.total, icon: ShoppingBag, tint: "bg-sky-50 text-sky-600", hint: "সব অর্ডার" },
+            { label: "নতুন Pending", value: stats.pending, icon: Clock3, tint: "bg-amber-50 text-amber-600", hint: "অপেক্ষমাণ অর্ডার" },
+            { label: "প্রসেসিং", value: stats.processing, icon: Truck, tint: "bg-violet-50 text-violet-600", hint: "চলমান অর্ডার" },
+            { label: "মোট বিক্রয়", value: money(stats.revenue), icon: ArrowUpRight, tint: "bg-emerald-50 text-emerald-600", hint: "বাতিল বাদে অর্ডার মূল্য" }
+          ].map(card => <div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between"><span className="text-sm font-semibold text-slate-500">{card.label}</span><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${card.tint}`}><card.icon size={20}/></span></div><p className="mt-4 text-2xl font-extrabold text-slate-900">{card.value}</p><p className="mt-1 text-xs text-slate-400">{card.hint}</p></div>)}
+        </div>
+
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
+            <div><h3 className="text-lg font-extrabold text-slate-900">সাম্প্রতিক অর্ডার</h3><p className="mt-1 text-xs text-slate-500">অর্ডার দেখুন এবং Status আপডেট করুন</p></div>
+            <div className="flex flex-wrap gap-2">
+              <div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="নাম / ফোন / Order ID" className="w-48 rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-xs outline-none focus:border-emerald-500 sm:w-60"/></div>
+              <select value={filter} onChange={e => setFilter(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-500"><option value="All">সব Status</option>{STATUSES.map(s => <option key={s} value={s}>{statusText[s]}</option>)}</select>
+            </div>
+          </div>
+          {loading ? <div className="p-12 text-center text-sm text-slate-500"><RefreshCw size={20} className="mx-auto mb-2 animate-spin"/>অর্ডার লোড হচ্ছে...</div> :
+            filtered.length === 0 ? <div className="p-12 text-center"><Box size={34} className="mx-auto text-slate-300"/><p className="mt-3 font-bold text-slate-700">কোনো অর্ডার পাওয়া যায়নি</p><p className="mt-1 text-xs text-slate-400">নতুন অর্ডার এলে এখানে দেখা যাবে।</p></div> :
+            <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs font-bold text-slate-500"><tr><th className="px-5 py-3">অর্ডার</th><th className="px-5 py-3">গ্রাহক</th><th className="px-5 py-3">তারিখ</th><th className="px-5 py-3">পরিমাণ</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{filtered.map(order => <tr key={order.orderId} className="hover:bg-slate-50/70"><td className="px-5 py-4"><button onClick={() => setSelected(order)} className="font-extrabold text-emerald-700 hover:underline">{order.orderId}</button><p className="mt-1 text-[11px] text-slate-400">{order.cartType === "product" ? "Product" : "Service"}</p></td><td className="px-5 py-4"><p className="font-bold text-slate-800">{order.customer?.name}</p><p className="mt-1 text-xs text-slate-500">{order.customer?.phone}</p></td><td className="px-5 py-4 text-xs text-slate-500">{dateText(order.createdAt)}</td><td className="px-5 py-4 font-extrabold text-slate-800">{money(order.total)}</td><td className="px-5 py-4"><StatusPill status={order.status}/></td><td className="px-5 py-4"><button onClick={() => setSelected(order)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:border-emerald-300 hover:text-emerald-700">বিস্তারিত</button></td></tr>)}</tbody></table></div>
+          }
+          <div className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">দেখানো হচ্ছে {filtered.length} টি / মোট {orders.length} টি অর্ডার</div>
+        </section>
+        <p className="pb-4 text-center text-xs text-slate-400">© {new Date().getFullYear()} Digital Point · Admin Dashboard</p>
+      </div>
+    </main>
+
+    {selected && <div className="fixed inset-0 z-[60] flex justify-end bg-slate-950/50" onClick={() => setSelected(null)}>
+      <section onClick={e => e.stopPropagation()} className="h-full w-full max-w-xl overflow-y-auto bg-white shadow-2xl">
+        <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white p-5"><div><p className="text-xs font-bold text-emerald-600">ORDER DETAILS</p><h3 className="mt-1 text-lg font-extrabold text-slate-900">{selected.orderId}</h3></div><button onClick={() => setSelected(null)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X/></button></div>
+        <div className="space-y-6 p-5 sm:p-7">
+          <div className="flex items-center justify-between gap-3"><StatusPill status={selected.status}/><span className="text-xs text-slate-400">{dateText(selected.createdAt)}</span></div>
+          <div className="rounded-2xl bg-slate-50 p-4"><h4 className="font-extrabold text-slate-800">গ্রাহকের তথ্য</h4><p className="mt-3 font-bold text-slate-800">{selected.customer?.name}</p><p className="mt-1 text-sm text-slate-600">{selected.customer?.phone}</p><p className="mt-1 text-sm text-slate-600">{selected.customer?.email}</p><p className="mt-3 text-sm leading-6 text-slate-600">{selected.customer?.address}, {selected.customer?.area}, {selected.customer?.district}</p></div>
+          <div><h4 className="mb-3 font-extrabold text-slate-800">অর্ডার আইটেম</h4><div className="space-y-3">{(selected.items || []).map((item, index) => <div key={item.id || index} className="flex justify-between gap-3 border-b border-slate-100 pb-3 text-sm"><div><p className="font-semibold text-slate-800">{typeof item.name === "object" ? (item.name.bn || item.name.en) : item.name}</p><p className="mt-1 text-xs text-slate-400">{money(item.price)} × {item.quantity}</p></div><strong className="text-slate-800">{money(item.lineTotal)}</strong></div>)}</div></div>
+          <div className="space-y-2 rounded-2xl border border-slate-100 p-4 text-sm"><div className="flex justify-between text-slate-500"><span>Subtotal</span><span>{money(selected.subtotal)}</span></div><div className="flex justify-between text-slate-500"><span>Delivery fee</span><span>{selected.deliveryFee === "" || selected.deliveryFee == null ? "নিশ্চিত করতে হবে" : money(selected.deliveryFee)}</span></div><div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>Total</span><span>{money(selected.total)}</span></div></div>
+          {selected.note && <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800"><strong>নোট:</strong> {selected.note}</div>}
+          <div><label className="mb-2 block text-sm font-extrabold text-slate-800">অর্ডারের Status পরিবর্তন</label><select disabled={updating === selected.orderId} value={selected.status} onChange={e => updateStatus(selected, e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold outline-none focus:border-emerald-500">{STATUSES.map(status => <option key={status} value={status}>{statusText[status]}</option>)}</select>{updating === selected.orderId && <p className="mt-2 text-xs text-slate-500">আপডেট হচ্ছে...</p>}</div>
+          <button onClick={() => setSelected(null)} className="w-full rounded-xl bg-slate-900 py-3 font-bold text-white">বন্ধ করুন</button>
+        </div>
+      </section>
+    </div>}
+  </div>;
+}
