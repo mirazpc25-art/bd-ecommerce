@@ -23,6 +23,7 @@ export default function App() {
       <Route path="/admin/customers" element={<AdminDashboard />} />
       <Route path="/admin/reports" element={<AdminDashboard />} />
       <Route path="/admin/activity" element={<AdminDashboard />} />
+      <Route path="/admin/security" element={<AdminDashboard />} />
       <Route element={<SiteLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/account" element={<Account />} />
