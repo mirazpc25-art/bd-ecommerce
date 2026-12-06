@@ -1,7 +1,8 @@
-import { isAdmin, json } from "../../_utils/admin.js";
+import { getAdminSession, isAdmin, json } from "../../_utils/admin.js";
 
 export async function onRequestGet({ request, env }) {
-  if (!(await isAdmin(request, env))) return json({ success: false, message: "অনুমতি নেই।" }, 401);
+  const session = await getAdminSession(request, env);
+  if (!session) return json({ success: false, message: "অনুমতি নেই।" }, 401);
   return json({
     success: true,
     checks: [
@@ -11,6 +12,19 @@ export async function onRequestGet({ request, env }) {
       { id: "googleScript", label: "Google Apps Script URL", configured: Boolean(env.GOOGLE_APPS_SCRIPT_URL), detail: "অর্ডার ও Activity Log সংযোগ" },
       { id: "githubToken", label: "GitHub Token", configured: Boolean(env.GITHUB_TOKEN), detail: "Catalog পরিবর্তন GitHub-এ সংরক্ষণ" }
     ],
-    session: { active: true, durationHours: 8 }
+    session: {
+      active: true,
+      durationHours: 8,
+      issuedAt: new Date(session.issuedAt).toISOString(),
+      expiresAt: new Date(session.expiresAt).toISOString(),
+      remainingMinutes: session.remainingMinutes
+    },
+    protections: {
+      signedHttpOnlyCookie: true,
+      sameSiteStrict: true,
+      sameOriginLoginAndLogout: true,
+      constantTimePasswordComparison: true,
+      durableLoginRateLimit: false
+    }
   });
 }
