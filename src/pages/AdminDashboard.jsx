@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLanguage } from "../context/LanguageContext";
 import CatalogManager from "../components/admin/CatalogManager";
 import ActivityLog from "../components/admin/ActivityLog";
 import AdminSecurity from "../components/admin/AdminSecurity";
@@ -48,8 +49,8 @@ function Login({ onLogin }) {
   };
   return <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
     <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/10 bg-white p-7 shadow-2xl sm:p-9">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 p-2"><img src="/digital-point-logo.svg" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
-      <p className="mt-6 text-xs font-extrabold uppercase tracking-[.2em] text-emerald-600">Digital Point</p>
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 p-2"><img src="/digital-point-logo.svg?v=3" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
+      <div className="mt-6 flex items-center justify-between gap-3"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-emerald-600">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</p><button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600">{language === "bn" ? "EN" : "বাংলা"}</button></div>
       <h1 className="mt-2 text-2xl font-extrabold text-slate-900">Admin Dashboard</h1>
       <p className="mt-2 text-sm text-slate-500">অ্যাডমিন প্যানেলে প্রবেশ করতে পাসওয়ার্ড দিন।</p>
       <label className="mt-7 block text-sm font-bold text-slate-700">Admin Password
@@ -63,6 +64,8 @@ function Login({ onLogin }) {
 }
 
 export default function AdminDashboard() {
+  const { language, setLanguage, t } = useLanguage();
+  useEffect(() => { document.title = t("ডিজিটাল পয়েন্ট", "Digital Point"); }, [language, t]);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const activePage = pathname.endsWith("/orders") ? "orders" : pathname.endsWith("/settings") ? "settings" : pathname.endsWith("/products") ? "products" : pathname.endsWith("/services") ? "services" : pathname.endsWith("/categories") ? "categories" : pathname.endsWith("/inventory") ? "inventory" : pathname.endsWith("/customers") ? "customers" : pathname.endsWith("/reports") ? "reports" : pathname.endsWith("/activity") ? "activity" : pathname.endsWith("/security") ? "security" : "overview";
@@ -187,7 +190,7 @@ export default function AdminDashboard() {
   const nav = <div className="flex h-full flex-col">
     <div className="flex items-center gap-3 border-b border-white/10 px-5 py-6">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1.5"><img src="/digital-point-logo.svg" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
-      <div><p className="font-extrabold text-white">Digital Point</p><p className="text-xs text-slate-400">Admin Panel</p></div>
+      <div><p className="font-extrabold text-white">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</p><p className="text-xs text-slate-400">Admin Panel</p></div>
       <button onClick={() => setMobileNav(false)} className="ml-auto text-slate-400 lg:hidden"><X/></button>
     </div>
     <div className="px-4 pt-6 text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-500">Management</div>
@@ -216,6 +219,7 @@ export default function AdminDashboard() {
     <main className="min-w-0 flex-1 lg:ml-64">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur sm:px-7">
         <div className="flex items-center gap-3"><button onClick={() => setMobileNav(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={21}/></button><div><h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">{pageTitle}</h1><p className="hidden text-xs text-slate-500 sm:block">{activePage === "orders" ? "সব অর্ডার দেখুন ও Status পরিবর্তন করুন" : activePage === "settings" ? "ডেলিভারি চার্জ ও শপ সেটিংস পরিচালনা করুন" : "আপনার অনলাইন শপের সার্বিক চিত্র"}</p></div></div>
+        <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">{language === "bn" ? "EN" : "বাংলা"}</button>
         <button onClick={activePage === "settings" ? loadDeliverySettings : activePage === "overview" || activePage === "orders" ? loadOrders : () => window.location.reload()} disabled={activePage === "settings" ? settingsLoading : loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"><RefreshCw size={16} className={(activePage === "settings" ? settingsLoading : loading) ? "animate-spin" : ""}/><span className="hidden sm:inline">Refresh</span></button>
       </header>
       <div className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7">
