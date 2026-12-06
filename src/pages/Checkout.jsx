@@ -164,7 +164,7 @@ export default function Checkout({ kind }) {
           <p className="mt-1">{t("ডেলিভারি ঠিকানা","Delivery address")}: {[success.customer?.area, success.customer?.district, success.customer?.address].filter(Boolean).join(", ")}</p>
           {success.estimatedDelivery && <p className="mt-1">{t("সম্ভাব্য ডেলিভারি সময়","Estimated delivery")}: <strong>{success.estimatedDelivery}</strong></p>}
         </div>
-        <Link to="/" className="mt-6 inline-flex rounded-xl bg-brand-500 px-6 py-3 font-bold text-white">{t("হোমে ফিরে যান", "Back to home")}</Link>
+        <div className="mt-6 flex flex-wrap justify-center gap-3"><Link to={kind === "product" ? "/products" : "/services"} className="inline-flex rounded-xl bg-brand-500 px-6 py-3 font-bold text-white">{t("কেনাকাটা চালিয়ে যান", "Continue shopping")}</Link><Link to="/" className="inline-flex rounded-xl border border-slate-200 px-6 py-3 font-bold text-slate-700">{t("হোমে ফিরে যান", "Back to home")}</Link></div>
       </div>
     </section>
   );
