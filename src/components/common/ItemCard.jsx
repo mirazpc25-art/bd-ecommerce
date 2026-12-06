@@ -19,7 +19,7 @@ export default function ItemCard({ item, kind }) {
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lg">
       <Link to={detailPath} className="grid aspect-[16/10] place-items-center bg-gradient-to-br from-brand-50 to-slate-50 text-brand-500">
-        {item.image ? <picture><source srcSet={item.image.replace(/\\.(jpe?g|png)$/i, ".avif")} type="image/avif"/><source srcSet={item.image.replace(/\\.(jpe?g|png)$/i, ".webp")} type="image/webp"/><img src={item.image} alt={name} className="h-full w-full object-cover" loading="lazy" decoding="async" /></picture> : <Icon size={54} strokeWidth={1.35} />}
+        {item.image ? ((item.imageAvif || item.imageWebp) ? <picture>{item.imageAvif && <source srcSet={item.imageAvif} type="image/avif"/>}{item.imageWebp && <source srcSet={item.imageWebp} type="image/webp"/>}<img src={item.image} alt={name} className="h-full w-full object-cover" loading="lazy" decoding="async" /></picture> : <img src={item.image} alt={name} className="h-full w-full object-cover" loading="lazy" decoding="async" />) : <Icon size={54} strokeWidth={1.35} />}
       </Link>
       <div className="flex flex-1 flex-col p-4">
         <Link to={detailPath} className="font-bold text-slate-900 transition hover:text-brand-700">{name || t("নাম যোগ করা হয়নি", "Unnamed item")}</Link>
