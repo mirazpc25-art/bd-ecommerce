@@ -27,7 +27,8 @@ function doPost(e) {
   if (payload.action === "lookupPublicOrder") return lookupPublicOrder(payload.orderId, payload.phone);
   if (payload.action === "getDeliverySettings") return getDeliverySettings();
   if (payload.action === "updateDeliverySettings") return updateDeliverySettings(payload.settings);
-  if (payload.action === "updateOrderStatus") return updateOrderStatus(payload.orderId, payload.status);\n  if (payload.action === "updateOrderMeta") return updateOrderMeta(payload.orderId, payload.paymentStatus, payload.adminNote);
+  if (payload.action === "updateOrderStatus") return updateOrderStatus(payload.orderId, payload.status);
+  if (payload.action === "updateOrderMeta") return updateOrderMeta(payload.orderId, payload.paymentStatus, payload.adminNote);
   if (payload.action === "getCustomerByPhone") return getCustomerByPhone(payload.phone);
   if (payload.action === "createCustomer") return createCustomer(payload.customer);
   if (payload.action === "updateCustomer") return updateCustomer(payload.customerId, payload.profile);
@@ -37,7 +38,9 @@ function doPost(e) {
   if (payload.action === "logAdminActivity") return logAdminActivity(payload.entry);
   if (payload.action === "listAdminActivity") return listAdminActivity();
   if (payload.action === "logInventoryMovement") return logInventoryMovement(payload.entry);
-  if (payload.action === "listInventoryMovements") return listInventoryMovements();\n  if (payload.action === "addExpense") return addExpense(payload.expense);\n  if (payload.action === "listExpenses") return listExpenses();
+  if (payload.action === "listInventoryMovements") return listInventoryMovements();
+  if (payload.action === "addExpense") return addExpense(payload.expense);
+  if (payload.action === "listExpenses") return listExpenses();
   return output({ success: false, message: "Invalid action" });
 }
 
@@ -57,8 +60,11 @@ function createOrder(order) {
     var itemHeaders = ["Order ID", "Item ID", "Item Name", "Unit Price", "Quantity", "Line Total", "Purchase Price"];
     if (orders.getLastRow() === 0) orders.appendRow(orderHeaders);
     else if (orders.getRange(1, 17).getValue() !== "Customer ID") orders.getRange(1, 17).setValue("Customer ID");
-    if (orders.getRange(1, 18).getValue() !== "Payment Reference") orders.getRange(1, 18).setValue("Payment Reference");\n    if (orders.getRange(1, 19).getValue() !== "Payment Status") orders.getRange(1, 19).setValue("Payment Status");\n    if (orders.getRange(1, 20).getValue() !== "Admin Note") orders.getRange(1, 20).setValue("Admin Note");
-    if (orderItems.getLastRow() === 0) orderItems.appendRow(itemHeaders);\n    else if (orderItems.getRange(1, 7).getValue() !== "Purchase Price") orderItems.getRange(1, 7).setValue("Purchase Price");
+    if (orders.getRange(1, 18).getValue() !== "Payment Reference") orders.getRange(1, 18).setValue("Payment Reference");
+    if (orders.getRange(1, 19).getValue() !== "Payment Status") orders.getRange(1, 19).setValue("Payment Status");
+    if (orders.getRange(1, 20).getValue() !== "Admin Note") orders.getRange(1, 20).setValue("Admin Note");
+    if (orderItems.getLastRow() === 0) orderItems.appendRow(itemHeaders);
+    else if (orderItems.getRange(1, 7).getValue() !== "Purchase Price") orderItems.getRange(1, 7).setValue("Purchase Price");
 
     var existing = orders.createTextFinder(String(order.orderId)).matchEntireCell(true).findNext();
     if (existing) return output({ success: true, duplicate: true, orderId: order.orderId });
@@ -129,7 +135,8 @@ function listOrders() {
       if (!itemsByOrder[key]) itemsByOrder[key] = [];
       itemsByOrder[key].push({
         id: String(row[1]), name: String(row[2]), price: Number(row[3]) || 0,
-        quantity: Number(row[4]) || 0, lineTotal: Number(row[5]) || 0
+        quantity: Number(row[4]) || 0, lineTotal: Number(row[5]) || 0,
+        purchasePrice: row[6] === "" || row[6] === null || row[6] === undefined ? null : Number(row[6])
       });
     });
 
@@ -147,7 +154,9 @@ function listOrders() {
         },
         deliveryArea: String(row[10] || ""),
         paymentMethod: String(row[11] || "COD"),
-        paymentReference: String(row[17] || ""),\n        paymentStatus: String(row[18] || (String(row[11] || "COD") === "COD" ? "Unpaid" : "Pending Verification")),\n        adminNote: String(row[19] || ""),
+        paymentReference: String(row[17] || ""),
+        paymentStatus: String(row[18] || (String(row[11] || "COD") === "COD" ? "Unpaid" : "Pending Verification")),
+        adminNote: String(row[19] || ""),
         subtotal: Number(row[12]) || 0,
         deliveryFee: row[13] === "" ? null : Number(row[13]),
         total: Number(row[14]) || 0,
