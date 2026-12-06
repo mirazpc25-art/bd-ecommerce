@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import ItemCard from "../components/common/ItemCard";
@@ -12,8 +13,9 @@ const ProductGrid = ({items}) => <div className="grid gap-5 sm:grid-cols-2 lg:gr
 export default function Products() {
   const { language, t } = useLanguage();
   const { recentlyViewed } = useCommerce();
+  const [searchParams] = useSearchParams();
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(searchParams.get("category") || "all");
   const [brand, setBrand] = useState("all");
   const [availability, setAvailability] = useState("all");
   const [discountOnly, setDiscountOnly] = useState(false);
