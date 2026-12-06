@@ -125,7 +125,7 @@ export default function WebsiteSettings() {
         <Field label="SEO Title (English)" value={form.seo?.title?.en} onChange={v=>set("seo.title.en",v)}/>
         <Field label="Meta Description (বাংলা)" value={form.seo?.description?.bn} onChange={v=>set("seo.description.bn",v)}/>
         <Field label="Meta Description (English)" value={form.seo?.description?.en} onChange={v=>set("seo.description.en",v)}/>
-        <div className="sm:col-span-2"><Field label="SEO Keywords (comma separated)" value={form.seo?.keywords} onChange={v=>set("seo.keywords",v)}/></div>
+        <div className="sm:col-span-2"><Field label="SEO Keywords (comma separated)" value={form.seo?.keywords} onChange={v=>set("seo.keywords",v)}/></div><div className="sm:col-span-2"><Field label="Social Sharing Image URL / Path" value={form.seo?.socialImage} onChange={v=>set("seo.socialImage",v)} hint="Facebook, WhatsApp ও X-এ শেয়ার করলে এই ছবি দেখাবে। 1200×630 px JPG/PNG/WebP ব্যবহার করুন।"/></div>
       </div>
     </section>
 
