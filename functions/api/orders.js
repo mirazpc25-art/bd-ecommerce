@@ -124,6 +124,8 @@ export async function onRequestPost({ request, env }) {
         address: String(customer.address).trim().slice(0, 500)
       },
       deliveryArea: selectedArea,
+      deliveryMethod: cartType === "product" ? "Courier" : "Service fulfillment",
+      deliveryEstimate: cartType === "product" ? String(selectedArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka || "" : shippingSettings.estimatedDaysOutsideDhaka || "") : "",
       note: String(note || "").trim().slice(0, 500),
       paymentMethod: selectedPayment,
       paymentReference,
