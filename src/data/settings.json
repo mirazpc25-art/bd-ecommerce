@@ -61,5 +61,26 @@
   "branding": {
     "primary": "#19c7a2",
     "accent": "#19c7a2"
+  },
+  "operations": {
+    "maintenanceMode": false,
+    "maintenanceMessage": {
+      "bn": "ওয়েবসাইটে সাময়িক রক্ষণাবেক্ষণের কাজ চলছে। অনুগ্রহ করে কিছুক্ষণ পর আবার আসুন।",
+      "en": "We are performing scheduled maintenance. Please check back shortly."
+    },
+    "notificationsEnabled": true,
+    "paymentMethods": {
+      "cod": true,
+      "bkash": false,
+      "nagad": false
+    },
+    "paymentAccounts": {
+      "bkash": "",
+      "nagad": ""
+    },
+    "customerAccess": {
+      "guestCheckout": true,
+      "customerAccounts": true
+    }
   }
 }
