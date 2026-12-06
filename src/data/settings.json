@@ -38,7 +38,8 @@
     "whyChooseUs": true,
     "reviews": true,
     "faq": true,
-    "newsletter": false
+    "newsletter": false,
+    "footer": true
   },
   "footer": {
     "description": {
