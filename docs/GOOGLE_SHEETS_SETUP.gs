@@ -136,6 +136,8 @@ function listOrders() {
     var itemRows = itemSheet && itemSheet.getLastRow() > 1
       ? itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 8).getValues() : [];
     var itemsByOrder = {};
+    var cartTypeByOrder = {};
+    orderRows.forEach(function(row) { cartTypeByOrder[String(row[0])] = String(row[3] || "product"); });
     itemRows.forEach(function(row) {
       var key = String(row[0]);
       if (!itemsByOrder[key]) itemsByOrder[key] = [];
@@ -143,7 +145,7 @@ function listOrders() {
         id: String(row[1]), name: String(row[2]), price: Number(row[3]) || 0,
         quantity: Number(row[4]) || 0, lineTotal: Number(row[5]) || 0,
         purchasePrice: row[6] === "" || row[6] === null || row[6] === undefined ? null : Number(row[6]),
-        itemType: String(row[7] || "product")
+        itemType: String(row[7] || (cartTypeByOrder[key] === "service" ? "service" : "product"))
       });
     });
 
@@ -316,7 +318,7 @@ function listCustomerOrders(customerId) {
       var id = String(row[0]);
       var items = itemRows.filter(function(item) { return String(item[0]) === id; }).map(function(item) {
         return { id: String(item[1]), name: String(item[2]), price: Number(item[3]) || 0,
-          quantity: Number(item[4]) || 0, lineTotal: Number(item[5]) || 0, itemType: String(item[7] || "product") };
+          quantity: Number(item[4]) || 0, lineTotal: Number(item[5]) || 0, itemType: String(item[7] || (String(row[3] || "product") === "service" ? "service" : "product")) };
       });
       orders.push({ orderId: id, createdAt: dateValue(row[1]), status: String(row[2] || "Pending"),
         cartType: String(row[3] || "product"), subtotal: Number(row[12]) || 0,
@@ -444,7 +446,7 @@ function lookupPublicOrder(orderId, phone) {
     if (itemSheet && itemSheet.getLastRow() > 1) {
       var rows = itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 8).getValues();
       rows.forEach(function(item) {
-        if (String(item[0]) === orderId) items.push({ id: String(item[1]), name: String(item[2]), price: Number(item[3]) || 0, quantity: Number(item[4]) || 0, lineTotal: Number(item[5]) || 0, itemType: String(item[7] || "product") });
+        if (String(item[0]) === orderId) items.push({ id: String(item[1]), name: String(item[2]), price: Number(item[3]) || 0, quantity: Number(item[4]) || 0, lineTotal: Number(item[5]) || 0, itemType: String(item[7] || (String(row[3] || "product") === "service" ? "service" : "product")) });
       });
     }
     return output({ success: true, order: {
