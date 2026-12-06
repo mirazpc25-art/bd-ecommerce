@@ -32,7 +32,12 @@ export function SiteSettingsProvider({ children }) {
     if (!keywords) { keywords = document.createElement("meta"); keywords.name = "keywords"; document.head.appendChild(keywords); }
     keywords.setAttribute("content", seo.keywords || "Digital Point");
     const icon = document.querySelector('link[rel="icon"]');
-    if (icon && settings.favicon) icon.setAttribute("href", settings.favicon);
+    if (icon && settings.favicon) {
+      icon.setAttribute("href", settings.favicon);
+      const extension = settings.favicon.split("?")[0].split(".").pop().toLowerCase();
+      const mime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", ico: "image/x-icon" }[extension];
+      if (mime) icon.setAttribute("type", mime);
+    }
   }, [settings, language]);
 
   return <SiteSettingsContext.Provider value={{ settings, setSettings, refresh, loaded }}>{children}</SiteSettingsContext.Provider>;
