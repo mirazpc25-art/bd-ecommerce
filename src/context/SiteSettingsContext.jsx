@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import defaults from "../data/settings.json";
+import { useLanguage } from "./LanguageContext";
 
 const SiteSettingsContext = createContext(null);
 
 export function SiteSettingsProvider({ children }) {
+  const { language } = useLanguage();
   const [settings, setSettings] = useState(defaults);
   const [loaded, setLoaded] = useState(false);
 
@@ -23,12 +25,15 @@ export function SiteSettingsProvider({ children }) {
     const seo = settings.seo || {};
     const title = typeof seo.title === "object" ? seo.title : name;
     const description = typeof seo.description === "object" ? seo.description : null;
-    document.title = title?.bn || title?.en || name?.en || "Digital Point";
+    document.title = title?.[language] || title?.bn || title?.en || name?.[language] || name?.en || "Digital Point";
     const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute("content", description?.bn || description?.en || "Digital Point");
+    if (meta) meta.setAttribute("content", description?.[language] || description?.bn || description?.en || "Digital Point");
+    let keywords = document.querySelector('meta[name="keywords"]');
+    if (!keywords) { keywords = document.createElement("meta"); keywords.name = "keywords"; document.head.appendChild(keywords); }
+    keywords.setAttribute("content", seo.keywords || "Digital Point");
     const icon = document.querySelector('link[rel="icon"]');
     if (icon && settings.favicon) icon.setAttribute("href", settings.favicon);
-  }, [settings]);
+  }, [settings, language]);
 
   return <SiteSettingsContext.Provider value={{ settings, setSettings, refresh, loaded }}>{children}</SiteSettingsContext.Provider>;
 }
