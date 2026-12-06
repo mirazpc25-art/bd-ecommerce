@@ -82,13 +82,30 @@ export default function InformationPages({ slug: pageSlug }) {
     </main>;
   }
   if (slug === "contact") {
+    const phone = settings.contact.phone || "";
+    const phoneDigits = phone.replace(/\\D/g, "");
+    const whatsappNumber = phoneDigits.startsWith("0") ? `88${phoneDigits}` : phoneDigits;
+    const email = settings.contact.email || "";
     return <main className="container-shell max-w-4xl py-10 sm:py-14">
-      <h1 className="text-3xl font-black text-slate-900">{t("যোগাযোগ করুন", "Contact Us")}</h1>
-      <p className="mt-3 leading-7 text-slate-600">{t("অর্ডার, পণ্য বা সার্ভিস সম্পর্কে জানতে আমাদের সঙ্গে যোগাযোগ করুন।", "Get in touch with us about orders, products or services.")}</p>
-      <div className="mt-7 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2">
-        <div><p className="text-sm font-semibold text-slate-500">{t("মোবাইল", "Phone")}</p><p className="mt-1 font-bold text-slate-900">{settings.contact.phone || t("যোগাযোগ নম্বর শীঘ্রই যুক্ত করা হবে", "Phone number will be added soon")}</p></div>
-        <div><p className="text-sm font-semibold text-slate-500">{t("ইমেইল", "Email")}</p><p className="mt-1 break-all font-bold text-slate-900">{settings.contact.email || t("ইমেইল শীঘ্রই যুক্ত করা হবে", "Email will be added soon")}</p></div>
-        <div className="sm:col-span-2"><p className="text-sm font-semibold text-slate-500">{t("ঠিকানা", "Address")}</p><p className="mt-1 font-bold text-slate-900">{settings.contact.address || t("ঠিকানা শীঘ্রই যুক্ত করা হবে", "Address will be added soon")}</p></div>
+      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Digital Point</p>
+        <h1 className="mt-2 text-3xl font-black text-slate-900">{t("যোগাযোগ করুন", "Contact Us")}</h1>
+        <p className="mt-3 leading-7 text-slate-600">{t("অর্ডার, পণ্য বা সার্ভিস সম্পর্কে জানতে নিচের যেকোনো মাধ্যমে আমাদের সঙ্গে যোগাযোগ করুন।", "Contact us through any of the options below for help with orders, products or services.")}</p>
+        <div className="mt-7 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 p-5">
+            <p className="text-sm font-semibold text-slate-500">{t("মোবাইল", "Phone")}</p>
+            {phone ? <a href={`tel:${phoneDigits}`} className="mt-2 inline-block font-bold text-brand-700 hover:underline">{phone}</a> : <p className="mt-2 font-bold text-slate-900">{t("যোগাযোগ নম্বর শীঘ্রই যুক্ত করা হবে", "Phone number will be added soon")}</p>}
+          </div>
+          <div className="rounded-2xl border border-slate-200 p-5">
+            <p className="text-sm font-semibold text-slate-500">{t("ইমেইল", "Email")}</p>
+            {email ? <a href={`mailto:${email}`} className="mt-2 inline-block break-all font-bold text-brand-700 hover:underline">{email}</a> : <p className="mt-2 font-bold text-slate-900">{t("ইমেইল শীঘ্রই যুক্ত করা হবে", "Email will be added soon")}</p>}
+          </div>
+          <div className="rounded-2xl border border-slate-200 p-5 sm:col-span-2">
+            <p className="text-sm font-semibold text-slate-500">{t("ঠিকানা", "Address")}</p>
+            <p className="mt-2 font-bold text-slate-900">{settings.contact.address || t("ঠিকানা শীঘ্রই যুক্ত করা হবে", "Address will be added soon")}</p>
+          </div>
+        </div>
+        {whatsappNumber && <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-green-600 px-5 py-3 font-bold text-white transition hover:bg-green-700 sm:w-auto">{t("WhatsApp-এ মেসেজ দিন", "Message us on WhatsApp")}</a>}
       </div>
     </main>;
   }
