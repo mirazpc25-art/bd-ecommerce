@@ -230,7 +230,7 @@ export default function Checkout({ kind }) {
             {shippingSettings.enabled !== false && <p className="text-xs leading-5 text-slate-500">{(form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) || ""} {localized(shippingSettings.note,language)}</p>}
             {shippingSettings.enabled === false && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{t("ডেলিভারি সাময়িকভাবে বন্ধ রয়েছে।","Delivery is temporarily unavailable.")}</p>}
             {deliveryFee === 0 && freeShippingThreshold > 0 && <p className="text-xs font-semibold text-emerald-700">{t("আপনার অর্ডারে Free Delivery প্রযোজ্য হয়েছে।","Free delivery applied to your order.")}</p>}
-            <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>{t("মোট পণ্য/সার্ভিস মূল্য", "Total before delivery")}</span><span className="text-brand-700">{money(total)}</span></div>
+            <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>{t("সর্বমোট পরিশোধযোগ্য", "Total payable")}</span><span className="text-brand-700">{money(total)}</span></div>
           </div>
           {(settingsLoading || deliveryFee === null) && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ লোড করা যাচ্ছে না। চার্জ নিশ্চিত না হওয়া পর্যন্ত অর্ডার নেওয়া হবে না।", "Delivery fee is unavailable. Orders cannot be submitted until it is loaded.")}</p>}
           <section className="mt-4 rounded-xl border border-slate-200 p-4">
