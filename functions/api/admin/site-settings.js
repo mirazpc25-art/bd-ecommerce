@@ -73,6 +73,10 @@ function normalize(input) {
   const footer = value.footer || {};
   const seo = value.seo || {};
   const announcement = value.announcement || {};
+  const operations = value.operations || {};
+  const paymentMethods = operations.paymentMethods || {};
+  const paymentAccounts = operations.paymentAccounts || {};
+  const customerAccess = operations.customerAccess || {};
   const currency = value.currency || "BDT";
   if (currency !== "BDT") throw new Error("এই ওয়েবসাইটে বর্তমানে BDT (৳) মুদ্রাই সমর্থিত।");
   return {
@@ -109,6 +113,24 @@ function normalize(input) {
       enabled: Boolean(announcement.enabled),
       text: bilingual(announcement.text, 300),
       link: url(announcement.link)
+    },
+    operations: {
+      maintenanceMode: Boolean(operations.maintenanceMode),
+      maintenanceMessage: bilingual(operations.maintenanceMessage, 500),
+      notificationsEnabled: operations.notificationsEnabled !== false,
+      paymentMethods: {
+        cod: paymentMethods.cod !== false,
+        bkash: Boolean(paymentMethods.bkash),
+        nagad: Boolean(paymentMethods.nagad)
+      },
+      paymentAccounts: {
+        bkash: text(paymentAccounts.bkash, 40),
+        nagad: text(paymentAccounts.nagad, 40)
+      },
+      customerAccess: {
+        guestCheckout: customerAccess.guestCheckout !== false,
+        customerAccounts: customerAccess.customerAccounts !== false
+      }
     },
     branding: value.branding || { primary: "#19c7a2", accent: "#19c7a2" }
   };
