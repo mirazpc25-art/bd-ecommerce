@@ -166,7 +166,7 @@ export default function Checkout({ kind }) {
           <p className="mt-1">{t("ডেলিভারি ঠিকানা","Delivery address")}: {[success.customer?.area, success.customer?.district, success.customer?.address].filter(Boolean).join(", ")}</p>
           {success.estimatedDelivery && <p className="mt-1">{t("সম্ভাব্য ডেলিভারি সময়","Estimated delivery")}: <strong>{success.estimatedDelivery}</strong></p>}
         </div>
-        <div className="mt-6 flex flex-wrap justify-center gap-3"><Link to={kind === "service" ? "/services" : "/products"} className="inline-flex rounded-xl bg-brand-500 px-6 py-3 font-bold text-white">{t("কেনাকাটা চালিয়ে যান", "Continue shopping")}</Link><Link to="/" className="inline-flex rounded-xl border border-slate-200 px-6 py-3 font-bold text-slate-700">{t("হোমে ফিরে যান", "Back to home")}</Link></div>
+        <div className="mt-6 flex flex-wrap justify-center gap-3"><Link to={kind === "service" ? "/services" : "/products"} className="inline-flex rounded-xl bg-brand-500 px-6 py-3 font-bold text-white">{t("কেনাকাটা চালিয়ে যান", "Continue shopping")}</Link>{kind==="combined" && <Link to="/services" className="inline-flex rounded-xl border border-slate-200 px-6 py-3 font-bold text-slate-700">{t("সার্ভিস দেখুন","Browse services")}</Link>}<Link to="/" className="inline-flex rounded-xl border border-slate-200 px-6 py-3 font-bold text-slate-700">{t("হোমে ফিরে যান", "Back to home")}</Link></div>
       </div>
     </section>
   );
@@ -223,7 +223,7 @@ export default function Checkout({ kind }) {
         <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-lg font-extrabold text-slate-900">{t("অর্ডার সারাংশ", "Order summary")}</h2>
           <div className="mt-4 max-h-56 space-y-3 overflow-auto">
-            {items.map((item) => <div key={item.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0 flex-1 text-slate-600">{localized(item.name, language)} <span className="text-slate-400">× {item.quantity}</span></span><strong className="shrink-0 text-slate-800">{money(Number(item.price || 0) * item.quantity)}</strong></div>)}
+            {items.map((item) => <div key={(item.itemType||kind)+item.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0 flex-1 text-slate-600"><span className="mr-1 text-[10px] font-bold">{(item.itemType||kind)==="service"?t("সার্ভিস","Service"):t("পণ্য","Product")}</span>{localized(item.name, language)} <span className="text-slate-400">× {item.quantity}</span></span><strong className="shrink-0 text-slate-800">{money(Number(item.price || 0) * item.quantity)}</strong></div>)}
           </div>
           <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">{kind==="combined"&&<><div className="flex justify-between"><span>{t("পণ্যের সাবটোটাল","Product subtotal")}</span><span>{money(productSubtotal)}</span></div><div className="flex justify-between"><span>{t("সার্ভিস সাবটোটাল","Service subtotal")}</span><span>{money(serviceSubtotal)}</span></div></>}
             <div className="flex justify-between text-slate-500"><span>{t("সাবটোটাল", "Subtotal")}</span><span>{money(subtotal)}</span></div>
