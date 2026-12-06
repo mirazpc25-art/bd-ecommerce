@@ -1,53 +1,53 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Package, Wrench, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, Package, Wrench, ShieldCheck, Truck, Headphones, ChevronDown, Tag, Sparkles } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useSiteSettings } from "../context/SiteSettingsContext";
+import ItemCard from "../components/common/ItemCard";
+import products from "../data/products.json";
+import services from "../data/services.json";
+
+const textOf=(value,language)=>typeof value==="object"&&value!==null?value[language]||value.bn||value.en||"":value||"";
+const activeProducts=products.filter(item=>item.active!==false);
+const activeServices=services.filter(item=>item.active!==false&&item.available!==false);
+const ProductGrid=({items})=><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{items.slice(0,4).map(item=><ItemCard key={item.id} item={item} kind="product"/>)}</div>;
+const ServiceGrid=({items})=><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.slice(0,3).map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div>;
 
 export default function Home() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { settings } = useSiteSettings();
-  const features = [
-    { icon: ShieldCheck, title: t("বিশ্বস্ত সেবা", "Trusted service"), desc: t("গ্রাহকের সন্তুষ্টিকে গুরুত্ব দিই", "Customer satisfaction comes first") },
-    { icon: Truck, title: t("সহজ ডেলিভারি", "Easy delivery"), desc: t("ঢাকা ও ঢাকার বাইরে ডেলিভারি", "Delivery inside and outside Dhaka") },
-    { icon: Package, title: t("বিভিন্ন পণ্য", "Product collection"), desc: t("প্রয়োজনীয় পণ্য এক জায়গায়", "Useful products in one place") }
+  const sections=settings.homepageSections||{};
+  const features=[
+    {icon:ShieldCheck,title:t("বিশ্বস্ত সেবা","Trusted service"),desc:t("গ্রাহকের সন্তুষ্টিকে গুরুত্ব দিই","Customer satisfaction comes first")},
+    {icon:Truck,title:t("সহজ ডেলিভারি","Easy delivery"),desc:t("ঢাকা ও ঢাকার বাইরে ডেলিভারি","Delivery inside and outside Dhaka")},
+    {icon:Headphones,title:t("সহযোগিতা ও সাপোর্ট","Helpful support"),desc:t("প্রয়োজনে আমাদের সঙ্গে যোগাযোগ করুন","Contact us whenever you need help")}
   ];
-
-  return (
-    <div>
-      {settings.homepageSections?.hero !== false && <section className="bg-gradient-to-br from-brand-700 via-brand-600 to-teal-500 text-white">
-        <div className="container-shell grid min-h-[440px] items-center gap-10 py-16 md:grid-cols-[1.2fr_0.8fr]">
-          <div>
-            <span className="inline-flex rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-xs font-semibold">{t("অনলাইন শপিং ও প্রয়োজনীয় সার্ভিস", "Online shopping & useful services")}</span>
-            <h1 className="mt-6 max-w-2xl text-4xl font-extrabold leading-tight md:text-5xl">{t("আপনার প্রয়োজনীয় সবকিছু, এখন অনলাইনেই", "Everything you need, now online")}</h1>
-            <p className="mt-5 max-w-xl text-base leading-8 text-teal-50">{t("পণ্য দেখুন, সার্ভিস বেছে নিন এবং সহজে অর্ডার করুন।", "Explore products, choose services, and place your order with ease.")}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/products" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-brand-700 shadow-lg hover:bg-teal-50">{t("পণ্য দেখুন", "Explore products")} <ArrowRight size={17} /></Link>
-              <Link to="/services" className="inline-flex items-center gap-2 rounded-xl border border-white/50 px-5 py-3 font-bold text-white hover:bg-white/10"><Wrench size={17} /> {t("সার্ভিস দেখুন", "Explore services")}</Link>
-            </div>
-          </div>
-          <div className="hidden md:block">
-            <div className="mx-auto grid aspect-square max-w-[330px] place-items-center rounded-[2.5rem] border border-white/20 bg-white/10 shadow-2xl backdrop-blur">
-              <div className="grid h-48 w-48 place-items-center rounded-full bg-white text-brand-700 shadow-xl"><Package size={92} strokeWidth={1.3} /></div>
-            </div>
-          </div>
-        </div>
-      </section>}
-
-      {settings.homepageSections?.features !== false && <section className="container-shell py-14">
-        <div className="mb-8 text-center">
-          <p className="text-sm font-bold text-brand-600">{t("কেন আমাদের বেছে নেবেন", "WHY CHOOSE US")}</p>
-          <h2 className="mt-2 text-2xl font-extrabold text-slate-900 md:text-3xl">{t("সহজ, নির্ভরযোগ্য ও সুবিধাজনক", "Simple, reliable and convenient")}</h2>
-        </div>
-        <div className="grid gap-5 md:grid-cols-3">
-          {features.map(({ icon: Icon, title, desc }) => (
-            <div key={title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <span className="grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon size={24} /></span>
-              <h3 className="mt-4 font-bold text-slate-900">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-500">{desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>}
-    </div>
-  );
+  const productCategories=[...new Set(activeProducts.map(x=>textOf(x.category,language)).filter(Boolean))];
+  const serviceCategories=[...new Set(activeServices.map(x=>textOf(x.category,language)).filter(Boolean))];
+  const featured=activeProducts.filter(x=>x.featured);
+  const latest=[...activeProducts].sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
+  const best=[...activeProducts].filter(x=>x.bestSeller||Number(x.soldCount)>0).sort((a,b)=>Number(b.soldCount||0)-Number(a.soldCount||0));
+  const offers=activeProducts.filter(x=>Number(x.oldPrice)>Number(x.price)&&Number(x.price)>0);
+  const featuredServices=activeServices.filter(x=>x.featured);
+  const reviews=Array.isArray(settings.homepageReviews)?settings.homepageReviews:[];
+  const faqs=[
+    [t("কীভাবে পণ্য অর্ডার করব?","How do I order a product?"),t("পণ্য নির্বাচন করে কার্টে যোগ করুন, এরপর Checkout থেকে আপনার তথ্য দিয়ে অর্ডার সম্পন্ন করুন।","Choose a product, add it to cart, then complete checkout with your contact and delivery details.")],
+    [t("ঢাকার বাইরে কি ডেলিভারি হয়?","Do you deliver outside Dhaka?"),t("হ্যাঁ, বাংলাদেশের বিভিন্ন স্থানে কুরিয়ারের মাধ্যমে পণ্য পাঠানো হয়।","Yes, products can be delivered to many locations across Bangladesh by courier.")],
+    [t("সার্ভিস কীভাবে বুক করব?","How can I book a service?"),t("সার্ভিস পেজ থেকে প্রয়োজনীয় সার্ভিস নির্বাচন করে অর্ডার করতে পারবেন।","Choose the service you need from the Services page and place your order.")],
+    [t("অর্ডার সম্পর্কে কীভাবে যোগাযোগ করব?","How can I contact you about an order?"),t("ফুটারে দেওয়া ফোন বা WhatsApp নম্বরে যোগাযোগ করুন।","Contact us using the phone or WhatsApp details in the footer.")]
+  ];
+  return <div>
+    {sections.hero!==false&&<section className="bg-gradient-to-br from-brand-700 via-brand-600 to-teal-500 text-white"><div className="container-shell grid min-h-[440px] items-center gap-10 py-16 md:grid-cols-[1.2fr_0.8fr]"><div><span className="inline-flex rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-xs font-semibold">{t("অনলাইন শপিং ও প্রয়োজনীয় সার্ভিস","Online shopping & useful services")}</span><h1 className="mt-6 max-w-2xl text-4xl font-extrabold leading-tight md:text-5xl">{t("আপনার প্রয়োজনীয় সবকিছু, এখন অনলাইনেই","Everything you need, now online")}</h1><p className="mt-5 max-w-xl text-base leading-8 text-teal-50">{t("পণ্য দেখুন, সার্ভিস বেছে নিন এবং সহজে অর্ডার করুন।","Explore products, choose services, and place your order with ease.")}</p><div className="mt-8 flex flex-wrap gap-3"><Link to="/products" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-brand-700 shadow-lg hover:bg-teal-50">{t("পণ্য দেখুন","Explore products")} <ArrowRight size={17}/></Link><Link to="/services" className="inline-flex items-center gap-2 rounded-xl border border-white/50 px-5 py-3 font-bold text-white hover:bg-white/10"><Wrench size={17}/>{t("সার্ভিস দেখুন","Explore services")}</Link></div></div><div className="hidden md:block"><div className="mx-auto grid aspect-square max-w-[330px] place-items-center rounded-[2.5rem] border border-white/20 bg-white/10 shadow-2xl backdrop-blur"><div className="grid h-48 w-48 place-items-center rounded-full bg-white text-brand-700 shadow-xl"><Package size={92} strokeWidth={1.3}/></div></div></div></div></section>}
+    {sections.promo!==false&&settings.promotion?.enabled&&<section className="container-shell pt-7"><Link to={settings.promotion.link||"/products"} className="flex flex-col items-start justify-between gap-3 rounded-2xl bg-amber-100 px-6 py-5 text-amber-950 sm:flex-row sm:items-center"><div className="flex items-center gap-3"><Tag size={24}/><div><p className="text-lg font-extrabold">{textOf(settings.promotion.title,language)}</p><p className="mt-1 text-sm">{textOf(settings.promotion.description,language)}</p></div></div><span className="rounded-xl bg-amber-900 px-4 py-2 text-sm font-bold text-white">{t("এখনই দেখুন","Explore now")} <ArrowRight className="ml-1 inline" size={15}/></span></Link></section>}
+    {sections.productCategories!==false&&productCategories.length>0&&<section className="container-shell py-10"><div className="mb-5 flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-wider text-brand-600">{t("ক্যাটাগরি","CATEGORIES")}</p><h2 className="mt-1 text-2xl font-extrabold">{t("পণ্যের ক্যাটাগরি","Shop by category")}</h2></div><Link to="/products" className="text-sm font-bold text-brand-700">{t("সব পণ্য","All products")} →</Link></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{productCategories.slice(0,10).map(category=><Link key={category} to="/products" className="rounded-2xl border bg-white p-4 text-center font-bold text-slate-700 shadow-sm transition hover:-translate-y-1 hover:border-brand-300 hover:text-brand-700"><Package className="mx-auto mb-2 text-brand-600"/>{category}</Link>)}</div></section>}
+    {sections.featuredProducts!==false&&featured.length>0&&<section className="container-shell py-8"><div className="mb-5 flex items-end justify-between"><h2 className="text-2xl font-extrabold">{t("বিশেষ পণ্য","Featured Products")}</h2><Link to="/products" className="text-sm font-bold text-brand-700">{t("সব দেখুন","View all")} →</Link></div><ProductGrid items={featured}/></section>}
+    {sections.latestProducts!==false&&latest.length>0&&<section className="bg-slate-50 py-10"><div className="container-shell"><div className="mb-5 flex items-end justify-between"><h2 className="text-2xl font-extrabold">{t("নতুন পণ্য","Latest Products")}</h2><Link to="/products" className="text-sm font-bold text-brand-700">{t("সব দেখুন","View all")} →</Link></div><ProductGrid items={latest}/></div></section>}
+    {sections.bestSelling!==false&&best.length>0&&<section className="container-shell py-10"><h2 className="mb-5 text-2xl font-extrabold">{t("সেরা বিক্রিত পণ্য","Best Selling Products")}</h2><ProductGrid items={best}/></section>}
+    {sections.specialOffers!==false&&offers.length>0&&<section className="bg-rose-50 py-10"><div className="container-shell"><div className="mb-5 flex items-center gap-2"><Sparkles className="text-rose-600"/><h2 className="text-2xl font-extrabold">{t("বিশেষ অফার","Special Offers")}</h2></div><ProductGrid items={offers}/></div></section>}
+    {sections.serviceCategories!==false&&serviceCategories.length>0&&<section className="container-shell py-10"><div className="mb-5 flex items-end justify-between"><h2 className="text-2xl font-extrabold">{t("সার্ভিস ক্যাটাগরি","Service Categories")}</h2><Link to="/services" className="text-sm font-bold text-brand-700">{t("সব সার্ভিস","All services")} →</Link></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{serviceCategories.slice(0,10).map(category=><Link key={category} to="/services" className="rounded-2xl border bg-white p-4 text-center font-bold text-slate-700 shadow-sm hover:border-brand-300 hover:text-brand-700"><Wrench className="mx-auto mb-2 text-brand-600"/>{category}</Link>)}</div></section>}
+    {sections.featuredServices!==false&&featuredServices.length>0&&<section className="container-shell py-8"><div className="mb-5 flex items-end justify-between"><h2 className="text-2xl font-extrabold">{t("বিশেষ সার্ভিস","Featured Services")}</h2><Link to="/services" className="text-sm font-bold text-brand-700">{t("সব সার্ভিস","All services")} →</Link></div><ServiceGrid items={featuredServices}/></section>}
+    {sections.whyChooseUs!==false&&<section className="bg-slate-50 py-12"><div className="container-shell"><div className="mb-8 text-center"><p className="text-sm font-bold text-brand-600">{t("কেন আমাদের বেছে নেবেন","WHY CHOOSE US")}</p><h2 className="mt-2 text-2xl font-extrabold text-slate-900 md:text-3xl">{t("সহজ, নির্ভরযোগ্য ও সুবিধাজনক","Simple, reliable and convenient")}</h2></div><div className="grid gap-5 md:grid-cols-3">{features.map(({icon:Icon,title,desc})=><div key={title} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><span className="grid h-12 w-12 place-items-center rounded-xl bg-brand-50 text-brand-700"><Icon size={24}/></span><h3 className="mt-4 font-bold text-slate-900">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{desc}</p></div>)}</div></div></section>}
+    {sections.reviews!==false&&reviews.length>0&&<section className="container-shell py-12"><h2 className="mb-6 text-center text-2xl font-extrabold">{t("গ্রাহকদের মতামত","Customer Reviews")}</h2><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{reviews.map((review,i)=><article key={i} className="rounded-2xl border bg-white p-5 shadow-sm"><p className="text-amber-500">★★★★★</p><p className="mt-3 text-sm leading-6 text-slate-600">“{review.text}”</p><p className="mt-4 font-bold text-slate-900">{review.name}</p></article>)}</div></section>}
+    {sections.faq!==false&&<section className="bg-slate-50 py-12"><div className="container-shell max-w-3xl"><h2 className="mb-6 text-center text-2xl font-extrabold">{t("সাধারণ জিজ্ঞাসা","Frequently Asked Questions")}</h2><div className="space-y-3">{faqs.map(([q,a])=><details key={q} className="group rounded-xl border bg-white p-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-slate-800">{q}<ChevronDown className="shrink-0 transition group-open:rotate-180"/></summary><p className="mt-3 text-sm leading-7 text-slate-600">{a}</p></details>)}</div></div></section>}
+    {sections.newsletter===true&&<section className="container-shell py-10"><div className="rounded-2xl bg-brand-700 px-6 py-8 text-center text-white"><h2 className="text-2xl font-extrabold">{t("নতুন অফার জানতে যুক্ত থাকুন","Stay connected for updates")}</h2><p className="mt-2 text-sm text-white/80">{t("নতুন পণ্য ও অফারের খবর পেতে WhatsApp-এ যোগাযোগ করুন।","Contact us on WhatsApp for product and offer updates.")}</p><a href={settings.socialLinks?.whatsapp||"https://wa.me/8801842409206"} target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-xl bg-white px-5 py-3 font-bold text-brand-700">{t("WhatsApp-এ যুক্ত হন","Connect on WhatsApp")}</a></div></section>}
+  </div>;
 }
