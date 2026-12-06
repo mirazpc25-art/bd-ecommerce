@@ -25,7 +25,7 @@ export default function Products() {
   const featured = activeProducts.filter(item => item.featured);
   const newArrivals = activeProducts.filter(item => item.newArrival || (item.createdAt && Date.now() - new Date(item.createdAt).getTime() <= 30 * 86400000));
   const discounted = activeProducts.filter(item => Number(item.oldPrice) > Number(item.price) && Number(item.price) > 0);
-  const bestSelling = activeProducts.filter(item => item.bestSeller || Number(item.soldCount) > 0).sort((a,b) => Number(b.soldCount || 0) - Number(a.soldCount || 0));
+  const bestSelling = activeProducts.filter(item => item.bestSeller || Number(item.soldCount) > 0).sort((a,b) => (Number(b.soldCount || 0) - Number(a.soldCount || 0)) || (Number(Boolean(b.bestSeller)) - Number(Boolean(a.bestSeller))));
   const filtered = useMemo(() => {
     const result = activeProducts.filter(item => {
       const name = textOf(item.name, language).toLowerCase();
@@ -39,7 +39,7 @@ export default function Products() {
       const matchesDiscount = !discountOnly || (oldPrice > price && price > 0);
       return matchesQuery && matchesCategory && matchesBrand && matchesAvailability && matchesDiscount && (minPrice === "" || price >= Number(minPrice)) && (maxPrice === "" || price <= Number(maxPrice));
     });
-    return result.sort((a,b) => sort === "price-low" ? Number(a.price)-Number(b.price) : sort === "price-high" ? Number(b.price)-Number(a.price) : sort === "popular" ? Number(b.soldCount || 0)-Number(a.soldCount || 0) : new Date(b.createdAt || 0)-new Date(a.createdAt || 0));
+    return result.sort((a,b) => sort === "price-low" ? Number(a.price)-Number(b.price) : sort === "price-high" ? Number(b.price)-Number(a.price) : sort === "popular" ? (Number(b.soldCount || 0)-Number(a.soldCount || 0)) || (Number(Boolean(b.bestSeller))-Number(Boolean(a.bestSeller))) : new Date(b.createdAt || 0)-new Date(a.createdAt || 0));
   }, [query, category, brand, availability, discountOnly, minPrice, maxPrice, sort, language]);
 
   return <section className="container-shell py-10">
