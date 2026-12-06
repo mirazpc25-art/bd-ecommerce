@@ -76,9 +76,27 @@ export async function onRequestPost({ request, env }) {
     if (!Number.isInteger(deliveryFee) || deliveryFee < 0) {
       return json({ success: false, message: "ডেলিভারি চার্জ সঠিকভাবে সেট করা নেই।" }, 503);
     }
+    const settingsResponsePublic = await fetch("https://raw.githubusercontent.com/mirazpc25-art/bd-ecommerce/main/src/data/settings.json", { headers: { "Cache-Control": "no-cache" } });
+    if (!settingsResponsePublic.ok) return json({ success: false, message: "দোকানের অর্ডার সেটিংস যাচাই করা যায়নি।" }, 502);
+    const siteSettings = await settingsResponsePublic.json();
+    const operations = siteSettings.operations || {};
+    if (operations.maintenanceMode) return json({ success: false, message: "ওয়েবসাইটে সাময়িক রক্ষণাবেক্ষণ চলছে। এখন নতুন অর্ডার নেওয়া হচ্ছে না।" }, 503);
+
     const customerSession = await getCustomerSession(request, env);
+    const validCustomerSession = customerSession && customerSession.phone === normalizeBangladeshPhone(customer.phone);
+    if (operations.customerAccess?.guestCheckout === false && !validCustomerSession) {
+      return json({ success: false, message: "অর্ডার করতে Customer Account-এ লগইন করুন।" }, 403);
+    }
+    const selectedPayment = String(paymentMethod || "COD").toUpperCase();
+    const enabledPayments = operations.paymentMethods || { cod: true };
+    const paymentAllowed = selectedPayment === "COD" ? enabledPayments.cod !== false
+      : selectedPayment === "BKASH" ? Boolean(enabledPayments.bkash)
+      : selectedPayment === "NAGAD" ? Boolean(enabledPayments.nagad) : false;
+    if (!paymentAllowed) return json({ success: false, message: "নির্বাচিত পেমেন্ট পদ্ধতি চালু নেই।" }, 400);
+    const paymentReference = String(body.paymentReference || "").trim().slice(0, 100);
+    if (selectedPayment !== "COD" && !paymentReference) return json({ success: false, message: "Transaction ID / Payment Reference প্রয়োজন।" }, 400);
     const order = {
-      customerId: customerSession && customerSession.phone === normalizeBangladeshPhone(customer.phone) ? customerSession.customerId : "",
+      customerId: validCustomerSession ? customerSession.customerId : "",
       orderId: `DP-${Date.now()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`,
       createdAt: new Date().toISOString(),
       cartType,
@@ -92,7 +110,8 @@ export async function onRequestPost({ request, env }) {
       },
       deliveryArea: selectedArea,
       note: String(note || "").trim().slice(0, 500),
-      paymentMethod: paymentMethod === "COD" ? "COD" : "COD",
+      paymentMethod: selectedPayment,
+      paymentReference,
       items: normalized,
       subtotal,
       deliveryFee,
