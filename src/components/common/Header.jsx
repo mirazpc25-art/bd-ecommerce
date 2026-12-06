@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { Menu, X, ChevronRight, ShoppingCart, ClipboardList, UserRound } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
@@ -13,7 +13,6 @@ export default function Header() {
   const { settings } = useSiteSettings();
   const storeName = settings.storeName?.[language] || settings.storeName?.bn || "Digital Point";
   const announcement = settings.announcement;
-  useEffect(() => { document.title = t("ডিজিটাল পয়েন্ট", "Digital Point"); }, [language, t]);
   const { productCart, serviceCart } = useCommerce();
   const [menuOpen, setMenuOpen] = useState(false);
   const productCount = productCart.reduce((sum, item) => sum + item.quantity, 0);
