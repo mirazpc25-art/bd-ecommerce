@@ -1,53 +1,91 @@
 import { isAdmin, json } from "../../_utils/admin.js";
 
 const STATUSES = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
+const STOCK_STATUSES = ["Confirmed", "Processing", "Shipped", "Delivered"];
+const CATALOG_PATH = "src/data/products.json";
+const GITHUB_URL = "https://api.github.com/repos/mirazpc25-art/bd-ecommerce/contents/" + CATALOG_PATH;
 
 async function writeActivity(env, action, details, reference = "") {
   try {
-    await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
+    const response = await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "logAdminActivity", apiKey: env.ORDER_API_SECRET,
         entry: { action, details, reference, createdAt: new Date().toISOString() } })
     });
-  } catch { /* Audit logging must not interrupt the main admin operation. */ }
+    return response.ok;
+  } catch { return false; }
 }
 
-async function updateProductStock(env, order, direction) {
-  if (order.cartType !== "product" || !Array.isArray(order.items) || !order.items.length) return [];
-  if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN is required for automatic stock movement");
-  const path = "src/data/products.json";
-  const url = "https://api.github.com/repos/mirazpc25-art/bd-ecommerce/contents/" + path;
-  const headers = { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json",
+function githubHeaders(env) {
+  return { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" };
-  const response = await fetch(url, { headers });
+}
+
+async function readProducts(env) {
+  if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN is required for automatic stock movement");
+  const response = await fetch(GITHUB_URL, { headers: githubHeaders(env) });
   const file = await response.json().catch(() => null);
   if (!response.ok || !file?.content) throw new Error("Could not load product catalog");
   const binary = atob(file.content.replace(/\s/g, ""));
   const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-  const products = JSON.parse(new TextDecoder().decode(bytes));
-  const changes = [];
-  for (const item of order.items) {
-    const product = products.find(p => String(p.id) === String(item.id) || String(p.slug) === String(item.id));
-    const quantity = Number(item.quantity);
-    if (!product || !Number.isInteger(quantity) || quantity < 1) throw new Error("Invalid product stock item");
-    const previous = Number(product.stock || 0);
-    const next = previous + (direction * quantity);
-    if (next < 0) throw new Error("পর্যাপ্ত স্টক নেই: " + (typeof product.name === "string" ? product.name : product.name?.bn || product.name?.en || item.id));
-    changes.push({ productId: String(product.id ?? product.slug), productName: typeof product.name === "string" ? product.name : product.name?.bn || product.name?.en || String(item.id), quantity, previousStock: previous, newStock: next, direction });
-    product.stock = next;
-  }
+  return { file, products: JSON.parse(new TextDecoder().decode(bytes)) };
+}
+
+async function saveProducts(env, file, products, message) {
   const content = JSON.stringify(products, null, 2);
   const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(content)));
-  const saved = await fetch(url, { method: "PUT", headers, body: JSON.stringify({
-    message: "Update product stock for order " + order.orderId, content: encoded, sha: file.sha, branch: "main"
+  const saved = await fetch(GITHUB_URL, { method: "PUT", headers: githubHeaders(env), body: JSON.stringify({
+    message, content: encoded, sha: file.sha, branch: "main"
   }) });
-  if (!saved.ok) throw new Error("GitHub stock update failed");
+  if (!saved.ok) {
+    const error = await saved.json().catch(() => null);
+    throw new Error(error?.message || "GitHub stock update failed; refresh and retry");
+  }
+}
+
+async function updateProductStock(env, order, direction) {
+  if (order.cartType !== "product" || !Array.isArray(order.items) || !order.items.length) return [];
+  const { file, products } = await readProducts(env);
+  const quantities = new Map();
+  for (const item of order.items) {
+    const id = String(item.id ?? item.productId ?? "");
+    const quantity = Number(item.quantity);
+    if (!id || !Number.isInteger(quantity) || quantity < 1) throw new Error("Invalid product stock item");
+    quantities.set(id, (quantities.get(id) || 0) + quantity);
+  }
+  const changes = [];
+  for (const [id, quantity] of quantities) {
+    const product = products.find(p => String(p.id) === id || String(p.slug) === id);
+    if (!product) throw new Error("পণ্যের তথ্য পাওয়া যায়নি: " + id);
+    const previous = Number(product.stock ?? 0);
+    if (!Number.isInteger(previous) || previous < 0) throw new Error("পণ্যের স্টক তথ্য সঠিক নয়: " + id);
+    const next = previous + direction * quantity;
+    if (next < 0) throw new Error("পর্যাপ্ত স্টক নেই: " + (typeof product.name === "string" ? product.name : product.name?.bn || product.name?.en || id));
+    changes.push({ productId: String(product.id ?? product.slug), productName: typeof product.name === "string" ? product.name : product.name?.bn || product.name?.en || id, quantity, previousStock: previous, newStock: next, direction });
+    product.stock = next;
+  }
+  await saveProducts(env, file, products, "Update product stock for order " + order.orderId);
   return changes;
+}
+
+// If the Sheets status write fails after GitHub stock has changed, restore only
+// when the catalog still contains the exact value written by this request.
+async function rollbackProductStock(env, order, changes) {
+  if (!changes.length) return;
+  const { file, products } = await readProducts(env);
+  for (const change of changes) {
+    const product = products.find(p => String(p.id) === change.productId || String(p.slug) === change.productId);
+    if (!product || Number(product.stock ?? 0) !== change.newStock) {
+      throw new Error("স্টক স্বয়ংক্রিয়ভাবে ফিরিয়ে আনা যায়নি। Inventory থেকে হাতে মিলিয়ে নিন।");
+    }
+    product.stock = change.previousStock;
+  }
+  await saveProducts(env, file, products, "Rollback stock after failed order status update " + order.orderId);
 }
 
 async function logStockChanges(env, order, changes, status) {
   for (const change of changes) {
-    await fetch(env.GOOGLE_APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+    const response = await fetch(env.GOOGLE_APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "logInventoryMovement", apiKey: env.ORDER_API_SECRET,
         entry: { productId: change.productId, productName: change.productName,
           type: change.direction < 0 ? "Order Deduction" : "Order Restore",
@@ -55,17 +93,18 @@ async function logStockChanges(env, order, changes, status) {
           reference: order.orderId + ":" + status + ":" + change.productId,
           note: "অর্ডার " + order.orderId + " এর Status " + status + " হওয়ার কারণে স্টক পরিবর্তন",
           createdAt: new Date().toISOString() } }) });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.success) throw new Error("স্টক পরিবর্তনের ইতিহাস সংরক্ষণ হয়নি। Inventory Log যাচাই করুন।");
   }
 }
 
 async function sheetsRequest(env, action, extra = {}) {
   const response = await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, apiKey: env.ORDER_API_SECRET, ...extra })
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data?.success) throw new Error("Google Sheets request failed");
+  if (!response.ok || !data?.success) throw new Error(data?.message || "Google Sheets request failed");
   return data;
 }
 
@@ -83,26 +122,44 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   if (!(await isAdmin(request, env))) return json({ success: false, message: "অনুমতি নেই।" }, 401);
   if (!env.GOOGLE_APPS_SCRIPT_URL || !env.ORDER_API_SECRET) return json({ success: false, message: "অর্ডার সিস্টেম সেটআপ করা হয়নি।" }, 503);
+  let order = null;
+  let stockChanges = [];
+  let targetStatus = "";
   try {
     const body = await request.json();
-    if (!body?.orderId || !STATUSES.includes(body.status)) return json({ success: false, message: "সঠিক Order ID ও Status দিন।" }, 400);
+    targetStatus = body?.status;
+    if (!body?.orderId || !STATUSES.includes(targetStatus)) return json({ success: false, message: "সঠিক Order ID ও Status দিন।" }, 400);
     const list = await sheetsRequest(env, "listOrders");
-    const order = (list.orders || []).find(item => String(item.orderId) === String(body.orderId));
+    order = (list.orders || []).find(item => String(item.orderId) === String(body.orderId));
     if (!order) return json({ success: false, message: "অর্ডার পাওয়া যায়নি।" }, 404);
-    const stockStatuses = ["Confirmed", "Processing", "Shipped", "Delivered"];
-    const wasStockApplied = stockStatuses.includes(order.status);
-    const shouldStockApply = stockStatuses.includes(body.status);
-    let changes = [];
-    if (order.cartType === "product" && wasStockApplied !== shouldStockApply) {
-      changes = await updateProductStock(env, order, shouldStockApply ? -1 : 1);
+    if (order.status === targetStatus) return json({ success: true, order, stockChanged: false, unchanged: true });
+    const wasApplied = STOCK_STATUSES.includes(order.status);
+    const shouldApply = STOCK_STATUSES.includes(targetStatus);
+    if (order.cartType === "product" && wasApplied !== shouldApply) {
+      stockChanges = await updateProductStock(env, order, shouldApply ? -1 : 1);
     }
-    const data = await sheetsRequest(env, "updateOrderStatus", { orderId: String(body.orderId), status: body.status });
-    if (changes.length) {
-      await logStockChanges(env, order, changes, body.status);
-      await writeActivity(env, "Inventory stock changed", `Order ${String(body.orderId)}: ${shouldStockApply ? "stock deducted" : "stock restored"}`, String(body.orderId));
+    let data;
+    try {
+      data = await sheetsRequest(env, "updateOrderStatus", { orderId: String(body.orderId), status: targetStatus });
+    } catch (statusError) {
+      if (stockChanges.length) {
+        try { await rollbackProductStock(env, order, stockChanges); }
+        catch (rollbackError) {
+          return json({ success: false, message: "অর্ডারের Status সংরক্ষণ হয়নি এবং স্টক স্বয়ংক্রিয়ভাবে ফেরানো যায়নি। জরুরি ভিত্তিতে Inventory মিলিয়ে নিন। " + rollbackError.message }, 502);
+        }
+      }
+      throw statusError;
     }
-    await writeActivity(env, "Order status updated", `Order ${String(body.orderId)} → ${body.status}`, String(body.orderId));
-    return json({ success: true, order: data.order || null, stockChanged: changes.length > 0 });
+    if (stockChanges.length) {
+      try { await logStockChanges(env, order, stockChanges, targetStatus); }
+      catch (logError) {
+        await writeActivity(env, "Inventory log warning", "Order " + order.orderId + ": " + logError.message, String(order.orderId));
+        return json({ success: true, order: data.order || { ...order, status: targetStatus }, stockChanged: true, warning: logError.message });
+      }
+      await writeActivity(env, "Inventory stock changed", "Order " + order.orderId + ": " + (shouldApply ? "stock deducted" : "stock restored"), String(order.orderId));
+    }
+    await writeActivity(env, "Order status updated", "Order " + order.orderId + " → " + targetStatus, String(order.orderId));
+    return json({ success: true, order: data.order || { ...order, status: targetStatus }, stockChanged: stockChanges.length > 0 });
   } catch (error) {
     return json({ success: false, message: error?.message || "অর্ডারের Status পরিবর্তন করা যায়নি।" }, 502);
   }
