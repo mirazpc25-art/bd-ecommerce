@@ -77,6 +77,7 @@ function normalize(input) {
   const paymentMethods = operations.paymentMethods || {};
   const paymentAccounts = operations.paymentAccounts || {};
   const customerAccess = operations.customerAccess || {};
+  const shipping = operations.shipping || {};
   const currency = value.currency || "BDT";
   if (currency !== "BDT") throw new Error("এই ওয়েবসাইটে বর্তমানে BDT (৳) মুদ্রাই সমর্থিত।");
   return {
@@ -130,6 +131,13 @@ function normalize(input) {
       customerAccess: {
         guestCheckout: customerAccess.guestCheckout !== false,
         customerAccounts: customerAccess.customerAccounts !== false
+      },
+      shipping: {
+        enabled: shipping.enabled !== false,
+        freeShippingThreshold: Math.max(0, Math.min(10000000, Number(shipping.freeShippingThreshold) || 0)),
+        estimatedDaysInsideDhaka: text(shipping.estimatedDaysInsideDhaka || "1–3 দিন", 60),
+        estimatedDaysOutsideDhaka: text(shipping.estimatedDaysOutsideDhaka || "2–5 দিন", 60),
+        note: bilingual(shipping.note, 300)
       }
     },
     branding: value.branding || { primary: "#19c7a2", accent: "#19c7a2" }
