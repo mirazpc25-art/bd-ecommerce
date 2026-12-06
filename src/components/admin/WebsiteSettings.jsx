@@ -142,6 +142,6 @@ export default function WebsiteSettings() {
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
     {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
     <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white hover:bg-emerald-700 disabled:opacity-60">{busy?<RefreshCw size={17} className="animate-spin"/>:<Save size={17}/>} {busy?"Saving...":"Save Website Settings"}</button><button type="button" onClick={load} disabled={busy||loading} className="rounded-xl border bg-white px-4 py-3 text-sm font-bold text-slate-700">Reload</button></div>
-    <p className="text-xs leading-5 text-slate-400">সেটিংস GitHub-এ সংরক্ষিত হয়। Cloudflare Pages-এ সর্বশেষ main deploy হলে ওয়েবসাইটে পরিবর্তন কার্যকর হবে। লোগো/Favicon সরাসরি কম্পিউটার থেকে আপলোড করতে পারবেন, অথবা আগে public-এ থাকা ফাইলের path দিতে পারবেন।</p>
+    <p className="text-xs leading-5 text-slate-400">সেটিংস GitHub-এ সংরক্ষিত হয় এবং সাইট API থেকে নতুন তথ্য নেয়। নতুন Logo/Favicon ফাইল আপলোড করলে ছবিগুলো প্রকাশ করতে Cloudflare Pages-এ সর্বশেষ main deploy দিন।</p>
   </form>;
 }
