@@ -65,7 +65,6 @@ function Login({ onLogin }) {
       <button disabled={busy} className="mt-6 w-full rounded-xl bg-slate-900 px-4 py-3.5 font-bold text-white transition hover:bg-emerald-600 disabled:opacity-60">{busy ? "যাচাই হচ্ছে..." : "নিরাপদে প্রবেশ করুন"}</button>
       <Link to="/" className="mt-5 block text-center text-sm font-semibold text-slate-500 hover:text-emerald-600">← ওয়েবসাইটে ফিরে যান</Link>
     </form>
-    <style>{`@media print { body * { visibility: hidden !important; } #admin-order-invoice, #admin-order-invoice * { visibility: visible !important; } #admin-order-invoice { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: auto; overflow: visible; box-shadow: none; } #admin-order-invoice button, #admin-order-invoice select, #admin-order-invoice textarea { display: none !important; } }`}</style>
   </div>;
 }
 
@@ -394,6 +393,7 @@ export default function AdminDashboard() {
         </div>
       </section>
     </div>}
+    <style>{`@media print { body * { visibility: hidden !important; } #admin-order-invoice, #admin-order-invoice * { visibility: visible !important; } #admin-order-invoice { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: auto; overflow: visible; box-shadow: none; } #admin-order-invoice button, #admin-order-invoice select, #admin-order-invoice textarea { display: none !important; } }`}</style>
     <style>{`@media print { body * { visibility: hidden !important; } #admin-order-invoice, #admin-order-invoice * { visibility: visible !important; } #admin-order-invoice { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: auto; overflow: visible; box-shadow: none; } #admin-order-invoice button, #admin-order-invoice select, #admin-order-invoice textarea { display: none !important; } }`}</style>
   </div>;
 }
