@@ -8,7 +8,7 @@ import WebsiteSettings from "../components/admin/WebsiteSettings";
 import { useSiteSettings } from "../context/SiteSettingsContext";
 import { CategoryManager, InventoryManager, ReportsManager, CustomersManager } from "../components/admin/AdminExtraSections";
 import {
-  Activity, ArrowDownToLine, ArrowUpRight, Box, CheckCircle2, Clock3, LayoutDashboard,
+  Activity, ArrowDownToLine, ArrowUpRight, Bell, Box, CheckCircle2, Clock3, LayoutDashboard,
   LogOut, Menu, Package, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X
 } from "lucide-react";
 
@@ -90,6 +90,8 @@ export default function AdminDashboard() {
   const [logoutError, setLogoutError] = useState("");
   const ordersSectionRef = useRef(null);
   const settingsSectionRef = useRef(null);
+  const knownOrderIdsRef = useRef(null);
+  const [notificationPermission, setNotificationPermission] = useState(() => typeof window !== "undefined" && "Notification" in window ? window.Notification.permission : "unsupported");
   const [deliverySettings, setDeliverySettings] = useState({ insideDhaka: 0, outsideDhaka: 0 });
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
@@ -158,6 +160,40 @@ export default function AdminDashboard() {
 
   useEffect(() => { checkAuth(); }, [checkAuth]);
   useEffect(() => { if (authenticated) { loadOrders(); loadDeliverySettings(); } }, [authenticated, loadOrders, loadDeliverySettings]);
+
+  useEffect(() => {
+    if (!authenticated || settings.operations?.notificationsEnabled === false || !("Notification" in window)) return;
+    let active = true;
+    const checkNewOrders = async (notify) => {
+      try {
+        const response = await fetch("/api/admin/orders");
+        const data = await response.json();
+        if (!active || !response.ok || !data.success) return;
+        const current = data.orders || [];
+        const ids = new Set(current.map(order => String(order.orderId)));
+        if (knownOrderIdsRef.current && notify && window.Notification.permission === "granted") {
+          const added = current.filter(order => !knownOrderIdsRef.current.has(String(order.orderId)));
+          added.forEach(order => {
+            const notification = new window.Notification("Digital Point: নতুন অর্ডার", {
+              body: (order.customer?.name || "নতুন গ্রাহক") + " · " + order.orderId + " · " + money(order.total),
+              tag: String(order.orderId)
+            });
+            notification.onclick = () => { window.focus(); navigate("/admin/orders"); notification.close(); };
+          });
+        }
+        knownOrderIdsRef.current = ids;
+      } catch { /* Keep admin usable if notification polling fails. */ }
+    };
+    checkNewOrders(false);
+    const timer = window.setInterval(() => checkNewOrders(true), 45000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [authenticated, settings.operations?.notificationsEnabled, navigate]);
+
+  const enableNotifications = async () => {
+    if (!("Notification" in window)) { setNotificationPermission("unsupported"); return; }
+    const permission = await window.Notification.requestPermission();
+    setNotificationPermission(permission);
+  };
 
   const filtered = useMemo(() => orders.filter(order => {
     const text = [order.orderId, order.customer?.name, order.customer?.phone, order.customer?.area].join(" ").toLowerCase();
@@ -242,6 +278,7 @@ export default function AdminDashboard() {
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-4 backdrop-blur sm:px-7">
         <div className="flex items-center gap-3"><button onClick={() => setMobileNav(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={21}/></button><div><h1 className="text-lg font-extrabold text-slate-900 sm:text-xl">{pageTitle}</h1><p className="hidden text-xs text-slate-500 sm:block">{activePage === "orders" ? "সব অর্ডার দেখুন ও Status পরিবর্তন করুন" : activePage === "settings" ? "ওয়েবসাইটের নাম, লোগো, যোগাযোগ, SEO ও ডেলিভারি সেটিংস পরিচালনা করুন" : "আপনার অনলাইন শপের সার্বিক চিত্র"}</p></div></div>
         <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">{language === "bn" ? "EN" : "বাংলা"}</button>
+        {settings.operations?.notificationsEnabled !== false && <button type="button" onClick={enableNotifications} title="নতুন অর্ডারের Browser Notification চালু করুন" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"><Bell size={16}/><span className="hidden sm:inline">{notificationPermission === "granted" ? "Notification On" : "Enable Alerts"}</span></button>}
         <button onClick={activePage === "settings" ? loadDeliverySettings : activePage === "overview" || activePage === "orders" ? loadOrders : () => window.location.reload()} disabled={activePage === "settings" ? settingsLoading : loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"><RefreshCw size={16} className={(activePage === "settings" ? settingsLoading : loading) ? "animate-spin" : ""}/><span className="hidden sm:inline">Refresh</span></button>
       </header>
       <div className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7">
