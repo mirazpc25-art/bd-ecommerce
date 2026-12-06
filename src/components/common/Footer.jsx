@@ -27,6 +27,11 @@ export default function Footer() {
             <span className="h-2 w-2 rounded-full bg-brand-400" />
             {t("আপনার পাশে, অনলাইনে ও অফলাইনে", "Here for you, online and offline")}
           </div>
+          <nav aria-label="Information links" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <Link to="/about" className="text-slate-400 transition hover:text-brand-300">{t("আমাদের সম্পর্কে", "About Us")}</Link>
+            <Link to="/contact" className="text-slate-400 transition hover:text-brand-300">{t("যোগাযোগ", "Contact")}</Link>
+            <Link to="/policies" className="text-slate-400 transition hover:text-brand-300">{t("নীতিমালা", "Policies")}</Link>
+          </nav>
         </div>
 
         <div>
