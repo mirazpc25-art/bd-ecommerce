@@ -81,6 +81,16 @@
     "customerAccess": {
       "guestCheckout": true,
       "customerAccounts": true
+    },
+    "shipping": {
+      "enabled": true,
+      "freeShippingThreshold": 0,
+      "estimatedDaysInsideDhaka": "1–3 দিন",
+      "estimatedDaysOutsideDhaka": "2–5 দিন",
+      "note": {
+        "bn": "অর্ডার নিশ্চিত করার পর ডেলিভারি সময় গণনা হবে।",
+        "en": "Delivery time is counted after order confirmation."
+      }
     }
   }
 }
