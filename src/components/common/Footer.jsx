@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { MapPin, Phone, Mail, Facebook, Instagram, Youtube, MessageCircle, Users } from "lucide-react";
+import { MapPin, Phone, Mail, Facebook, Instagram, Youtube, MessageCircle, Users, LockKeyhole } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import settings from "../../data/settings.json";
 
@@ -70,7 +70,7 @@ export default function Footer() {
       <div className="border-t border-white/10 bg-black/20">
         <div className="container-shell flex flex-col items-center justify-between gap-2 py-4 text-center text-xs text-slate-500 sm:flex-row sm:text-left">
           <p>© {new Date().getFullYear()} {settings.storeName.en}. {t("সর্বস্বত্ব সংরক্ষিত।", "All rights reserved.")}</p>
-          <p className="font-medium text-slate-600">{t("ভালোবাসা দিয়ে তৈরি", "Made with care")}</p>
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-end">\n            <p className="font-medium text-slate-600">{t("ভালোবাসা দিয়ে তৈরি", "Made with care")}</p>\n            <Link to="/admin" className="inline-flex items-center gap-1.5 font-semibold text-slate-500 transition hover:text-brand-300">\n              <LockKeyhole size={13} />\n              <span>{t("অ্যাডমিন প্যানেল", "Admin Panel")}</span>\n            </Link>\n          </div>
         </div>
       </div>
     </footer>
