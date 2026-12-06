@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { UserRound, LogIn, UserPlus, Package, LogOut, Save, LockKeyhole } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
+import { useSiteSettings } from "../context/SiteSettingsContext";
 
 const money = (v) => "৳" + Number(v || 0).toLocaleString("en-BD");
 export default function Account() {
   const { t } = useLanguage();
+  const { settings } = useSiteSettings();
+  const accountEnabled = settings.operations?.customerAccess?.customerAccounts !== false;
   const [customer,setCustomer]=useState(null), [orders,setOrders]=useState([]);
   const [mode,setMode]=useState("login"), [busy,setBusy]=useState(false), [error,setError]=useState(""), [notice,setNotice]=useState("");
   const [form,setForm]=useState({name:"",phone:"",email:"",password:"",district:"",area:"",address:""});
@@ -53,6 +56,7 @@ export default function Account() {
   };
   const logout=async()=>{await fetch("/api/customer/me",{method:"DELETE"});setCustomer(null);setOrders([]);setForm({name:"",phone:"",email:"",password:"",district:"",area:"",address:""});setNotice("লগআউট হয়েছে।");};
   const field=(name,label,type="text",required=false)=> <label className="block text-sm font-semibold text-slate-700">{label}<input name={name} type={type} value={form[name]||""} onChange={update} required={required} autoComplete={name==="password"?(mode==="login"?"current-password":"new-password"):name} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"/></label>;
+  if (!accountEnabled) return <section className="container-shell py-16 text-center"><div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8"><h1 className="text-2xl font-extrabold text-slate-900">Customer Account সাময়িকভাবে বন্ধ</h1><p className="mt-3 text-sm text-slate-500">এ মুহূর্তে গ্রাহক অ্যাকাউন্ট সুবিধা চালু নেই। Guest Checkout ব্যবহার করে অর্ডার করতে পারবেন।</p><Link to="/" className="mt-5 inline-flex rounded-xl bg-brand-600 px-5 py-3 font-bold text-white">হোমে ফিরে যান</Link></div></section>;
   return <section className="container-shell py-9 sm:py-12">
     <div className="mx-auto max-w-3xl">
       <div className="mb-6 flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-700"><UserRound size={24}/></span><div><h1 className="text-2xl font-extrabold text-slate-900">{t("আমার অ্যাকাউন্ট","My Account")}</h1><p className="text-sm text-slate-500">{t("অ্যাকাউন্ট ও অর্ডার পরিচালনা করুন","Manage your profile and orders")}</p></div></div>
