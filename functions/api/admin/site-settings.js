@@ -116,8 +116,9 @@ export async function onRequestGet({ request, env }) {
     const bytes = Uint8Array.from(decoded, c => c.charCodeAt(0));
     const settings = JSON.parse(new TextDecoder().decode(bytes));
     return json({ success: true, settings, sha: file.sha });
-  } catch {
-    return json({ success: false, message: "Website Settings লোড করা যায়নি। GitHub Token permission যাচাই করুন।" }, 502);
+  } catch (error) {
+    const detail = String(error?.message || "Unknown GitHub API error").slice(0, 240);
+    return json({ success: false, message: "Website Settings লোড করা যায়নি। GitHub API: " + detail }, 502);
   }
 }
 
