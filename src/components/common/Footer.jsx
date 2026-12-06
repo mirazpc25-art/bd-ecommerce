@@ -12,12 +12,12 @@ export default function Footer() {
         <div>
           <Link to="/" className="inline-flex items-center gap-3">
             <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl bg-[#19c7a2] p-0.5 shadow-lg shadow-brand-500/20">
-  <img
-    src="/digital-point-original.webp?v=2"
-    alt="Digital Point logo"
-    className="h-full w-full rounded-xl object-contain"
-  />
-</span>
+              <img
+                src="/digital-point-original.webp?v=2"
+                alt="Digital Point logo"
+                className="h-full w-full rounded-xl object-contain"
+              />
+            </span>
             <span className="text-xl font-extrabold tracking-tight text-white">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-7 text-slate-400">
@@ -68,9 +68,18 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10 bg-black/20">
-        <div className="container-shell flex flex-col items-center justify-between gap-2 py-4 text-center text-xs text-slate-500 sm:flex-row sm:text-left">
-          <p>© {new Date().getFullYear()} {settings.storeName.en}. {t("সর্বস্বত্ব সংরক্ষিত।", "All rights reserved.")}</p>
-          <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-end">\n            <p className="font-medium text-slate-600">{t("ভালোবাসা দিয়ে তৈরি", "Made with care")}</p>\n            <Link to="/admin" className="inline-flex items-center gap-1.5 font-semibold text-slate-500 transition hover:text-brand-300">\n              <LockKeyhole size={13} />\n              <span>{t("অ্যাডমিন প্যানেল", "Admin Panel")}</span>\n            </Link>\n          </div>
+        <div className="container-shell flex flex-col items-center justify-between gap-3 py-5 text-center sm:flex-row sm:text-left">
+          <p className="text-xs text-slate-500">© {new Date().getFullYear()} {settings.storeName.en}. {t("সর্বস্বত্ব সংরক্ষিত।", "All rights reserved.")}</p>
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:justify-end">
+            <p className="text-xs font-medium text-slate-500">{t("ভালোবাসা দিয়ে তৈরি", "Made with care")}</p>
+            <Link
+              to="/admin"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-brand-400/40 bg-brand-500/10 px-4 py-2 text-sm font-bold text-brand-300 transition hover:border-brand-300 hover:bg-brand-500/20 hover:text-white"
+            >
+              <LockKeyhole size={15} />
+              <span>{t("অ্যাডমিন প্যানেল", "Admin Panel")}</span>
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
