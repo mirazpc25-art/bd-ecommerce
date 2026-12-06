@@ -18,6 +18,8 @@ export default function ItemDetails({ kind }) {
   const item = items.find((entry) => String(entry.id) === id || String(entry.slug) === id);
   const Icon = kind === "product" ? Package : Wrench;
 
+  useEffect(() => { if (kind === "product" && item) recordView(item); }, [kind, item?.id]);
+
   if (!item) return (
     <section className="container-shell py-16 text-center">
       <h1 className="text-2xl font-extrabold text-slate-900">{t("আইটেমটি পাওয়া যায়নি", "Item not found")}</h1>
