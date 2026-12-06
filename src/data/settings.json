@@ -3,16 +3,60 @@
     "bn": "ডিজিটাল পয়েন্ট",
     "en": "Digital Point"
   },
+  "logo": "/digital-point-original.webp?v=2",
+  "favicon": "/favicon.webp",
   "currency": "BDT",
+  "currencyCode": "BDT",
   "languageDefault": "bn",
   "contact": {
     "phone": "01842409206",
+    "whatsapp": "01842409206",
     "email": "Dpoint384@gmail.com",
     "address": "Kathalbagan/Free School Street/Dhaka-1205"
+  },
+  "socialLinks": {
+    "facebookPage": "https://www.facebook.com/share/1CgomDSThh/",
+    "instagram": "https://www.instagram.com/digitalpoint009",
+    "facebookGroup": "https://www.facebook.com/share/g/1DnSeRmDhZ/",
+    "youtube": "https://www.youtube.com/@digitalpoint-f6e",
+    "whatsapp": "https://wa.me/8801842409206"
   },
   "delivery": {
     "insideDhaka": null,
     "outsideDhaka": null
+  },
+  "homepageSections": {
+    "hero": true,
+    "features": true
+  },
+  "footer": {
+    "description": {
+      "bn": "বিশ্বস্ত অনলাইন কেনাকাটা ও প্রয়োজনীয় সেবা—আপনার সুবিধার জন্য, এক জায়গায়।",
+      "en": "Trusted online shopping and helpful services, brought together for your convenience."
+    },
+    "tagline": {
+      "bn": "আপনার পাশে, অনলাইনে ও অফলাইনে",
+      "en": "Here for you, online and offline"
+    }
+  },
+  "seo": {
+    "title": {
+      "bn": "ডিজিটাল পয়েন্ট | কম্পিউটার পণ্য ও ডিজিটাল সেবা",
+      "en": "Digital Point | Computer Products & Digital Services"
+    },
+    "description": {
+      "bn": "ডিজিটাল পয়েন্টে কম্পিউটার পণ্য, প্রিন্টিং ও প্রয়োজনীয় ডিজিটাল সেবা পান সহজেই।",
+      "en": "Shop computer products, printing and essential digital services at Digital Point."
+    },
+    "keywords": "Digital Point, computer shop Bangladesh, computer accessories, printing service, digital services"
+  },
+  "announcement": {
+    "enabled": false,
+    "text": {
+      "bn": "",
+      "en": ""
+    },
+    "link": ""
   },
   "branding": {
     "primary": "#19c7a2",
