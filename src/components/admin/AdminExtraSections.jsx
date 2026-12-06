@@ -27,6 +27,11 @@ export function InventoryManager() {
 
 export function ReportsManager({ orders=[] }) {
   const [period,setPeriod]=useState("month");
+  const [expenses,setExpenses]=useState([]);
+  const [expenseForm,setExpenseForm]=useState({date:new Date().toISOString().slice(0,10),category:"দোকানের খরচ",amount:"",note:""});
+  const [expenseMessage,setExpenseMessage]=useState("");
+  const [expenseBusy,setExpenseBusy]=useState(false);
+  useEffect(()=>{fetch("/api/admin/expenses").then(r=>r.json()).then(d=>{if(d.success)setExpenses(d.expenses||[]);else setExpenseMessage(d.message||"খরচের তথ্য পাওয়া যায়নি");}).catch(()=>setExpenseMessage("খরচের তথ্য পাওয়া যায়নি"));},[]);
   const rows=useMemo(()=>{const now=new Date();return orders.filter(o=>{if(o.status==="Cancelled")return false;const d=new Date(o.createdAt);if(Number.isNaN(d.getTime()))return false;if(period==="today")return d.toDateString()===now.toDateString();if(period==="week")return now-d<=7*86400000;if(period==="year")return d.getFullYear()===now.getFullYear();return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();});},[orders,period]);
   const cancelledRows=useMemo(()=>{const now=new Date();return orders.filter(o=>{if(o.status!=="Cancelled")return false;const d=new Date(o.createdAt);if(Number.isNaN(d.getTime()))return false;if(period==="today")return d.toDateString()===now.toDateString();if(period==="week")return now-d<=7*86400000;if(period==="year")return d.getFullYear()===now.getFullYear();return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();});},[orders,period]);
   const periodExpenses=expenses.filter(e=>{const d=new Date(e.date);const now=new Date();if(Number.isNaN(d.getTime()))return false;if(period==="today")return d.toDateString()===now.toDateString();if(period==="week")return now-d<=7*86400000;if(period==="year")return d.getFullYear()===now.getFullYear();return d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth();});
