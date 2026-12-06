@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ShoppingBag, MapPin, Phone, Mail, Facebook, Instagram, Youtube, MessageCircle, Users } from "lucide-react";
+import { MapPin, Phone, Mail, Facebook, Instagram, Youtube, MessageCircle, Users } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import settings from "../../data/settings.json";
 
@@ -11,9 +11,7 @@ export default function Footer() {
       <div className="container-shell grid gap-10 py-11 sm:grid-cols-2 lg:grid-cols-2 lg:gap-14 lg:py-14">
         <div>
           <Link to="/" className="inline-flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-500 text-white shadow-lg shadow-brand-500/20">
-              <ShoppingBag size={22} />
-            </span>
+            <span className="grid h-11 w-11 place-items-center overflow-hidden rounded-xl bg-white p-0.5 shadow-lg shadow-brand-500/20"><img src="/digital-point-logo.svg?v=4" alt="Digital Point logo" className="h-full w-full object-contain" /></span>
             <span className="text-xl font-extrabold tracking-tight text-white">{settings.storeName.bn}</span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-7 text-slate-400">
