@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { MapPin, Phone, Mail, Facebook, Instagram, Youtube, MessageCircle, Users, LockKeyhole } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
-import settings from "../../data/settings.json";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
 
 export default function Footer() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const { settings } = useSiteSettings();
+  const storeName = settings.storeName?.[language] || settings.storeName?.bn || "Digital Point";
   return (
     <footer className="mt-16 overflow-hidden bg-slate-950 text-slate-300">
       <div className="h-1 w-full bg-gradient-to-r from-brand-700 via-brand-500 to-cyan-400" />
@@ -13,19 +15,19 @@ export default function Footer() {
           <Link to="/" className="inline-flex items-center gap-3">
             <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl bg-[#19c7a2] p-0.5 shadow-lg shadow-brand-500/20">
               <img
-                src="/digital-point-original.webp?v=2"
-                alt="Digital Point logo"
+                src={settings.logo || "/digital-point-original.webp?v=2"}
+                alt={`${storeName} logo`}
                 className="h-full w-full rounded-xl object-contain"
               />
             </span>
-            <span className="text-xl font-extrabold tracking-tight text-white">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</span>
+            <span className="text-xl font-extrabold tracking-tight text-white">{storeName}</span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-7 text-slate-400">
-            {t("বিশ্বস্ত অনলাইন কেনাকাটা ও প্রয়োজনীয় সেবা—আপনার সুবিধার জন্য, এক জায়গায়।", "Trusted online shopping and helpful services, brought together for your convenience.")}
+            {settings.footer?.description?.[language] || settings.footer?.description?.bn || t("বিশ্বস্ত অনলাইন কেনাকাটা ও প্রয়োজনীয় সেবা—আপনার সুবিধার জন্য, এক জায়গায়।", "Trusted online shopping and helpful services, brought together for your convenience.")}
           </p>
           <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-brand-500/20 bg-brand-500/10 px-3 py-1.5 text-xs font-semibold text-brand-300">
             <span className="h-2 w-2 rounded-full bg-brand-400" />
-            {t("আপনার পাশে, অনলাইনে ও অফলাইনে", "Here for you, online and offline")}
+            {settings.footer?.tagline?.[language] || settings.footer?.tagline?.bn || t("আপনার পাশে, অনলাইনে ও অফলাইনে", "Here for you, online and offline")}
           </div>
           <nav aria-label="Information links" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
             <Link to="/about" className="text-slate-400 transition hover:text-brand-300">{t("আমাদের সম্পর্কে", "About Us")}</Link>
@@ -37,29 +39,29 @@ export default function Footer() {
         <div>
           <h3 className="text-sm font-bold text-white">{t("যোগাযোগ করুন", "Get in touch")}</h3>
           <div className="mt-4 grid gap-3 text-sm">
-            <a href={`tel:${settings.contact.phone}`} className="flex items-center gap-3 text-slate-400 transition hover:text-brand-300">
+            <a href={`tel:${(settings.contact?.phone || "").replace(/\\D/g, "")}`} className="flex items-center gap-3 text-slate-400 transition hover:text-brand-300">
               <Phone size={17} className="shrink-0 text-brand-400" />
-              <span>{settings.contact.phone}</span>
+              <span>{settings.contact?.phone}</span>
             </a>
-            <a href={`mailto:${settings.contact.email}`} className="flex items-center gap-3 break-all text-slate-400 transition hover:text-brand-300">
+            <a href={`mailto:${settings.contact?.email || ""}`} className="flex items-center gap-3 break-all text-slate-400 transition hover:text-brand-300">
               <Mail size={17} className="shrink-0 text-brand-400" />
-              <span>{settings.contact.email}</span>
+              <span>{settings.contact?.email}</span>
             </a>
             <div className="flex items-center gap-3 text-slate-400">
               <MapPin size={17} className="shrink-0 text-brand-400" />
-              <span className="break-words">{settings.contact.address || t("ঠিকানা শীঘ্রই যুক্ত করা হবে", "Address will be added soon")}</span>
+              <span className="break-words">{settings.contact?.address || t("ঠিকানা শীঘ্রই যুক্ত করা হবে", "Address will be added soon")}</span>
             </div>
           </div>
           <div className="mt-6">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">{t("আমাদের সোশ্যাল মিডিয়া", "Connect with us")}</h4>
             <div className="mt-3 flex flex-wrap gap-2">
               {[
-                { label: "Facebook Page", href: "https://www.facebook.com/share/1CgomDSThh/", Icon: Facebook },
-                { label: "WhatsApp", href: "https://wa.me/8801842409206", Icon: MessageCircle },
-                { label: "Instagram", href: "https://www.instagram.com/digitalpoint009", Icon: Instagram },
-                { label: "Facebook Group", href: "https://www.facebook.com/share/g/1DnSeRmDhZ/", Icon: Users },
-                { label: "YouTube", href: "https://www.youtube.com/@digitalpoint-f6e", Icon: Youtube }
-              ].map(({ label, href, Icon }) => (
+                { label: "Facebook Page", href: settings.socialLinks?.facebookPage, Icon: Facebook },
+                { label: "WhatsApp", href: settings.socialLinks?.whatsapp, Icon: MessageCircle },
+                { label: "Instagram", href: settings.socialLinks?.instagram, Icon: Instagram },
+                { label: "Facebook Group", href: settings.socialLinks?.facebookGroup, Icon: Users },
+                { label: "YouTube", href: settings.socialLinks?.youtube, Icon: Youtube }
+              ].filter(item => item.href).map(({ label, href, Icon }) => (
                 <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} title={label}
                   className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-brand-400/50 hover:bg-brand-500/15 hover:text-brand-300">
                   <Icon size={17} className="shrink-0" />
