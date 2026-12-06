@@ -40,11 +40,19 @@ export async function onRequestPost({ request, env }) {
     for (const requested of items) {
       const product = catalog.find((entry) => String(entry.id) === String(requested.id) || String(entry.slug) === String(requested.id));
       const quantity = Number(requested.quantity);
-      if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      if (!product || product.active === false || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
         return json({ success: false, message: "কার্টের একটি আইটেম বা পরিমাণ সঠিক নয়।" }, 400);
       }
       const price = Number(product.price);
       if (!Number.isFinite(price) || price < 0) return json({ success: false, message: "এই আইটেমের মূল্য এখনো নির্ধারণ করা হয়নি।" }, 400);
+      if (cartType === "product") {
+        const availableStock = Number(product.stock ?? 0);
+        if (!Number.isInteger(availableStock) || availableStock < quantity) {
+          return json({ success: false, message: `\u201c${String(product.name?.bn || product.name?.en || product.name || "পণ্য")}\u201d পর্যাপ্ত স্টকে নেই। বর্তমান স্টক: ${Math.max(0, Number.isFinite(availableStock) ? availableStock : 0)}টি।` }, 409);
+        }
+      }
+      const oldPrice = Number(product.oldPrice || 0);
+      const discountPerUnit = Number.isFinite(oldPrice) && oldPrice > price ? oldPrice - price : 0;
       const purchasePrice = cartType === "product" && product.purchasePrice !== "" && product.purchasePrice !== null && product.purchasePrice !== undefined
         ? Number(product.purchasePrice) : null;
       if (cartType === "product" && purchasePrice !== null && (!Number.isFinite(purchasePrice) || purchasePrice < 0)) {
@@ -54,6 +62,7 @@ export async function onRequestPost({ request, env }) {
         id: String(product.id ?? product.slug),
         name: product.name,
         price,
+        discountPerUnit,
         ...(cartType === "product" ? { purchasePrice } : {}),
         quantity,
         lineTotal: price * quantity
@@ -61,6 +70,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const subtotal = normalized.reduce((sum, item) => sum + item.lineTotal, 0);
+    const discountTotal = normalized.reduce((sum, item) => sum + item.discountPerUnit * item.quantity, 0);
     const settingsResponse = await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -107,6 +117,7 @@ export async function onRequestPost({ request, env }) {
       customer: {
         name: String(customer.name).trim().slice(0, 120),
         phone: normalizeBangladeshPhone(customer.phone).slice(0, 20),
+        alternativePhone: normalizeBangladeshPhone(customer.alternativePhone || "").slice(0, 20),
         email: String(customer.email || "").trim().slice(0, 160),
         district: String(customer.district || "").trim().slice(0, 100),
         area: String(customer.area).trim().slice(0, 120),
@@ -118,6 +129,7 @@ export async function onRequestPost({ request, env }) {
       paymentReference,
       items: normalized,
       subtotal,
+      discountTotal,
       deliveryFee,
       total: subtotal + deliveryFee,
       status: "Pending"
