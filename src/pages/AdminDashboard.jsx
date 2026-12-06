@@ -31,6 +31,7 @@ function StatusPill({ status }) {
 }
 
 function Login({ onLogin }) {
+  const { language, setLanguage, t } = useLanguage();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
