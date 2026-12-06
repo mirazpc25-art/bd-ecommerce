@@ -44,10 +44,12 @@ async function saveProducts(env, file, products, message) {
 }
 
 async function updateProductStock(env, order, direction) {
-  if (order.cartType !== "product" || !Array.isArray(order.items) || !order.items.length) return [];
+  if (!Array.isArray(order.items) || !order.items.length) return [];
+  const productItems = order.items.filter(item => item.itemType === "product" || (!item.itemType && order.cartType === "product"));
+  if (!productItems.length) return [];
   const { file, products } = await readProducts(env);
   const quantities = new Map();
-  for (const item of order.items) {
+  for (const item of productItems) {
     const id = String(item.id ?? item.productId ?? "");
     const quantity = Number(item.quantity);
     if (!id || !Number.isInteger(quantity) || quantity < 1) throw new Error("Invalid product stock item");
@@ -142,7 +144,7 @@ export async function onRequestPost({ request, env }) {
     if (order.status === targetStatus) return json({ success: true, order, stockChanged: false, unchanged: true });
     const wasApplied = STOCK_STATUSES.includes(order.status);
     const shouldApply = STOCK_STATUSES.includes(targetStatus);
-    if (order.cartType === "product" && wasApplied !== shouldApply) {
+    if (order.items.some(item => item.itemType === "product" || (!item.itemType && order.cartType === "product")) && wasApplied !== shouldApply) {
       stockChanges = await updateProductStock(env, order, shouldApply ? -1 : 1);
     }
     let data;
