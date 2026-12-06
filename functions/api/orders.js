@@ -63,6 +63,7 @@ export async function onRequestPost({ request, env }) {
         name: product.name,
         price,
         discountPerUnit,
+        ...(cartType === "service" ? { deliveryTime: String(product.deliveryTime || "") } : {}),
         ...(cartType === "product" ? { purchasePrice } : {}),
         quantity,
         lineTotal: price * quantity
@@ -125,7 +126,7 @@ export async function onRequestPost({ request, env }) {
       },
       deliveryArea: selectedArea,
       deliveryMethod: cartType === "product" ? "Courier" : "Service fulfillment",
-      deliveryEstimate: cartType === "product" ? String(selectedArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka || "" : shippingSettings.estimatedDaysOutsideDhaka || "") : "",
+      deliveryEstimate: cartType === "product" ? String(selectedArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka || "" : shippingSettings.estimatedDaysOutsideDhaka || "") : normalized.map(item => item.deliveryTime).filter(Boolean).join(", "),
       note: String(note || "").trim().slice(0, 500),
       paymentMethod: selectedPayment,
       paymentReference,
