@@ -84,7 +84,9 @@ export default function Checkout({ kind }) {
   );
   const productSubtotal = productItems.reduce((sum,item)=>sum+Number(item.price||0)*Number(item.quantity||0),0);
   const serviceSubtotal = serviceItems.reduce((sum,item)=>sum+Number(item.price||0)*Number(item.quantity||0),0);
-  const discountTotal = items.reduce((sum,item)=>sum+Math.max(0,Number(item.oldPrice||0)-Number(item.price||0))*Number(item.quantity||0),0);
+  const productDiscount = productItems.reduce((sum,item)=>sum+Math.max(0,Number(item.oldPrice||0)-Number(item.price||0))*Number(item.quantity||0),0);
+  const serviceDiscount = serviceItems.reduce((sum,item)=>sum+Math.max(0,Number(item.oldPrice||0)-Number(item.price||0))*Number(item.quantity||0),0);
+  const discountTotal = productDiscount + serviceDiscount;
   const configuredFee = form.deliveryArea === "insideDhaka"
     ? deliverySettings?.insideDhaka
     : deliverySettings?.outsideDhaka;
@@ -131,7 +133,7 @@ export default function Checkout({ kind }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) throw new Error(data.message || t("অর্ডার পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", "Could not submit the order. Please try again."));
-      setSuccess({ ...data, customer: { ...form }, orderedItems: items.map(item => ({ ...item })), subtotal, discountTotal, deliveryFee, total, paymentMethod, estimatedDelivery: hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean).join(", ") });
+      setSuccess({ ...data, customer: { ...form }, orderedItems: items.map(item => ({ ...item })), subtotal, discountTotal, deliveryFee, total, paymentMethod, estimatedDelivery: [hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "", ...serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean)].filter(Boolean).join(" · ") });
       clearCart(kind === "combined" ? "combined" : kind);
     } catch (err) {
       setError(err.message || t("সার্ভারের সাথে সংযোগ করা যায়নি।", "Could not connect to the server."));
@@ -227,7 +229,7 @@ export default function Checkout({ kind }) {
           </div>
           <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">{kind==="combined"&&<><div className="flex justify-between"><span>{t("পণ্যের সাবটোটাল","Product subtotal")}</span><span>{money(productSubtotal)}</span></div><div className="flex justify-between"><span>{t("সার্ভিস সাবটোটাল","Service subtotal")}</span><span>{money(serviceSubtotal)}</span></div></>}
             <div className="flex justify-between text-slate-500"><span>{t("সাবটোটাল", "Subtotal")}</span><span>{money(subtotal)}</span></div>
-            {discountTotal > 0 && <div className="flex justify-between font-semibold text-emerald-700"><span>{t("ছাড়","Discount")}</span><span>−{money(discountTotal)}</span></div>}
+            {discountTotal > 0 && <><div className="flex justify-between font-semibold text-emerald-700"><span>{t("পণ্যে ছাড়","Product discount")}</span><span>−{money(productDiscount)}</span></div><div className="flex justify-between font-semibold text-emerald-700"><span>{t("সার্ভিসে ছাড়","Service discount")}</span><span>−{money(serviceDiscount)}</span></div></>}
             <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{!hasProducts ? money(0) : settingsLoading ? t("লোড হচ্ছে...", "Loading...") : deliveryFee === null ? t("লোড হয়নি", "Unavailable") : money(deliveryFee)}</span></div>
             {hasProducts && shippingSettings.enabled !== false && <p className="text-xs leading-5 text-slate-500">{(form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) || ""} {localized(shippingSettings.note,language)}</p>}
             {hasProducts && shippingSettings.enabled === false && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{t("ডেলিভারি সাময়িকভাবে বন্ধ রয়েছে।","Delivery is temporarily unavailable.")}</p>}
