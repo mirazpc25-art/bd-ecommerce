@@ -49,7 +49,7 @@ function Login({ onLogin }) {
   };
   return <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
     <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/10 bg-white p-7 shadow-2xl sm:p-9">
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 p-2"><img src="/digital-point-logo.webp?v=1" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 p-2"><img src="/digital-point-original.webp?v=2" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
       <div className="mt-6 flex items-center justify-between gap-3"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-emerald-600">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</p><button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600">{language === "bn" ? "EN" : "বাংলা"}</button></div>
       <h1 className="mt-2 text-2xl font-extrabold text-slate-900">Admin Dashboard</h1>
       <p className="mt-2 text-sm text-slate-500">অ্যাডমিন প্যানেলে প্রবেশ করতে পাসওয়ার্ড দিন।</p>
@@ -189,7 +189,7 @@ export default function AdminDashboard() {
 
   const nav = <div className="flex h-full flex-col">
     <div className="flex items-center gap-3 border-b border-white/10 px-5 py-6">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1.5"><img src="/digital-point-logo.webp?v=1" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white p-1.5"><img src="/digital-point-original.webp?v=2" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
       <div><p className="font-extrabold text-white">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</p><p className="text-xs text-slate-400">Admin Panel</p></div>
       <button onClick={() => setMobileNav(false)} className="ml-auto text-slate-400 lg:hidden"><X/></button>
     </div>
