@@ -16,6 +16,8 @@ export default function WebsiteSettings() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [logoFile, setLogoFile] = useState(null);
+  const [faviconFile, setFaviconFile] = useState(null);
   const [error, setError] = useState("");
 
   const load = async () => {
@@ -40,17 +42,20 @@ export default function WebsiteSettings() {
     return next;
   });
 
+  const fileData = file => new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve({ dataUrl: reader.result }); reader.onerror = () => reject(new Error("ছবি পড়া যায়নি।")); reader.readAsDataURL(file); });
+
   const save = async e => {
     e.preventDefault(); setBusy(true); setError(""); setMessage("");
     try {
       const response = await fetch("/api/admin/site-settings", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ settings: form })
+        body: JSON.stringify({ settings: form, assets: { ...(logoFile ? { logo: await fileData(logoFile) } : {}), ...(faviconFile ? { favicon: await fileData(faviconFile) } : {}) } })
       });
       const data = await response.json();
       if (response.status === 401) throw new Error("সেশন শেষ হয়েছে। আবার লগইন করুন।");
       if (!response.ok || !data.success) throw new Error(data.message || "Settings সংরক্ষণ হয়নি।");
       setForm(data.settings);
+      setLogoFile(null); setFaviconFile(null);
       setLiveSettings(data.settings);
       setMessage(data.message || "Settings সংরক্ষণ হয়েছে।");
       await refresh();
@@ -66,8 +71,8 @@ export default function WebsiteSettings() {
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <Field label="Website Name (বাংলা)" value={form.storeName?.bn} onChange={v=>set("storeName.bn",v)} required/>
         <Field label="Website Name (English)" value={form.storeName?.en} onChange={v=>set("storeName.en",v)} required/>
-        <Field label="Website Logo URL / Path" value={form.logo} onChange={v=>set("logo",v)} hint="যেমন: /digital-point-original.webp — আগে public ফোল্ডারে ছবিটি থাকতে হবে।"/>
-        <Field label="Favicon URL / Path" value={form.favicon} onChange={v=>set("favicon",v)} hint="যেমন: /favicon.webp — আগে public ফোল্ডারে ছবিটি থাকতে হবে।"/>
+        <div className="space-y-2"><Field label="Website Logo URL / Path" value={form.logo} onChange={v=>set("logo",v)} hint="আগে থেকে public-এ থাকা ফাইলের path বা image URL দিন।"/><label className="block text-xs font-semibold text-slate-600">অথবা কম্পিউটার থেকে Logo Upload (সর্বোচ্চ ২ MB)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setLogoFile(e.target.files?.[0] || null)} className="mt-2 block w-full rounded-lg border border-slate-200 p-2 text-xs"/></label>{logoFile && <p className="text-xs text-emerald-700">নতুন ফাইল: {logoFile.name}</p>}</div>
+        <div className="space-y-2"><Field label="Favicon URL / Path" value={form.favicon} onChange={v=>set("favicon",v)} hint="আগে থেকে public-এ থাকা ফাইলের path বা image URL দিন।"/><label className="block text-xs font-semibold text-slate-600">অথবা কম্পিউটার থেকে Favicon Upload (সর্বোচ্চ ২ MB)<input type="file" accept="image/png,image/jpeg,image/webp,image/x-icon" onChange={e=>setFaviconFile(e.target.files?.[0] || null)} className="mt-2 block w-full rounded-lg border border-slate-200 p-2 text-xs"/></label>{faviconFile && <p className="text-xs text-emerald-700">নতুন ফাইল: {faviconFile.name}</p>}</div>
       </div>
       {form.logo && <div className="mt-4 flex items-center gap-4 rounded-xl bg-slate-50 p-3"><img src={form.logo} alt="Logo preview" className="h-16 w-16 rounded-xl bg-white object-contain p-1"/><div className="text-xs text-slate-500"><ImageIcon size={15} className="mb-1"/>Logo preview</div></div>}
     </section>
