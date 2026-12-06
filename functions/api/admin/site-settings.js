@@ -108,7 +108,8 @@ function normalize(input) {
     seo: {
       title: bilingual(seo.title, 160),
       description: bilingual(seo.description, 320),
-      keywords: text(seo.keywords, 500)
+      keywords: text(seo.keywords, 500),
+      socialImage: url(seo.socialImage, 1000)
     },
     announcement: {
       enabled: Boolean(announcement.enabled),
