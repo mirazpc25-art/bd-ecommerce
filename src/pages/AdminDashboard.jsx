@@ -394,6 +394,5 @@ export default function AdminDashboard() {
       </section>
     </div>}
     <style>{`@media print { body * { visibility: hidden !important; } #admin-order-invoice, #admin-order-invoice * { visibility: visible !important; } #admin-order-invoice { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: auto; overflow: visible; box-shadow: none; } #admin-order-invoice button, #admin-order-invoice select, #admin-order-invoice textarea { display: none !important; } }`}</style>
-    <style>{`@media print { body * { visibility: hidden !important; } #admin-order-invoice, #admin-order-invoice * { visibility: visible !important; } #admin-order-invoice { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: auto; overflow: visible; box-shadow: none; } #admin-order-invoice button, #admin-order-invoice select, #admin-order-invoice textarea { display: none !important; } }`}</style>
   </div>;
 }
