@@ -14,8 +14,14 @@ async function github(env, method = "GET", body, path = FILE_PATH) {
     },
     ...(body ? { body: JSON.stringify(body) } : {})
   });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.message || "GitHub request failed");
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { /* GitHub/proxy returned non-JSON */ }
+  if (!response.ok) {
+    const detail = data?.message || raw.slice(0, 180) || response.statusText || "No response details";
+    throw new Error("HTTP " + response.status + ": " + detail);
+  }
+  if (!data) throw new Error("GitHub returned an empty or invalid response (HTTP " + response.status + ").");
   return data;
 }
 
