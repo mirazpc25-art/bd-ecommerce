@@ -79,6 +79,9 @@ export default function AdminDashboard() {
   const [selected, setSelected] = useState(null);
   const [updating, setUpdating] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const ordersSectionRef = useRef(null);
   const settingsSectionRef = useRef(null);
   const [deliverySettings, setDeliverySettings] = useState({ insideDhaka: 0, outsideDhaka: 0 });
@@ -180,8 +183,21 @@ export default function AdminDashboard() {
   };
 
   const logout = async () => {
-    await fetch("/api/admin/login", { method: "DELETE" });
-    setAuthenticated(false); setOrders([]); setSelected(null);
+    setLogoutBusy(true);
+    setLogoutError("");
+    try {
+      const response = await fetch("/api/admin/login", { method: "DELETE" });
+      if (!response.ok) throw new Error("লগআউট সম্পন্ন হয়নি। আবার চেষ্টা করুন।");
+      setShowLogoutConfirm(false);
+      setOrders([]);
+      setSelected(null);
+      setAuthenticated(false);
+      navigate("/admin", { replace: true });
+    } catch (err) {
+      setLogoutError(err.message || "লগআউট করার সময় সমস্যা হয়েছে।");
+    } finally {
+      setLogoutBusy(false);
+    }
   };
 
   if (authenticated === null) return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white"><RefreshCw className="animate-spin" size={25}/><span className="ml-3">লোড হচ্ছে...</span></div>;
@@ -209,7 +225,7 @@ export default function AdminDashboard() {
     </div>
     <div className="mt-auto border-t border-white/10 p-4">
       <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/5 p-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300"><ShieldCheck size={18}/></div><div><p className="text-sm font-bold text-white">Administrator</p><p className="text-xs text-slate-400">নিরাপদ সেশন</p></div></div>
-      <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-300 hover:bg-rose-400/10 hover:text-rose-300"><LogOut size={17}/> Logout</button>
+      <button onClick={() => { setLogoutError(""); setShowLogoutConfirm(true); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-300 hover:bg-rose-400/10 hover:text-rose-300"><LogOut size={17}/> Logout</button>
     </div>
   </div>;
 
@@ -296,6 +312,18 @@ export default function AdminDashboard() {
       </div>
     </main>
 
+    {showLogoutConfirm && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-labelledby="logout-confirm-title">
+      <section className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600"><LogOut size={22}/></div>
+        <h2 id="logout-confirm-title" className="mt-4 text-center text-lg font-extrabold text-slate-900">লগআউট করতে চান?</h2>
+        <p className="mt-2 text-center text-sm leading-6 text-slate-600">আপনি অ্যাডমিন প্যানেল থেকে লগআউট করবেন। নিশ্চিত হলে আপনাকে আবার লগইন পেজে নিয়ে যাওয়া হবে।</p>
+        {logoutError && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{logoutError}</p>}
+        <div className="mt-6 flex gap-3">
+          <button type="button" disabled={logoutBusy} onClick={() => setShowLogoutConfirm(false)} className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60">বাতিল</button>
+          <button type="button" disabled={logoutBusy} onClick={logout} className="flex-1 rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60">{logoutBusy ? "লগআউট হচ্ছে..." : "হ্যাঁ, লগআউট করুন"}</button>
+        </div>
+      </section>
+    </div>}
     {selected && <div className="fixed inset-0 z-[60] flex justify-end bg-slate-950/50" onClick={() => setSelected(null)}>
       <section onClick={e => e.stopPropagation()} className="h-full w-full max-w-xl overflow-y-auto bg-white shadow-2xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white p-5"><div><p className="text-xs font-bold text-emerald-600">ORDER DETAILS</p><h3 className="mt-1 text-lg font-extrabold text-slate-900">{selected.orderId}</h3></div><button onClick={() => setSelected(null)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X/></button></div>
