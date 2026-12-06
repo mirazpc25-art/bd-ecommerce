@@ -103,8 +103,27 @@ export default function WebsiteSettings() {
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-bold text-slate-700">Currency<select value="BDT" disabled className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3"><option value="BDT">BDT — বাংলাদেশি টাকা (৳)</option></select><span className="mt-1 block text-xs font-normal text-slate-400">বর্তমান Checkout, অর্ডার ও রিপোর্ট সিস্টেম BDT-তে পরিচালিত হয়।</span></label>
         <div className="rounded-xl bg-slate-50 p-4"><p className="mb-3 text-sm font-bold text-slate-700">Homepage Sections</p>
-          {[[ "hero","Hero Banner"],["features","Features Section"]].map(([key,label])=><label key={key} className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700"><input type="checkbox" checked={form.homepageSections?.[key] !== false} onChange={e=>set("homepageSections."+key,e.target.checked)} className="h-4 w-4 accent-emerald-600"/>{label}</label>)}
+          {[[ "hero","Hero Banner"],["promo","Promotional Banner"],["productCategories","Product Categories"],["featuredProducts","Featured Products"],["latestProducts","Latest Products"],["bestSelling","Best Selling Products"],["specialOffers","Special Offers"],["serviceCategories","Service Categories"],["featuredServices","Featured Services"],["whyChooseUs","Why Choose Us"],["reviews","Customer Reviews"],["faq","Frequently Asked Questions"],["newsletter","Newsletter / WhatsApp Updates"]].map(([key,label])=><label key={key} className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-700"><input type="checkbox" checked={form.homepageSections?.[key] === true || (form.homepageSections?.[key] === undefined && !["newsletter"].includes(key))} onChange={e=>set("homepageSections."+key,e.target.checked)} className="h-4 w-4 accent-emerald-600"/>{label}</label>)}
         </div>
+      </div>
+    </section>
+
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <h3 className="text-lg font-extrabold text-slate-900">Homepage Content</h3>
+      <p className="mt-1 text-sm text-slate-500">Promotional banner ও Customer Reviews-এর লেখা এখানে নিয়ন্ত্রণ করুন।</p>
+      <div className="mt-4 space-y-4">
+        <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={Boolean(form.promotion?.enabled)} onChange={e=>set("promotion.enabled",e.target.checked)} className="h-4 w-4 accent-emerald-600"/>Promotional Banner চালু রাখুন</label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Promotion Title (বাংলা)" value={form.promotion?.title?.bn} onChange={v=>set("promotion.title.bn",v)}/>
+          <Field label="Promotion Title (English)" value={form.promotion?.title?.en} onChange={v=>set("promotion.title.en",v)}/>
+          <Field label="Promotion Description (বাংলা)" value={form.promotion?.description?.bn} onChange={v=>set("promotion.description.bn",v)}/>
+          <Field label="Promotion Description (English)" value={form.promotion?.description?.en} onChange={v=>set("promotion.description.en",v)}/>
+          <div className="sm:col-span-2"><Field label="Promotion Link" value={form.promotion?.link} onChange={v=>set("promotion.link",v)} hint="যেমন /products অথবা কোনো নির্দিষ্ট পেজের লিংক।"/></div>
+        </div>
+        <label className="block text-sm font-bold text-slate-700">Customer Reviews (প্রতি লাইনে: নাম | মতামত)
+          <textarea rows="5" value={(form.homepageReviews||[]).map(r=>r.name+" | "+r.text).join("\n")} onChange={e=>set("homepageReviews",e.target.value.split(/\r?\n/).map(line=>{const [name,...parts]=line.split("|");return {name:name.trim(),text:parts.join("|").trim()};}).filter(r=>r.name&&r.text))} placeholder={"গ্রাহকের নাম | গ্রাহকের অনুমতি পাওয়া প্রকৃত মতামত"} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal"/>
+          <span className="mt-1 block text-xs font-normal text-slate-400">শুধু গ্রাহকের অনুমতি পাওয়া প্রকৃত মতামত যুক্ত করুন। কোনো ভুয়া রিভিউ যোগ করবেন না।</span>
+        </label>
       </div>
     </section>
 
