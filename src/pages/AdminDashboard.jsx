@@ -65,6 +65,7 @@ function Login({ onLogin }) {
       <button disabled={busy} className="mt-6 w-full rounded-xl bg-slate-900 px-4 py-3.5 font-bold text-white transition hover:bg-emerald-600 disabled:opacity-60">{busy ? "যাচাই হচ্ছে..." : "নিরাপদে প্রবেশ করুন"}</button>
       <Link to="/" className="mt-5 block text-center text-sm font-semibold text-slate-500 hover:text-emerald-600">← ওয়েবসাইটে ফিরে যান</Link>
     </form>
+    <style>{`@media print { body * { visibility: hidden !important; } #admin-order-invoice, #admin-order-invoice * { visibility: visible !important; } #admin-order-invoice { position: absolute; left: 0; top: 0; width: 100%; max-width: none; height: auto; overflow: visible; box-shadow: none; } #admin-order-invoice button, #admin-order-invoice select, #admin-order-invoice textarea { display: none !important; } }`}</style>
   </div>;
 }
 
@@ -377,7 +378,7 @@ export default function AdminDashboard() {
     </main>
 
     {selected && <div className="fixed inset-0 z-[60] flex justify-end bg-slate-950/50" onClick={() => setSelected(null)}>
-      <section onClick={e => e.stopPropagation()} className="h-full w-full max-w-xl overflow-y-auto bg-white shadow-2xl">
+      <section id="admin-order-invoice" onClick={e => e.stopPropagation()} className="h-full w-full max-w-xl overflow-y-auto bg-white shadow-2xl">
         <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white p-5"><div><p className="text-xs font-bold text-emerald-600">ORDER DETAILS</p><h3 className="mt-1 text-lg font-extrabold text-slate-900">{selected.orderId}</h3></div><button onClick={() => setSelected(null)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X/></button></div>
         <div className="space-y-6 p-5 sm:p-7">
           <div className="flex items-center justify-between gap-3"><StatusPill status={selected.status}/><span className="text-xs text-slate-400">{dateText(selected.createdAt)}</span></div>
