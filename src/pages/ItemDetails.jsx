@@ -27,7 +27,7 @@ export default function ItemDetails({ kind }) {
     </section>
   );
 
-  useEffect(() => { if (kind === "product" && item) recordView(item); }, [kind, item?.id]);
+
   const name = localized(item.name, language);
   const description = localized(item.description || item.shortDescription, language);
   const specs = item.specifications;
