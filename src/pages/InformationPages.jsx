@@ -85,7 +85,8 @@ export default function InformationPages({ slug: pageSlug }) {
   if (slug === "contact") {
     const phone = settings.contact.phone || "";
     const phoneDigits = phone.replace(/\D/g, "");
-    const whatsappNumber = phoneDigits.startsWith("0") ? `88${phoneDigits}` : phoneDigits;
+    const whatsappDigits = (settings.contact.whatsapp || phone).replace(/\D/g, "");
+    const whatsappNumber = whatsappDigits.startsWith("0") ? `88${whatsappDigits}` : whatsappDigits;
     const email = settings.contact.email || "";
     return <main className="container-shell max-w-4xl py-10 sm:py-14">
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
