@@ -3,8 +3,8 @@ import { isAdmin, json } from "../../_utils/admin.js";
 const FILE_PATH = "src/data/settings.json";
 const REPO = "mirazpc25-art/bd-ecommerce";
 
-async function github(env, method = "GET", body) {
-  const response = await fetch(`https://api.github.com/repos/${REPO}/contents/${FILE_PATH}`, {
+async function github(env, method = "GET", body, path = FILE_PATH) {
+  const response = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
     method,
     headers: {
       Authorization: "Bearer " + env.GITHUB_TOKEN,
@@ -17,6 +17,27 @@ async function github(env, method = "GET", body) {
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new Error(data?.message || "GitHub request failed");
   return data;
+}
+
+
+async function uploadImage(env, asset, kind) {
+  if (!asset || typeof asset.dataUrl !== "string") return "";
+  const match = asset.dataUrl.match(/^data:(image\\/(?:png|jpeg|webp|x-icon|vnd\\.microsoft\\.icon));base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) throw new Error(kind + " image format is not supported. Use PNG, JPG, WEBP or ICO.");
+  const mime = match[1];
+  const base64 = match[2];
+  if (base64.length > 2800000) throw new Error(kind + " image must be 2 MB or smaller.");
+  const extension = mime === "image/jpeg" ? "jpg" : mime === "image/x-icon" || mime === "image/vnd.microsoft.icon" ? "ico" : mime.split("/")[1];
+  const path = `public/digital-point-${kind}.${extension}`;
+  let current = null;
+  try { current = await github(env, "GET", undefined, path); } catch { /* New asset */ }
+  const saved = await github(env, "PUT", {
+    message: `Upload website ${kind}`,
+    content: base64,
+    ...(current?.sha ? { sha: current.sha } : {}),
+    branch: "main"
+  }, path);
+  return "/" + path.replace(/^public\\//, "");
 }
 
 function normalize(input) {
@@ -99,7 +120,10 @@ export async function onRequestPost({ request, env }) {
   if (!env.GITHUB_TOKEN) return json({ success: false, message: "Cloudflare-এ GITHUB_TOKEN Secret প্রয়োজন।" }, 503);
   try {
     const body = await request.json();
-    const settings = normalize(body?.settings);
+    const input = { ...(body?.settings || {}) };
+    if (body?.assets?.logo) input.logo = await uploadImage(env, body.assets.logo, "logo");
+    if (body?.assets?.favicon) input.favicon = await uploadImage(env, body.assets.favicon, "favicon");
+    const settings = normalize(input);
     const current = await github(env);
     const content = JSON.stringify(settings, null, 2);
     const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(content)));
