@@ -32,6 +32,15 @@ export default function Checkout({ kind }) {
   const [customerLoggedIn, setCustomerLoggedIn] = useState(false);
 
   useEffect(() => {
+    const available = [
+      ...(paymentMethods.cod !== false ? ["COD"] : []),
+      ...(paymentMethods.bkash ? ["BKASH"] : []),
+      ...(paymentMethods.nagad ? ["NAGAD"] : [])
+    ];
+    if (available.length && !available.includes(paymentMethod)) setPaymentMethod(available[0]);
+  }, [paymentMethods.cod, paymentMethods.bkash, paymentMethods.nagad, paymentMethod]);
+
+  useEffect(() => {
     let active = true;
     fetch("/api/delivery-settings")
       .then(response => response.json().then(data => ({ ok: response.ok, data })))
@@ -207,7 +216,7 @@ export default function Checkout({ kind }) {
             </div>
           </section>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <button disabled={submitting || settingsLoading || deliveryFee === null} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+          <button disabled={submitting || settingsLoading || deliveryFee === null || (paymentMethods.cod === false && !paymentMethods.bkash && !paymentMethods.nagad)} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
             {submitting ? <><LoaderCircle size={18} className="animate-spin" />{t("অর্ডার পাঠানো হচ্ছে...", "Submitting...")}</> : t("অর্ডার কনফার্ম করুন", "Place order")}
           </button>
           <p className="mt-3 text-center text-[11px] leading-5 text-slate-400">{t("অর্ডার জমা দেওয়ার পর ফোনে নিশ্চিত করা হতে পারে।", "We may call to confirm your order.")}</p>
