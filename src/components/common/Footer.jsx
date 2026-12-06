@@ -7,7 +7,7 @@ export default function Footer() {
   const { t, language } = useLanguage();
   const { settings } = useSiteSettings();
   const storeName = settings.storeName?.[language] || settings.storeName?.bn || "Digital Point";
-  const whatsappDigits = (settings.contact?.whatsapp || settings.contact?.phone || "").replace(/\\D/g, "");
+  const whatsappDigits = (settings.contact?.whatsapp || settings.contact?.phone || "").replace(/\D/g, "");
   const whatsappHref = whatsappDigits ? `https://wa.me/${whatsappDigits.startsWith("0") ? `88${whatsappDigits}` : whatsappDigits}` : settings.socialLinks?.whatsapp;
   return (
     <footer className="mt-16 overflow-hidden bg-slate-950 text-slate-300">
