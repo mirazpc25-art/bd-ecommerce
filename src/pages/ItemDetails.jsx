@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router-dom";
+import { useEffect } from "react";
 import { ArrowLeft, ShoppingCart, Package, Wrench } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useCommerce } from "../context/CommerceContext";
@@ -24,7 +25,7 @@ export default function ItemDetails({ kind }) {
     </section>
   );
 
-  if (kind === "product") recordView(item);
+  useEffect(() => { if (kind === "product" && item) recordView(item); }, [kind, item?.id]);
   const name = localized(item.name, language);
   const description = localized(item.description || item.shortDescription, language);
   const specs = item.specifications;
