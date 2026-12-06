@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Package, Wrench, ShieldCheck, Truck } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
+import { useSiteSettings } from "../context/SiteSettingsContext";
 
 export default function Home() {
   const { t } = useLanguage();
+  const { settings } = useSiteSettings();
   const features = [
     { icon: ShieldCheck, title: t("বিশ্বস্ত সেবা", "Trusted service"), desc: t("গ্রাহকের সন্তুষ্টিকে গুরুত্ব দিই", "Customer satisfaction comes first") },
     { icon: Truck, title: t("সহজ ডেলিভারি", "Easy delivery"), desc: t("ঢাকা ও ঢাকার বাইরে ডেলিভারি", "Delivery inside and outside Dhaka") },
@@ -12,7 +14,7 @@ export default function Home() {
 
   return (
     <div>
-      <section className="bg-gradient-to-br from-brand-700 via-brand-600 to-teal-500 text-white">
+      {settings.homepageSections?.hero !== false && <section className="bg-gradient-to-br from-brand-700 via-brand-600 to-teal-500 text-white">
         <div className="container-shell grid min-h-[440px] items-center gap-10 py-16 md:grid-cols-[1.2fr_0.8fr]">
           <div>
             <span className="inline-flex rounded-full border border-white/30 bg-white/10 px-4 py-1.5 text-xs font-semibold">{t("অনলাইন শপিং ও প্রয়োজনীয় সার্ভিস", "Online shopping & useful services")}</span>
@@ -29,9 +31,9 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </section>
+      </section>}
 
-      <section className="container-shell py-14">
+      {settings.homepageSections?.features !== false && <section className="container-shell py-14">
         <div className="mb-8 text-center">
           <p className="text-sm font-bold text-brand-600">{t("কেন আমাদের বেছে নেবেন", "WHY CHOOSE US")}</p>
           <h2 className="mt-2 text-2xl font-extrabold text-slate-900 md:text-3xl">{t("সহজ, নির্ভরযোগ্য ও সুবিধাজনক", "Simple, reliable and convenient")}</h2>
@@ -45,7 +47,7 @@ export default function Home() {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }
