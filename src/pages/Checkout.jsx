@@ -19,7 +19,7 @@ export default function Checkout({ kind }) {
   const customerAccess = operations.customerAccess || { guestCheckout: true };
   const items = kind === "product" ? productCart : serviceCart;
   const [form, setForm] = useState({
-    name: "", phone: "", email: "", deliveryArea: "insideDhaka",
+    name: "", phone: "", alternativePhone: "", email: "", deliveryArea: "insideDhaka",
     district: "ঢাকা", area: "", address: "", note: ""
   });
   const [error, setError] = useState("");
@@ -79,6 +79,10 @@ export default function Checkout({ kind }) {
     () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0),
     [items]
   );
+  const discountTotal = useMemo(
+    () => items.reduce((sum, item) => sum + Math.max(0, Number(item.oldPrice || 0) - Number(item.price || 0)) * Number(item.quantity || 0), 0),
+    [items]
+  );
   const configuredFee = form.deliveryArea === "insideDhaka"
     ? deliverySettings?.insideDhaka
     : deliverySettings?.outsideDhaka;
@@ -113,7 +117,7 @@ export default function Checkout({ kind }) {
         body: JSON.stringify({
           cartType: kind,
           customer: {
-            name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(),
+            name: form.name.trim(), phone: form.phone.trim(), alternativePhone: form.alternativePhone.trim(), email: form.email.trim(),
             district: form.district.trim(), area: form.area.trim(), address: form.address.trim()
           },
           deliveryArea: form.deliveryArea,
@@ -125,7 +129,7 @@ export default function Checkout({ kind }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) throw new Error(data.message || t("অর্ডার পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", "Could not submit the order. Please try again."));
-      setSuccess(data);
+      setSuccess({ ...data, customer: { ...form }, orderedItems: items.map(item => ({ ...item })), subtotal, discountTotal, deliveryFee, total, paymentMethod, estimatedDelivery: kind === "product" ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "" });
       clearCart(kind);
     } catch (err) {
       setError(err.message || t("সার্ভারের সাথে সংযোগ করা যায়নি।", "Could not connect to the server."));
@@ -143,6 +147,23 @@ export default function Checkout({ kind }) {
         <h1 className="mt-4 text-2xl font-extrabold text-slate-900">{t("অর্ডার সফলভাবে গ্রহণ করা হয়েছে!", "Your order has been received!")}</h1>
         <p className="mt-2 text-sm text-slate-500">{t("আপনার অর্ডার নম্বর:", "Your order number:")} <strong className="text-slate-900">{success.orderId}</strong></p>
         <p className="mt-3 text-sm leading-6 text-slate-600">{t("অর্ডার নিশ্চিত করতে আমাদের টিম আপনার সাথে যোগাযোগ করবে।", "Our team will contact you to confirm the order.")}</p>
+        <div className="mt-6 rounded-2xl border border-slate-200 p-4 text-left text-sm">
+          <div className="flex justify-between gap-3"><span className="text-slate-500">{t("অর্ডার স্ট্যাটাস","Order status")}</span><strong>{success.status || "Pending"}</strong></div>
+          <div className="mt-2 flex justify-between gap-3"><span className="text-slate-500">{t("গ্রাহক","Customer")}</span><strong>{success.customer?.name}</strong></div>
+          <div className="mt-2 flex justify-between gap-3"><span className="text-slate-500">{t("মোবাইল","Mobile")}</span><strong>{success.customer?.phone}</strong></div>
+          {success.customer?.alternativePhone && <div className="mt-2 flex justify-between gap-3"><span className="text-slate-500">{t("বিকল্প নম্বর","Alternative phone")}</span><strong>{success.customer.alternativePhone}</strong></div>}
+          <p className="mt-3 border-t pt-3 font-bold">{t("অর্ডার করা আইটেম","Ordered items")}</p>
+          {(success.orderedItems || []).map(item => <div key={item.id} className="mt-2 flex justify-between gap-3"><span>{localized(item.name, language)} × {item.quantity}</span><strong>{money(Number(item.price || 0) * item.quantity)}</strong></div>)}
+          <div className="mt-3 space-y-2 border-t pt-3">
+            <div className="flex justify-between"><span>{t("সাবটোটাল","Subtotal")}</span><span>{money(success.subtotal)}</span></div>
+            {success.discountTotal > 0 && <div className="flex justify-between text-emerald-700"><span>{t("ছাড়","Discount")}</span><span>−{money(success.discountTotal)}</span></div>}
+            <div className="flex justify-between"><span>{t("ডেলিভারি চার্জ","Delivery charge")}</span><span>{money(success.deliveryFee)}</span></div>
+            <div className="flex justify-between font-extrabold"><span>{t("সর্বমোট","Total payable")}</span><span>{money(success.total)}</span></div>
+          </div>
+          <p className="mt-3 border-t pt-3">{t("পেমেন্ট","Payment")}: <strong>{success.paymentMethod}</strong></p>
+          <p className="mt-1">{t("ডেলিভারি ঠিকানা","Delivery address")}: {[success.customer?.area, success.customer?.district, success.customer?.address].filter(Boolean).join(", ")}</p>
+          {success.estimatedDelivery && <p className="mt-1">{t("সম্ভাব্য ডেলিভারি সময়","Estimated delivery")}: <strong>{success.estimatedDelivery}</strong></p>}
+        </div>
         <Link to="/" className="mt-6 inline-flex rounded-xl bg-brand-500 px-6 py-3 font-bold text-white">{t("হোমে ফিরে যান", "Back to home")}</Link>
       </div>
     </section>
@@ -171,7 +192,8 @@ export default function Checkout({ kind }) {
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-semibold text-slate-700">{t("আপনার নাম *", "Full name *")}<input required name="name" value={form.name} onChange={update} autoComplete="name" className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder={t("সম্পূর্ণ নাম", "Your full name")} /></label>
               <label className="text-sm font-semibold text-slate-700">{t("মোবাইল নম্বর *", "Mobile number *")}<input required name="phone" value={form.phone} onChange={update} inputMode="numeric" autoComplete="tel" maxLength={11} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="01XXXXXXXXX" /></label>
-              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("ইমেইল (ঐচ্ছিক)", "Email (optional)")}<input type="email" name="email" value={form.email} onChange={update} autoComplete="email" className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="name@example.com" /></label>
+              <label className="text-sm font-semibold text-slate-700">{t("বিকল্প মোবাইল নম্বর (ঐচ্ছিক)", "Alternative mobile (optional)")}<input name="alternativePhone" value={form.alternativePhone} onChange={update} inputMode="numeric" maxLength={11} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder="01XXXXXXXXX" /></label>
+              <label className="text-sm font-semibold text-slate-700">{t("ইমেইল (ঐচ্ছিক)", "Email (optional)")}<input type="email" name="email" value={form.email} onChange={update} autoComplete="email" className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="name@example.com" /></label>
             </div>
           </section>
 
@@ -203,6 +225,7 @@ export default function Checkout({ kind }) {
           </div>
           <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
             <div className="flex justify-between text-slate-500"><span>{t("সাবটোটাল", "Subtotal")}</span><span>{money(subtotal)}</span></div>
+            {discountTotal > 0 && <div className="flex justify-between font-semibold text-emerald-700"><span>{t("ছাড়","Discount")}</span><span>−{money(discountTotal)}</span></div>}
             <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{settingsLoading ? t("লোড হচ্ছে...", "Loading...") : deliveryFee === null ? t("লোড হয়নি", "Unavailable") : money(deliveryFee)}</span></div>
             {shippingSettings.enabled !== false && <p className="text-xs leading-5 text-slate-500">{(form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) || ""} {localized(shippingSettings.note,language)}</p>}
             {shippingSettings.enabled === false && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{t("ডেলিভারি সাময়িকভাবে বন্ধ রয়েছে।","Delivery is temporarily unavailable.")}</p>}
