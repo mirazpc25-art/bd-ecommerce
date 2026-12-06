@@ -78,6 +78,7 @@ function normalize(input) {
   const paymentAccounts = operations.paymentAccounts || {};
   const customerAccess = operations.customerAccess || {};
   const shipping = operations.shipping || {};
+  const delivery = value.delivery || {};
   const currency = value.currency || "BDT";
   if (currency !== "BDT") throw new Error("এই ওয়েবসাইটে বর্তমানে BDT (৳) মুদ্রাই সমর্থিত।");
   return {
@@ -87,6 +88,10 @@ function normalize(input) {
     favicon: url(value.favicon, 1000),
     currency: "BDT",
     currencyCode: "BDT",
+    delivery: {
+      insideDhaka: delivery.insideDhaka === null || delivery.insideDhaka === undefined || delivery.insideDhaka === "" ? null : Math.max(0, Math.min(100000, Math.floor(Number(delivery.insideDhaka) || 0))),
+      outsideDhaka: delivery.outsideDhaka === null || delivery.outsideDhaka === undefined || delivery.outsideDhaka === "" ? null : Math.max(0, Math.min(100000, Math.floor(Number(delivery.outsideDhaka) || 0)))
+    },
     contact: {
       phone: text(contact.phone, 30),
       whatsapp: text(contact.whatsapp, 30),
