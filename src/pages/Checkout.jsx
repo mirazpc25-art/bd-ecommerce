@@ -28,8 +28,6 @@ export default function Checkout({ kind }) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(null);
-  const [deliverySettings, setDeliverySettings] = useState(null);
-  const [settingsLoading, setSettingsLoading] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [paymentReference, setPaymentReference] = useState("");
   const [customerLoggedIn, setCustomerLoggedIn] = useState(false);
@@ -43,18 +41,6 @@ export default function Checkout({ kind }) {
     if (available.length && !available.includes(paymentMethod)) setPaymentMethod(available[0]);
   }, [paymentMethods.cod, paymentMethods.bkash, paymentMethods.nagad, paymentMethod]);
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/delivery-settings")
-      .then(response => response.json().then(data => ({ ok: response.ok, data })))
-      .then(({ ok, data }) => {
-        if (!ok || !data.success) throw new Error(data.message || "ডেলিভারি চার্জ পাওয়া যায়নি।");
-        if (active) setDeliverySettings(data.settings);
-      })
-      .catch(() => { if (active) setDeliverySettings(null); })
-      .finally(() => { if (active) setSettingsLoading(false); });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -87,11 +73,10 @@ export default function Checkout({ kind }) {
   const productDiscount = productItems.reduce((sum,item)=>sum+Math.max(0,Number(item.oldPrice||0)-Number(item.price||0))*Number(item.quantity||0),0);
   const serviceDiscount = serviceItems.reduce((sum,item)=>sum+Math.max(0,Number(item.oldPrice||0)-Number(item.price||0))*Number(item.quantity||0),0);
   const discountTotal = productDiscount + serviceDiscount;
-  const configuredFee = form.deliveryArea === "insideDhaka"
-    ? deliverySettings?.insideDhaka
-    : deliverySettings?.outsideDhaka;
+  const deliverySettings = settings.delivery || {};
+  const configuredFee = form.deliveryArea === "insideDhaka" ? deliverySettings.insideDhaka : deliverySettings.outsideDhaka;
   const shippingSettings = operations.shipping || {};
-  const baseDeliveryFee = deliverySettings && Number.isFinite(Number(configuredFee)) ? Number(configuredFee) : null;
+  const baseDeliveryFee = configuredFee !== null && configuredFee !== undefined && configuredFee !== "" && Number.isFinite(Number(configuredFee)) ? Number(configuredFee) : null;
   const freeShippingThreshold = Number(shippingSettings.freeShippingThreshold || 0);
   const deliveryFee = !hasProducts ? 0 : shippingSettings.enabled === false ? null
     : baseDeliveryFee === null ? null
@@ -102,7 +87,7 @@ export default function Checkout({ kind }) {
   const submitOrder = async (event) => {
     event.preventDefault();
     setError("");
-    if ((hasProducts && settingsLoading) || deliveryFee === null) return setError(t("ডেলিভারি চার্জ লোড হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।", "Delivery fee is not available. Refresh and try again."));
+    if (deliveryFee === null) return setError(t("Website Settings থেকে ডেলিভারি চার্জ নির্ধারণ করা হয়নি। Admin Panel > Website Settings-এ চার্জ সেট করুন।", "Delivery charges are not configured in Website Settings."));
     if (!items.length) return setError(t("আপনার কার্ট খালি।", "Your cart is empty."));
     if (customerAccess.guestCheckout === false && !customerLoggedIn) return setError(t("অর্ডার করতে আগে Customer Account-এ লগইন করুন।", "Please log in to your customer account before ordering."));
     if (paymentMethod === "BKASH" && !paymentMethods.bkash || paymentMethod === "NAGAD" && !paymentMethods.nagad || paymentMethod === "COD" && paymentMethods.cod === false) return setError(t("নির্বাচিত পেমেন্ট পদ্ধতি বর্তমানে চালু নেই।", "The selected payment method is unavailable."));
@@ -230,13 +215,13 @@ export default function Checkout({ kind }) {
           <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">{kind==="combined"&&<><div className="flex justify-between"><span>{t("পণ্যের সাবটোটাল","Product subtotal")}</span><span>{money(productSubtotal)}</span></div><div className="flex justify-between"><span>{t("সার্ভিস সাবটোটাল","Service subtotal")}</span><span>{money(serviceSubtotal)}</span></div></>}
             <div className="flex justify-between text-slate-500"><span>{t("সাবটোটাল", "Subtotal")}</span><span>{money(subtotal)}</span></div>
             {discountTotal > 0 && <><div className="flex justify-between font-semibold text-emerald-700"><span>{t("পণ্যে ছাড়","Product discount")}</span><span>−{money(productDiscount)}</span></div><div className="flex justify-between font-semibold text-emerald-700"><span>{t("সার্ভিসে ছাড়","Service discount")}</span><span>−{money(serviceDiscount)}</span></div></>}
-            <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{!hasProducts ? money(0) : settingsLoading ? t("লোড হচ্ছে...", "Loading...") : deliveryFee === null ? t("লোড হয়নি", "Unavailable") : money(deliveryFee)}</span></div>
+            <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{!hasProducts ? money(0) : deliveryFee === null ? t("নির্ধারণ করা হয়নি", "Not set") : money(deliveryFee)}</span></div>
             {hasProducts && shippingSettings.enabled !== false && <p className="text-xs leading-5 text-slate-500">{(form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) || ""} {localized(shippingSettings.note,language)}</p>}
             {hasProducts && shippingSettings.enabled === false && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{t("ডেলিভারি সাময়িকভাবে বন্ধ রয়েছে।","Delivery is temporarily unavailable.")}</p>}
             {deliveryFee === 0 && freeShippingThreshold > 0 && <p className="text-xs font-semibold text-emerald-700">{t("আপনার অর্ডারে Free Delivery প্রযোজ্য হয়েছে।","Free delivery applied to your order.")}</p>}
             <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>{t("সর্বমোট পরিশোধযোগ্য", "Total payable")}</span><span className="text-brand-700">{money(total)}</span></div>
           </div>
-          {((hasProducts && settingsLoading) || deliveryFee === null) && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ লোড করা যাচ্ছে না। চার্জ নিশ্চিত না হওয়া পর্যন্ত অর্ডার নেওয়া হবে না।", "Delivery fee is unavailable. Orders cannot be submitted until it is loaded.")}</p>}
+          {(hasProducts && deliveryFee === null) && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ লোড করা যাচ্ছে না। চার্জ নিশ্চিত না হওয়া পর্যন্ত অর্ডার নেওয়া হবে না।", "Delivery fee is unavailable. Orders cannot be submitted until it is loaded.")}</p>}
           <section className="mt-4 rounded-xl border border-slate-200 p-4">
             <h3 className="text-sm font-extrabold text-slate-800">{t("পেমেন্ট পদ্ধতি","Payment method")}</h3>
             <div className="mt-3 space-y-2">
@@ -250,7 +235,7 @@ export default function Checkout({ kind }) {
             </div>
           </section>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <button disabled={submitting || (hasProducts && settingsLoading) || deliveryFee === null || (paymentMethods.cod === false && !paymentMethods.bkash && !paymentMethods.nagad)} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+          <button disabled={submitting || (hasProducts && deliveryFee === null) || (paymentMethods.cod === false && !paymentMethods.bkash && !paymentMethods.nagad)} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
             {submitting ? <><LoaderCircle size={18} className="animate-spin" />{t("অর্ডার পাঠানো হচ্ছে...", "Submitting...")}</> : t("অর্ডার কনফার্ম করুন", "Place order")}
           </button>
           <p className="mt-3 text-center text-[11px] leading-5 text-slate-400">{t("অর্ডার জমা দেওয়ার পর ফোনে নিশ্চিত করা হতে পারে।", "We may call to confirm your order.")}</p>
