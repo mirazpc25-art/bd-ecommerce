@@ -1,37 +1,20 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ShoppingCart, ArrowUpRight, Package, Wrench } from "lucide-react";
+import { ShoppingCart, ArrowUpRight, Package, Wrench, Heart, GitCompareArrows, Eye, X } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useCommerce } from "../../context/CommerceContext";
-
-const localized = (value, language) => typeof value === "object" && value !== null
-  ? value[language] || value.bn || value.en || ""
-  : value || "";
-
-export default function ItemCard({ item, kind }) {
-  const { language, t } = useLanguage();
-  const { addItem } = useCommerce();
-  const name = localized(item.name, language);
-  const description = localized(item.shortDescription || item.description, language);
-  const detailPath = `/${kind === "product" ? "products" : "services"}/${encodeURIComponent(item.slug || item.id)}`;
-  const Icon = kind === "product" ? Package : Wrench;
-  const price = Number(item.price || 0);
-
-  return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-lg">
-      <Link to={detailPath} className="grid aspect-[16/10] place-items-center bg-gradient-to-br from-brand-50 to-slate-50 text-brand-500">
-        {item.image ? ((item.imageAvif || item.imageWebp) ? <picture>{item.imageAvif && <source srcSet={item.imageAvif} type="image/avif"/>}{item.imageWebp && <source srcSet={item.imageWebp} type="image/webp"/>}<img src={item.image} alt={name} className="h-full w-full object-cover" loading="lazy" decoding="async" /></picture> : <img src={item.image} alt={name} className="h-full w-full object-cover" loading="lazy" decoding="async" />) : <Icon size={54} strokeWidth={1.35} />}
-      </Link>
-      <div className="flex flex-1 flex-col p-4">
-        <Link to={detailPath} className="font-bold text-slate-900 transition hover:text-brand-700">{name || t("নাম যোগ করা হয়নি", "Unnamed item")}</Link>
-        <p className="mt-2 line-clamp-2 min-h-12 text-sm leading-6 text-slate-500">{description || t("বিস্তারিত জানতে দেখুন।", "View details for more information.")}</p>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-          <strong className="text-lg font-extrabold text-brand-700">{price > 0 ? `৳${price.toLocaleString("en-BD")}` : t("মূল্য জানতে", "Ask for price")}</strong>
-          <button type="button" onClick={() => addItem(kind, { ...item, name: item.name, price })} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-600">
-            <ShoppingCart size={15} /> {t("কার্টে যোগ", "Add")}
-          </button>
-        </div>
-        <Link to={detailPath} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-brand-700">{t("বিস্তারিত দেখুন", "View details")} <ArrowUpRight size={14} /></Link>
-      </div>
-    </article>
-  );
+const localized=(value,language)=>typeof value==="object"&&value!==null?value[language]||value.bn||value.en||"":value||"";
+export default function ItemCard({item,kind}) {
+ const {language,t}=useLanguage(); const {addItem,wishlist,comparison,toggleWishlist,toggleComparison}=useCommerce(); const [quick,setQuick]=useState(false);
+ const name=localized(item.name,language),description=localized(item.shortDescription||item.description,language);
+ const detailPath=`/${kind==="product"?"products":"services"}/${encodeURIComponent(item.slug||item.id)}`;
+ const Icon=kind==="product"?Package:Wrench,price=Number(item.price||0);
+ const wished=wishlist.some(x=>String(x.id)===String(item.id)),compared=comparison.some(x=>String(x.id)===String(item.id));
+ return <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:border-brand-200 hover:shadow-lg">
+  <div className="relative"><Link to={detailPath} className="grid aspect-[16/10] place-items-center bg-gradient-to-br from-brand-50 to-slate-50 text-brand-500">{item.image?<picture>{item.imageAvif&&<source srcSet={item.imageAvif} type="image/avif"/>}{item.imageWebp&&<source srcSet={item.imageWebp} type="image/webp"/>}<img src={item.image} alt={name} className="h-full w-full object-cover" loading="lazy" decoding="async"/></picture>:<Icon size={54} strokeWidth={1.35}/>}</Link>
+   {kind==="product"&&<div className="absolute right-2 top-2 flex gap-1"><button type="button" onClick={()=>toggleWishlist(item)} aria-label="Wishlist" title={t("উইশলিস্ট","Wishlist")} className={`grid h-9 w-9 place-items-center rounded-full bg-white/95 shadow ${wished?"text-rose-600":"text-slate-600"}`}><Heart size={17} fill={wished?"currentColor":"none"}/></button><button type="button" onClick={()=>toggleComparison(item)} aria-label="Compare" title={t("তুলনা করুন","Compare")} className={`grid h-9 w-9 place-items-center rounded-full bg-white/95 shadow ${compared?"text-brand-700":"text-slate-600"}`}><GitCompareArrows size={17}/></button><button type="button" onClick={()=>setQuick(true)} aria-label="Quick view" title={t("দ্রুত দেখুন","Quick view")} className="grid h-9 w-9 place-items-center rounded-full bg-white/95 text-slate-600 shadow"><Eye size={17}/></button></div>}
+  </div>
+  <div className="flex flex-1 flex-col p-4"><Link to={detailPath} className="font-bold text-slate-900 hover:text-brand-700">{name||t("নাম যোগ করা হয়নি","Unnamed item")}</Link><p className="mt-2 line-clamp-2 min-h-12 text-sm leading-6 text-slate-500">{description||t("বিস্তারিত জানতে দেখুন।","View details for more information.")}</p><div className="mt-auto flex items-center justify-between gap-2 pt-4"><strong className="text-lg font-extrabold text-brand-700">{price>0?`৳${price.toLocaleString("en-BD")}`:t("মূল্য জানতে","Ask for price")}</strong><button type="button" onClick={()=>addItem(kind,{...item,price})} className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3 py-2.5 text-xs font-bold text-white"><ShoppingCart size={15}/>{t("কার্টে যোগ","Add")}</button></div><Link to={detailPath} className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-brand-700">{t("বিস্তারিত দেখুন","View details")} <ArrowUpRight size={14}/></Link></div>
+  {quick&&<div className="fixed inset-0 z-[70] grid place-items-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label="Quick view"><div className="relative max-h-[90vh] w-full max-w-xl overflow-auto rounded-2xl bg-white p-5 shadow-2xl"><button onClick={()=>setQuick(false)} className="absolute right-3 top-3 rounded-full bg-slate-100 p-2" aria-label="Close"><X size={18}/></button><div className="grid gap-4 sm:grid-cols-[180px_1fr]"><div className="grid min-h-40 place-items-center overflow-hidden rounded-xl bg-slate-50">{item.image?<img src={item.image} alt={name} className="h-full max-h-52 w-full object-contain"/>:<Icon size={48}/>}</div><div className="pr-7"><h2 className="text-xl font-extrabold">{name}</h2><p className="mt-2 text-sm leading-6 text-slate-600">{description}</p><p className="mt-3 font-extrabold text-brand-700">{price>0?`৳${price.toLocaleString("en-BD")}`:t("মূল্য জানতে যোগাযোগ করুন","Contact for price")}</p><div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>{addItem(kind,{...item,price});setQuick(false);}} className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-bold text-white">{t("কার্টে যোগ করুন","Add to cart")}</button><Link to={detailPath} onClick={()=>setQuick(false)} className="rounded-xl border px-4 py-2 text-sm font-bold">{t("বিস্তারিত","Details")}</Link></div></div></div></div></div>}
+ </article>;
 }
