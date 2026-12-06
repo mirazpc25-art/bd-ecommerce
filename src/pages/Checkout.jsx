@@ -129,7 +129,7 @@ export default function Checkout({ kind }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) throw new Error(data.message || t("অর্ডার পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", "Could not submit the order. Please try again."));
-      setSuccess({ ...data, customer: { ...form }, orderedItems: items.map(item => ({ ...item })), subtotal, discountTotal, deliveryFee, total, paymentMethod, estimatedDelivery: kind === "product" ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "" });
+      setSuccess({ ...data, customer: { ...form }, orderedItems: items.map(item => ({ ...item })), subtotal, discountTotal, deliveryFee, total, paymentMethod, estimatedDelivery: kind === "product" ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : items.map(item => localized(item.deliveryTime, language)).filter(Boolean).join(", ") });
       clearCart(kind);
     } catch (err) {
       setError(err.message || t("সার্ভারের সাথে সংযোগ করা যায়নি।", "Could not connect to the server."));
