@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import ItemCard from "../components/common/ItemCard";
@@ -8,8 +9,9 @@ const textOf = (value, language) => typeof value === "object" && value !== null 
 
 export default function Services() {
   const { language, t } = useLanguage();
+  const [searchParams] = useSearchParams();
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(searchParams.get("category") || "all");
   const categories = useMemo(() => ["all", ...new Set(services.map((item) => textOf(item.category, language)).filter(Boolean))], [language]);
   const activeServices = services.filter(item => item.active !== false && item.available !== false);
   const featured = activeServices.filter(item => item.featured);
