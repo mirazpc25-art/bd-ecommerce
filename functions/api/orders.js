@@ -45,10 +45,16 @@ export async function onRequestPost({ request, env }) {
       }
       const price = Number(product.price);
       if (!Number.isFinite(price) || price < 0) return json({ success: false, message: "এই আইটেমের মূল্য এখনো নির্ধারণ করা হয়নি।" }, 400);
+      const purchasePrice = cartType === "product" && product.purchasePrice !== "" && product.purchasePrice !== null && product.purchasePrice !== undefined
+        ? Number(product.purchasePrice) : null;
+      if (cartType === "product" && purchasePrice !== null && (!Number.isFinite(purchasePrice) || purchasePrice < 0)) {
+        return json({ success: false, message: "পণ্যের ক্রয়মূল্য সঠিক নয়। Admin Panel থেকে ক্রয়মূল্য যাচাই করুন।" }, 400);
+      }
       normalized.push({
         id: String(product.id ?? product.slug),
         name: product.name,
         price,
+        ...(cartType === "product" ? { purchasePrice } : {}),
         quantity,
         lineTotal: price * quantity
       });
