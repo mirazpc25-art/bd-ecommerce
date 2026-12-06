@@ -36,7 +36,8 @@ export default function Header() {
         </nav>
         <div className="flex shrink-0 items-center gap-1.5">
           <Link to="/wishlist" aria-label={t("উইশলিস্ট", "Wishlist")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><Heart size={19}/></Link>
-          <Link to="/compare" aria-label={t("পণ্য তুলনা", "Compare products")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><GitCompareArrows size={19}/></Link>\n          <Link to="/order-lookup" aria-label={t("অর্ডার খুঁজুন", "Order lookup")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><Search size={19}/></Link>
+          <Link to="/compare" aria-label={t("পণ্য তুলনা", "Compare products")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><GitCompareArrows size={19}/></Link>
+          <Link to="/order-lookup" aria-label={t("অর্ডার খুঁজুন", "Order lookup")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><Search size={19}/></Link>
           <Link to="/account" aria-label={t("আমার অ্যাকাউন্ট", "My account")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><UserRound size={19} /></Link>
           <Link to="/cart" aria-label={t("শপিং কার্ট", "Shopping cart")} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700">
             <ShoppingCart size={19} />
