@@ -11,7 +11,10 @@ export default function Services() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const categories = useMemo(() => ["all", ...new Set(services.map((item) => textOf(item.category, language)).filter(Boolean))], [language]);
-  const filtered = services.filter((item) => {
+  const activeServices = services.filter(item => item.active !== false && item.available !== false);
+  const featured = activeServices.filter(item => item.featured);
+  const popular = activeServices.filter(item => item.popular);
+  const filtered = activeServices.filter((item) => {
     const name = textOf(item.name, language).toLowerCase();
     const description = textOf(item.shortDescription || item.description, language).toLowerCase();
     return `${name} ${description}`.includes(query.toLowerCase()) && (category === "all" || textOf(item.category, language) === category) && item.active !== false;
@@ -35,7 +38,9 @@ export default function Services() {
           </select>
         </label>
       </div>
-      {services.length === 0 ? (
+      {query === "" && category === "all" && featured.length > 0 && <section className="mt-9"><h2 className="mb-4 text-xl font-extrabold">{t("বিশেষ সার্ভিস","Featured services")}</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{featured.map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div></section>}
+      {query === "" && category === "all" && popular.length > 0 && <section className="mt-9"><h2 className="mb-4 text-xl font-extrabold">{t("জনপ্রিয় সার্ভিস","Popular services")}</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{popular.map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div></section>}
+      {activeServices.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-500">{t("শিগগিরই সার্ভিস যোগ করা হবে।", "Services will be added soon.")}</div>
       ) : filtered.length === 0 ? (
         <div className="mt-8 rounded-2xl bg-slate-50 p-10 text-center text-slate-500">{t("কোনো সার্ভিস পাওয়া যায়নি। অন্যভাবে খুঁজুন।", "No services found. Try another search.")}</div>
