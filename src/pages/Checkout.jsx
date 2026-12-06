@@ -12,12 +12,15 @@ const localized = (value, language) => typeof value === "object" && value !== nu
 
 export default function Checkout({ kind }) {
   const { language, t } = useLanguage();
-  const { productCart, serviceCart, clearCart } = useCommerce();
+  const { productCart, serviceCart, combinedCart, clearCart } = useCommerce();
   const { settings } = useSiteSettings();
   const operations = settings.operations || {};
   const paymentMethods = operations.paymentMethods || { cod: true };
   const customerAccess = operations.customerAccess || { guestCheckout: true };
-  const items = kind === "product" ? productCart : serviceCart;
+  const items = kind === "combined" ? combinedCart : kind === "product" ? productCart : serviceCart;
+  const hasProducts = items.some(item => (item.itemType || kind) === "product");
+  const productItems = items.filter(item => (item.itemType || kind) === "product");
+  const serviceItems = items.filter(item => (item.itemType || kind) === "service");
   const [form, setForm] = useState({
     name: "", phone: "", alternativePhone: "", email: "", deliveryArea: "insideDhaka",
     district: "ঢাকা", area: "", address: "", note: ""
@@ -79,26 +82,25 @@ export default function Checkout({ kind }) {
     () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0),
     [items]
   );
-  const discountTotal = useMemo(
-    () => items.reduce((sum, item) => sum + Math.max(0, Number(item.oldPrice || 0) - Number(item.price || 0)) * Number(item.quantity || 0), 0),
-    [items]
-  );
+  const productSubtotal = productItems.reduce((sum,item)=>sum+Number(item.price||0)*Number(item.quantity||0),0);
+  const serviceSubtotal = serviceItems.reduce((sum,item)=>sum+Number(item.price||0)*Number(item.quantity||0),0);
+  const discountTotal = items.reduce((sum,item)=>sum+Math.max(0,Number(item.oldPrice||0)-Number(item.price||0))*Number(item.quantity||0),0);
   const configuredFee = form.deliveryArea === "insideDhaka"
     ? deliverySettings?.insideDhaka
     : deliverySettings?.outsideDhaka;
   const shippingSettings = operations.shipping || {};
   const baseDeliveryFee = deliverySettings && Number.isFinite(Number(configuredFee)) ? Number(configuredFee) : null;
   const freeShippingThreshold = Number(shippingSettings.freeShippingThreshold || 0);
-  const deliveryFee = shippingSettings.enabled === false ? null
+  const deliveryFee = !hasProducts ? 0 : shippingSettings.enabled === false ? null
     : baseDeliveryFee === null ? null
-    : freeShippingThreshold > 0 && subtotal >= freeShippingThreshold ? 0 : baseDeliveryFee;
+    : freeShippingThreshold > 0 && productSubtotal >= freeShippingThreshold ? 0 : baseDeliveryFee;
   const total = subtotal + (deliveryFee ?? 0);
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
 
   const submitOrder = async (event) => {
     event.preventDefault();
     setError("");
-    if (settingsLoading || deliveryFee === null) return setError(t("ডেলিভারি চার্জ লোড হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।", "Delivery fee is not available. Refresh and try again."));
+    if ((hasProducts && settingsLoading) || deliveryFee === null) return setError(t("ডেলিভারি চার্জ লোড হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।", "Delivery fee is not available. Refresh and try again."));
     if (!items.length) return setError(t("আপনার কার্ট খালি।", "Your cart is empty."));
     if (customerAccess.guestCheckout === false && !customerLoggedIn) return setError(t("অর্ডার করতে আগে Customer Account-এ লগইন করুন।", "Please log in to your customer account before ordering."));
     if (paymentMethod === "BKASH" && !paymentMethods.bkash || paymentMethod === "NAGAD" && !paymentMethods.nagad || paymentMethod === "COD" && paymentMethods.cod === false) return setError(t("নির্বাচিত পেমেন্ট পদ্ধতি বর্তমানে চালু নেই।", "The selected payment method is unavailable."));
@@ -115,7 +117,7 @@ export default function Checkout({ kind }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          cartType: kind,
+          cartType: kind === "combined" ? (hasProducts && serviceItems.length ? "mixed" : hasProducts ? "product" : "service") : kind,
           customer: {
             name: form.name.trim(), phone: form.phone.trim(), alternativePhone: form.alternativePhone.trim(), email: form.email.trim(),
             district: form.district.trim(), area: form.area.trim(), address: form.address.trim()
@@ -124,13 +126,13 @@ export default function Checkout({ kind }) {
           note: form.note.trim(),
           paymentMethod,
           paymentReference: paymentReference.trim(),
-          items: items.map(({ id, quantity }) => ({ id: String(id), quantity: Number(quantity) }))
+          items: items.map(({ id, quantity, itemType }) => ({ id: String(id), quantity: Number(quantity), itemType: itemType || kind }))
         })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) throw new Error(data.message || t("অর্ডার পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", "Could not submit the order. Please try again."));
-      setSuccess({ ...data, customer: { ...form }, orderedItems: items.map(item => ({ ...item })), subtotal, discountTotal, deliveryFee, total, paymentMethod, estimatedDelivery: kind === "product" ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : items.map(item => localized(item.deliveryTime, language)).filter(Boolean).join(", ") });
-      clearCart(kind);
+      setSuccess({ ...data, customer: { ...form }, orderedItems: items.map(item => ({ ...item })), subtotal, discountTotal, deliveryFee, total, paymentMethod, estimatedDelivery: hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean).join(", ") });
+      clearCart(kind === "combined" ? "combined" : kind);
     } catch (err) {
       setError(err.message || t("সার্ভারের সাথে সংযোগ করা যায়নি।", "Could not connect to the server."));
     } finally {
@@ -153,7 +155,7 @@ export default function Checkout({ kind }) {
           <div className="mt-2 flex justify-between gap-3"><span className="text-slate-500">{t("মোবাইল","Mobile")}</span><strong>{success.customer?.phone}</strong></div>
           {success.customer?.alternativePhone && <div className="mt-2 flex justify-between gap-3"><span className="text-slate-500">{t("বিকল্প নম্বর","Alternative phone")}</span><strong>{success.customer.alternativePhone}</strong></div>}
           <p className="mt-3 border-t pt-3 font-bold">{t("অর্ডার করা আইটেম","Ordered items")}</p>
-          {(success.orderedItems || []).map(item => <div key={item.id} className="mt-2 flex justify-between gap-3"><span>{localized(item.name, language)} × {item.quantity}</span><strong>{money(Number(item.price || 0) * item.quantity)}</strong></div>)}
+          {(success.orderedItems || []).map(item => <div key={(item.itemType||kind)+item.id} className="mt-2 flex justify-between gap-3"><span>{(item.itemType||kind)==="service"?t("সার্ভিস","Service"):t("পণ্য","Product")} · {localized(item.name, language)} × {item.quantity}</span><strong>{money(Number(item.price || 0) * item.quantity)}</strong></div>)}
           <div className="mt-3 space-y-2 border-t pt-3">
             <div className="flex justify-between"><span>{t("সাবটোটাল","Subtotal")}</span><span>{money(success.subtotal)}</span></div>
             {success.discountTotal > 0 && <div className="flex justify-between text-emerald-700"><span>{t("ছাড়","Discount")}</span><span>−{money(success.discountTotal)}</span></div>}
@@ -164,7 +166,7 @@ export default function Checkout({ kind }) {
           <p className="mt-1">{t("ডেলিভারি ঠিকানা","Delivery address")}: {[success.customer?.area, success.customer?.district, success.customer?.address].filter(Boolean).join(", ")}</p>
           {success.estimatedDelivery && <p className="mt-1">{t("সম্ভাব্য ডেলিভারি সময়","Estimated delivery")}: <strong>{success.estimatedDelivery}</strong></p>}
         </div>
-        <div className="mt-6 flex flex-wrap justify-center gap-3"><Link to={kind === "product" ? "/products" : "/services"} className="inline-flex rounded-xl bg-brand-500 px-6 py-3 font-bold text-white">{t("কেনাকাটা চালিয়ে যান", "Continue shopping")}</Link><Link to="/" className="inline-flex rounded-xl border border-slate-200 px-6 py-3 font-bold text-slate-700">{t("হোমে ফিরে যান", "Back to home")}</Link></div>
+        <div className="mt-6 flex flex-wrap justify-center gap-3"><Link to={kind === "service" ? "/services" : "/products"} className="inline-flex rounded-xl bg-brand-500 px-6 py-3 font-bold text-white">{t("কেনাকাটা চালিয়ে যান", "Continue shopping")}</Link><Link to="/" className="inline-flex rounded-xl border border-slate-200 px-6 py-3 font-bold text-slate-700">{t("হোমে ফিরে যান", "Back to home")}</Link></div>
       </div>
     </section>
   );
@@ -179,7 +181,7 @@ export default function Checkout({ kind }) {
 
   return (
     <section className="container-shell py-8 sm:py-10">
-      <Link to={kind === "product" ? "/cart/products" : "/cart/services"} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brand-700"><ArrowLeft size={16} /> {t("কার্টে ফিরে যান", "Back to cart")}</Link>
+      <Link to={kind === "combined" ? "/cart" : kind === "product" ? "/cart/products" : "/cart/services"} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brand-700"><ArrowLeft size={16} /> {t("কার্টে ফিরে যান", "Back to cart")}</Link>
       <div className="mt-5">
         <h1 className="text-3xl font-extrabold text-slate-900">{t("Checkout", "Checkout")}</h1>
         <p className="mt-1 text-sm text-slate-500">{t("আপনার তথ্য দিয়ে অর্ডার সম্পন্ন করুন।", "Enter your details to place the order.")}</p>
@@ -223,16 +225,16 @@ export default function Checkout({ kind }) {
           <div className="mt-4 max-h-56 space-y-3 overflow-auto">
             {items.map((item) => <div key={item.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0 flex-1 text-slate-600">{localized(item.name, language)} <span className="text-slate-400">× {item.quantity}</span></span><strong className="shrink-0 text-slate-800">{money(Number(item.price || 0) * item.quantity)}</strong></div>)}
           </div>
-          <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
+          <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">{kind==="combined"&&<><div className="flex justify-between"><span>{t("পণ্যের সাবটোটাল","Product subtotal")}</span><span>{money(productSubtotal)}</span></div><div className="flex justify-between"><span>{t("সার্ভিস সাবটোটাল","Service subtotal")}</span><span>{money(serviceSubtotal)}</span></div></>}
             <div className="flex justify-between text-slate-500"><span>{t("সাবটোটাল", "Subtotal")}</span><span>{money(subtotal)}</span></div>
             {discountTotal > 0 && <div className="flex justify-between font-semibold text-emerald-700"><span>{t("ছাড়","Discount")}</span><span>−{money(discountTotal)}</span></div>}
-            <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{settingsLoading ? t("লোড হচ্ছে...", "Loading...") : deliveryFee === null ? t("লোড হয়নি", "Unavailable") : money(deliveryFee)}</span></div>
-            {shippingSettings.enabled !== false && <p className="text-xs leading-5 text-slate-500">{(form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) || ""} {localized(shippingSettings.note,language)}</p>}
-            {shippingSettings.enabled === false && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{t("ডেলিভারি সাময়িকভাবে বন্ধ রয়েছে।","Delivery is temporarily unavailable.")}</p>}
+            <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{!hasProducts ? money(0) : settingsLoading ? t("লোড হচ্ছে...", "Loading...") : deliveryFee === null ? t("লোড হয়নি", "Unavailable") : money(deliveryFee)}</span></div>
+            {hasProducts && shippingSettings.enabled !== false && <p className="text-xs leading-5 text-slate-500">{(form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) || ""} {localized(shippingSettings.note,language)}</p>}
+            {hasProducts && shippingSettings.enabled === false && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{t("ডেলিভারি সাময়িকভাবে বন্ধ রয়েছে।","Delivery is temporarily unavailable.")}</p>}
             {deliveryFee === 0 && freeShippingThreshold > 0 && <p className="text-xs font-semibold text-emerald-700">{t("আপনার অর্ডারে Free Delivery প্রযোজ্য হয়েছে।","Free delivery applied to your order.")}</p>}
             <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>{t("সর্বমোট পরিশোধযোগ্য", "Total payable")}</span><span className="text-brand-700">{money(total)}</span></div>
           </div>
-          {(settingsLoading || deliveryFee === null) && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ লোড করা যাচ্ছে না। চার্জ নিশ্চিত না হওয়া পর্যন্ত অর্ডার নেওয়া হবে না।", "Delivery fee is unavailable. Orders cannot be submitted until it is loaded.")}</p>}
+          {((hasProducts && settingsLoading) || deliveryFee === null) && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ লোড করা যাচ্ছে না। চার্জ নিশ্চিত না হওয়া পর্যন্ত অর্ডার নেওয়া হবে না।", "Delivery fee is unavailable. Orders cannot be submitted until it is loaded.")}</p>}
           <section className="mt-4 rounded-xl border border-slate-200 p-4">
             <h3 className="text-sm font-extrabold text-slate-800">{t("পেমেন্ট পদ্ধতি","Payment method")}</h3>
             <div className="mt-3 space-y-2">
@@ -246,7 +248,7 @@ export default function Checkout({ kind }) {
             </div>
           </section>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <button disabled={submitting || settingsLoading || deliveryFee === null || (paymentMethods.cod === false && !paymentMethods.bkash && !paymentMethods.nagad)} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+          <button disabled={submitting || (hasProducts && settingsLoading) || deliveryFee === null || (paymentMethods.cod === false && !paymentMethods.bkash && !paymentMethods.nagad)} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
             {submitting ? <><LoaderCircle size={18} className="animate-spin" />{t("অর্ডার পাঠানো হচ্ছে...", "Submitting...")}</> : t("অর্ডার কনফার্ম করুন", "Place order")}
           </button>
           <p className="mt-3 text-center text-[11px] leading-5 text-slate-400">{t("অর্ডার জমা দেওয়ার পর ফোনে নিশ্চিত করা হতে পারে।", "We may call to confirm your order.")}</p>
