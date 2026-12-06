@@ -43,6 +43,8 @@ export async function onRequestPost({ request, env }) {
       if (!product || product.active === false || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
         return json({ success: false, message: "কার্টের একটি আইটেম বা পরিমাণ সঠিক নয়।" }, 400);
       }
+      if (cartType === "service" && product.available === false) return json({ success: false, message: "এই সার্ভিসটি বর্তমানে পাওয়া যাচ্ছে না।" }, 409);
+      if (cartType === "service" && product.priceType === "custom") return json({ success: false, message: "এই সার্ভিসের মূল্য জানতে আগে আমাদের সাথে যোগাযোগ করুন।" }, 400);
       const price = Number(product.price);
       if (!Number.isFinite(price) || price < 0) return json({ success: false, message: "এই আইটেমের মূল্য এখনো নির্ধারণ করা হয়নি।" }, 400);
       if (cartType === "product") {
