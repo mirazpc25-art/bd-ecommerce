@@ -11,7 +11,7 @@ export default function Footer() {
       <div className="container-shell grid gap-10 py-11 sm:grid-cols-2 lg:grid-cols-2 lg:gap-14 lg:py-14">
         <div>
           <Link to="/" className="inline-flex items-center gap-3">
-            <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl bg-white p-0.5 shadow-lg shadow-brand-500/20"><img src="/digital-point-original.webp?v=2" alt="Digital Point logo" className="h-full w-full object-contain" /></span>
+            <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-xl bg- [#19c7a2] p-0.5 shadow-lg shadow-brand-500/20"><img src="/digital-point-original.webp?v=2" alt="Digital Point logo" className="h-full w-full object-contain" /></span>
             <span className="text-xl font-extrabold tracking-tight text-white">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-7 text-slate-400">
