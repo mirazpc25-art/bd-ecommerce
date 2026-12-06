@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
-import settings from "../data/settings.json";
+import { useSiteSettings } from "../context/SiteSettingsContext";
 
 const pages = {
   about: {
@@ -46,6 +46,7 @@ export default function InformationPages({ slug: pageSlug }) {
   const params = useParams();
   const slug = pageSlug || params.slug;
   const { language, t } = useLanguage();
+  const { settings } = useSiteSettings();
   if (slug === "policies") {
     const policyLinks = [
       ["privacy-policy", "গোপনীয়তা নীতিমালা", "Privacy Policy"],
