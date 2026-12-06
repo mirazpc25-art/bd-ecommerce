@@ -79,6 +79,9 @@ export default function AdminDashboard() {
   const pageTitle = ({orders:"Orders",settings:"Website Settings",products:"Products",services:"Services",categories:"Categories",inventory:"Inventory",customers:"Customers",reports:"Sales & Reports",activity:"Activity Log",security:"Admin Security"})[activePage] || "Dashboard Overview";
   const [authenticated, setAuthenticated] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [catalogCounts, setCatalogCounts] = useState({ products: 0, services: 0, categories: 0, lowStock: 0, outOfStock: 0 });
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -146,6 +149,8 @@ export default function AdminDashboard() {
     }
   };
 
+  const loadCatalogCounts = useCallback(async () => { try { const response = await fetch("/api/admin/catalog"); const data = await response.json(); if (!response.ok || !data.success) return; const products = data.catalog?.products || []; const services = data.catalog?.services || []; const productCategories = data.catalog?.productCategories || []; const serviceCategories = data.catalog?.serviceCategories || []; setCatalogCounts({ products: products.length, services: services.length, categories: productCategories.length + serviceCategories.length, lowStock: products.filter(p => Number(p.stock || 0) > 0 && Number(p.stock || 0) <= 5).length, outOfStock: products.filter(p => Number(p.stock || 0) <= 0).length }); } catch {} }, []);
+
   const loadOrders = useCallback(async () => {
     setLoading(true); setError("");
     try {
@@ -159,7 +164,7 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => { checkAuth(); }, [checkAuth]);
-  useEffect(() => { if (authenticated) { loadOrders(); loadDeliverySettings(); } }, [authenticated, loadOrders, loadDeliverySettings]);
+  useEffect(() => { if (authenticated) { loadOrders(); loadDeliverySettings(); loadCatalogCounts(); } }, [authenticated, loadOrders, loadDeliverySettings, loadCatalogCounts]);
 
   useEffect(() => {
     if (!authenticated || settings.operations?.notificationsEnabled === false || !("Notification" in window)) return;
@@ -197,16 +202,25 @@ export default function AdminDashboard() {
 
   const filtered = useMemo(() => orders.filter(order => {
     const text = [order.orderId, order.customer?.name, order.customer?.phone, order.customer?.area].join(" ").toLowerCase();
-    return (filter === "All" || order.status === filter) && text.includes(query.toLowerCase());
-  }), [orders, filter, query]);
+    const created = new Date(order.createdAt);
+    const fromOk = !dateFrom || (Number.isFinite(created.getTime()) && created >= new Date(dateFrom + "T00:00:00"));
+    const toOk = !dateTo || (Number.isFinite(created.getTime()) && created <= new Date(dateTo + "T23:59:59"));
+    return (filter === "All" || order.status === filter) && text.includes(query.toLowerCase()) && fromOk && toOk;
+  }), [orders, filter, query, dateFrom, dateTo]);
 
   const stats = useMemo(() => ({
     total: orders.length,
     pending: orders.filter(o => o.status === "Pending").length,
+    confirmed: orders.filter(o => o.status === "Confirmed").length,
+    cancelled: orders.filter(o => o.status === "Cancelled").length,
     processing: orders.filter(o => ["Confirmed", "Processing", "Shipped"].includes(o.status)).length,
     delivered: orders.filter(o => o.status === "Delivered").length,
     revenue: orders.filter(o => o.status !== "Cancelled").reduce((sum, o) => sum + Number(o.total || 0), 0)
   }), [orders]);
+
+  const updateOrderMeta = async (order, fields) => { setUpdating(order.orderId); try { const response = await fetch("/api/admin/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order.orderId, ...fields }) }); const data = await response.json(); if (!response.ok || !data.success) throw new Error(data.message || "অর্ডার আপডেট হয়নি।"); const updated = { ...order, ...fields }; setOrders(current => current.map(item => item.orderId === order.orderId ? updated : item)); setSelected(current => current?.orderId === order.orderId ? updated : current); setError(""); } catch (err) { setError(err.message); } finally { setUpdating(""); } };
+
+  const exportOrdersCsv = () => { const rows = [["Order ID","Date","Customer","Phone","Type","Status","Payment Status","Payment Method","Subtotal","Delivery Fee","Total","Admin Note"], ...filtered.map(o => [o.orderId,o.createdAt,o.customer?.name,o.customer?.phone,o.cartType,o.status,o.paymentStatus||"Unpaid",o.paymentMethod,o.subtotal,o.deliveryFee,o.total,o.adminNote||""])]; const csv="\uFEFF"+rows.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n"); const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); const a=document.createElement("a"); a.href=url; a.download="digital-point-orders.csv"; a.click(); URL.revokeObjectURL(url); };
 
   const updateStatus = async (order, status) => {
     setUpdating(order.orderId);
@@ -287,6 +301,9 @@ export default function AdminDashboard() {
 <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-semibold text-emerald-600">স্বাগতম</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">আপনার ব্যবসার সারাংশ</h2><p className="mt-1 text-sm text-slate-500">অর্ডার ও বিক্রির সর্বশেষ তথ্য এক জায়গায়</p></div><span className="rounded-full bg-white px-3 py-2 text-xs font-semibold text-slate-500 shadow-sm"><Activity size={14} className="mr-1 inline"/> Live data from Google Sheets</span></div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[{label:"মোট পণ্য",value:catalogCounts.products},{label:"মোট সার্ভিস",value:catalogCounts.services},{label:"মোট ক্যাটাগরি",value:catalogCounts.categories},{label:"Confirmed",value:stats.confirmed},{label:"Delivered",value:stats.delivered},{label:"Cancelled",value:stats.cancelled},{label:"Low Stock",value:catalogCounts.lowStock},{label:"Out of Stock",value:catalogCounts.outOfStock}].map(card=><div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-slate-500">{card.label}</p><p className="mt-3 text-2xl font-extrabold text-slate-900">{card.value}</p></div>)}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "মোট অর্ডার", value: stats.total, icon: ShoppingBag, tint: "bg-sky-50 text-sky-600", hint: "সব অর্ডার" },
             { label: "নতুন Pending", value: stats.pending, icon: Clock3, tint: "bg-amber-50 text-amber-600", hint: "অপেক্ষমাণ অর্ডার" },
@@ -361,11 +378,11 @@ export default function AdminDashboard() {
         <div className="sticky top-0 flex items-center justify-between border-b border-slate-100 bg-white p-5"><div><p className="text-xs font-bold text-emerald-600">ORDER DETAILS</p><h3 className="mt-1 text-lg font-extrabold text-slate-900">{selected.orderId}</h3></div><button onClick={() => setSelected(null)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X/></button></div>
         <div className="space-y-6 p-5 sm:p-7">
           <div className="flex items-center justify-between gap-3"><StatusPill status={selected.status}/><span className="text-xs text-slate-400">{dateText(selected.createdAt)}</span></div>
-          <div className="rounded-2xl border border-slate-100 p-4"><h4 className="font-extrabold text-slate-800">পেমেন্ট তথ্য</h4><p className="mt-2 text-sm text-slate-600">পদ্ধতি: <strong>{selected.paymentMethod || "COD"}</strong></p>{selected.paymentReference && <p className="mt-1 break-all text-sm text-slate-600">Transaction ID: <strong>{selected.paymentReference}</strong></p>}</div>
+          <div className="rounded-2xl border border-slate-100 p-4"><h4 className="font-extrabold text-slate-800">পেমেন্ট তথ্য</h4><p className="mt-2 text-sm text-slate-600">পদ্ধতি: <strong>{selected.paymentMethod || "COD"}</strong></p><p className="mt-1 text-sm text-slate-600">Payment Status: <strong>{selected.paymentStatus || "Unpaid"}</strong></p><label className="mt-3 block text-sm font-semibold">পেমেন্ট স্ট্যাটাস<select value={selected.paymentStatus || "Unpaid"} onChange={e=>updateOrderMeta(selected,{paymentStatus:e.target.value})} className="mt-1 w-full rounded-lg border p-2"><option>Unpaid</option><option>Pending Verification</option><option>Paid</option><option>Refunded</option></select></label>{selected.paymentReference && <p className="mt-1 break-all text-sm text-slate-600">Transaction ID: <strong>{selected.paymentReference}</strong></p>}</div>
           <div className="rounded-2xl bg-slate-50 p-4"><h4 className="font-extrabold text-slate-800">গ্রাহকের তথ্য</h4><p className="mt-3 font-bold text-slate-800">{selected.customer?.name}</p><p className="mt-1 text-sm text-slate-600">{selected.customer?.phone}</p><p className="mt-1 text-sm text-slate-600">{selected.customer?.email}</p><p className="mt-3 text-sm leading-6 text-slate-600">{selected.customer?.address}, {selected.customer?.area}, {selected.customer?.district}</p></div>
           <div><h4 className="mb-3 font-extrabold text-slate-800">অর্ডার আইটেম</h4><div className="space-y-3">{(selected.items || []).map((item, index) => <div key={item.id || index} className="flex justify-between gap-3 border-b border-slate-100 pb-3 text-sm"><div><p className="font-semibold text-slate-800">{typeof item.name === "object" ? (item.name.bn || item.name.en) : item.name}</p><p className="mt-1 text-xs text-slate-400">{money(item.price)} × {item.quantity}</p></div><strong className="text-slate-800">{money(item.lineTotal)}</strong></div>)}</div></div>
           <div className="space-y-2 rounded-2xl border border-slate-100 p-4 text-sm"><div className="flex justify-between text-slate-500"><span>Subtotal</span><span>{money(selected.subtotal)}</span></div><div className="flex justify-between text-slate-500"><span>Delivery fee</span><span>{selected.deliveryFee === "" || selected.deliveryFee == null ? "নিশ্চিত করতে হবে" : money(selected.deliveryFee)}</span></div><div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>Total</span><span>{money(selected.total)}</span></div></div>
-          {selected.note && <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800"><strong>নোট:</strong> {selected.note}</div>}
+          {selected.note && <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800"><strong>কাস্টমারের নোট:</strong> {selected.note}</div>}\n          <label className="block text-sm font-extrabold text-slate-800">Admin Note<textarea value={selected.adminNote || ""} onChange={e=>setSelected(current=>({...current,adminNote:e.target.value}))} rows="3" className="mt-2 w-full rounded-xl border p-3 text-sm font-normal" placeholder="শুধু অ্যাডমিনের জন্য নোট লিখুন"/><button type="button" onClick={()=>updateOrderMeta(selected,{adminNote:selected.adminNote||""})} className="mt-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white">নোট সংরক্ষণ</button></label>\n          <button type="button" onClick={()=>window.print()} className="w-full rounded-xl border border-slate-300 py-3 font-bold text-slate-700">Print / Save Invoice as PDF</button>
           <div><label className="mb-2 block text-sm font-extrabold text-slate-800">অর্ডারের Status পরিবর্তন</label><select disabled={updating === selected.orderId} value={selected.status} onChange={e => updateStatus(selected, e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold outline-none focus:border-emerald-500">{STATUSES.map(status => <option key={status} value={status}>{statusText[status]}</option>)}</select>{updating === selected.orderId && <p className="mt-2 text-xs text-slate-500">আপডেট হচ্ছে...</p>}</div>
           <button onClick={() => setSelected(null)} className="w-full rounded-xl bg-slate-900 py-3 font-bold text-white">বন্ধ করুন</button>
         </div>
