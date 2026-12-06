@@ -176,6 +176,19 @@ export default function WebsiteSettings() {
       </div>
     </section>
 
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <h3 className="text-lg font-extrabold text-slate-900">Shipping Settings</h3>
+      <p className="mt-1 text-sm text-slate-500">ডেলিভারি চালু/বন্ধ, Free Delivery এবং আনুমানিক সময় নিয়ন্ত্রণ করুন। মূল ডেলিভারি চার্জ নিচের Delivery Charge Settings থেকে নির্ধারণ হবে।</p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={form.operations?.shipping?.enabled !== false} onChange={e=>set("operations.shipping.enabled",e.target.checked)} className="h-4 w-4 accent-emerald-600"/>Delivery / Shipping চালু রাখুন</label>
+        <Field label="Free Delivery Threshold (৳)" type="number" value={form.operations?.shipping?.freeShippingThreshold ?? 0} onChange={v=>set("operations.shipping.freeShippingThreshold",Math.max(0,Number(v)||0))} hint="০ রাখলে Free Delivery চালু হবে না। এই পরিমাণ বা বেশি অর্ডারে ডেলিভারি চার্জ ০ হবে।"/>
+        <Field label="ঢাকায় আনুমানিক ডেলিভারি সময়" value={form.operations?.shipping?.estimatedDaysInsideDhaka} onChange={v=>set("operations.shipping.estimatedDaysInsideDhaka",v)}/>
+        <Field label="ঢাকার বাইরে আনুমানিক ডেলিভারি সময়" value={form.operations?.shipping?.estimatedDaysOutsideDhaka} onChange={v=>set("operations.shipping.estimatedDaysOutsideDhaka",v)}/>
+        <Field label="Shipping Note (বাংলা)" value={form.operations?.shipping?.note?.bn} onChange={v=>set("operations.shipping.note.bn",v)}/>
+        <Field label="Shipping Note (English)" value={form.operations?.shipping?.note?.en} onChange={v=>set("operations.shipping.note.en",v)}/>
+      </div>
+    </section>
+
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
     {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
     <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white hover:bg-emerald-700 disabled:opacity-60">{busy?<RefreshCw size={17} className="animate-spin"/>:<Save size={17}/>} {busy?"Saving...":"Save Website Settings"}</button><button type="button" onClick={load} disabled={busy||loading} className="rounded-xl border bg-white px-4 py-3 text-sm font-bold text-slate-700">Reload</button></div>
