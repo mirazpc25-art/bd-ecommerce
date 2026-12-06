@@ -8,6 +8,7 @@ async function github(env, method = "GET", body, path = FILE_PATH) {
     method,
     headers: {
       Authorization: "Bearer " + env.GITHUB_TOKEN,
+      "User-Agent": "Digital-Point-Shop/1.0",
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
       ...(body ? { "Content-Type": "application/json" } : {})
