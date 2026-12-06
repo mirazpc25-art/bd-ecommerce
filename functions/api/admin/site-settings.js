@@ -22,22 +22,28 @@ async function github(env, method = "GET", body, path = FILE_PATH) {
 
 async function uploadImage(env, asset, kind) {
   if (!asset || typeof asset.dataUrl !== "string") return "";
-  const match = asset.dataUrl.match(/^data:(image\\/(?:png|jpeg|webp|x-icon|vnd\\.microsoft\\.icon));base64,([A-Za-z0-9+/=]+)$/);
-  if (!match) throw new Error(kind + " image format is not supported. Use PNG, JPG, WEBP or ICO.");
-  const mime = match[1];
-  const base64 = match[2];
-  if (base64.length > 2800000) throw new Error(kind + " image must be 2 MB or smaller.");
+  const comma = asset.dataUrl.indexOf(",");
+  const header = comma > 0 ? asset.dataUrl.slice(0, comma) : "";
+  const mime = header.startsWith("data:") ? header.slice(5).split(";")[0] : "";
+  const allowed = ["image/png", "image/jpeg", "image/webp", "image/x-icon", "image/vnd.microsoft.icon"];
+  if (!allowed.includes(mime) || !header.endsWith(";base64")) {
+    throw new Error(kind + " image format is not supported. Use PNG, JPG, WEBP or ICO.");
+  }
+  const base64 = asset.dataUrl.slice(comma + 1);
+  if (!base64 || !/^[A-Za-z0-9+/=]+$/.test(base64) || base64.length > 2800000) {
+    throw new Error(kind + " image must be a valid file of 2 MB or smaller.");
+  }
   const extension = mime === "image/jpeg" ? "jpg" : mime === "image/x-icon" || mime === "image/vnd.microsoft.icon" ? "ico" : mime.split("/")[1];
-  const path = `public/digital-point-${kind}.${extension}`;
+  const path = "public/digital-point-" + kind + "." + extension;
   let current = null;
   try { current = await github(env, "GET", undefined, path); } catch { /* New asset */ }
-  const saved = await github(env, "PUT", {
-    message: `Upload website ${kind}`,
+  await github(env, "PUT", {
+    message: "Upload website " + kind,
     content: base64,
     ...(current?.sha ? { sha: current.sha } : {}),
     branch: "main"
   }, path);
-  return "/" + path.replace(/^public\\//, "");
+  return "/" + path.slice("public/".length);
 }
 
 function normalize(input) {
