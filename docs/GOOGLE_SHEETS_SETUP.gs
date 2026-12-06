@@ -27,7 +27,7 @@ function doPost(e) {
   if (payload.action === "lookupPublicOrder") return lookupPublicOrder(payload.orderId, payload.phone);
   if (payload.action === "getDeliverySettings") return getDeliverySettings();
   if (payload.action === "updateDeliverySettings") return updateDeliverySettings(payload.settings);
-  if (payload.action === "updateOrderStatus") return updateOrderStatus(payload.orderId, payload.status);
+  if (payload.action === "updateOrderStatus") return updateOrderStatus(payload.orderId, payload.status);\n  if (payload.action === "updateOrderMeta") return updateOrderMeta(payload.orderId, payload.paymentStatus, payload.adminNote);
   if (payload.action === "getCustomerByPhone") return getCustomerByPhone(payload.phone);
   if (payload.action === "createCustomer") return createCustomer(payload.customer);
   if (payload.action === "updateCustomer") return updateCustomer(payload.customerId, payload.profile);
@@ -53,11 +53,11 @@ function createOrder(order) {
 
     var orders = ss.getSheetByName("Orders") || ss.insertSheet("Orders");
     var orderItems = ss.getSheetByName("Order Items") || ss.insertSheet("Order Items");
-    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID", "Payment Reference"];
+    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID", "Payment Reference", "Payment Status", "Admin Note"];
     var itemHeaders = ["Order ID", "Item ID", "Item Name", "Unit Price", "Quantity", "Line Total"];
     if (orders.getLastRow() === 0) orders.appendRow(orderHeaders);
     else if (orders.getRange(1, 17).getValue() !== "Customer ID") orders.getRange(1, 17).setValue("Customer ID");
-    if (orders.getRange(1, 18).getValue() !== "Payment Reference") orders.getRange(1, 18).setValue("Payment Reference");
+    if (orders.getRange(1, 18).getValue() !== "Payment Reference") orders.getRange(1, 18).setValue("Payment Reference");\n    if (orders.getRange(1, 19).getValue() !== "Payment Status") orders.getRange(1, 19).setValue("Payment Status");\n    if (orders.getRange(1, 20).getValue() !== "Admin Note") orders.getRange(1, 20).setValue("Admin Note");
     if (orderItems.getLastRow() === 0) orderItems.appendRow(itemHeaders);
 
     var existing = orders.createTextFinder(String(order.orderId)).matchEntireCell(true).findNext();
@@ -119,7 +119,7 @@ function listOrders() {
     var ordersSheet = ss.getSheetByName("Orders");
     if (!ordersSheet || ordersSheet.getLastRow() < 2) return output({ success: true, orders: [] });
 
-    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 18).getValues();
+    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 20).getValues();
     var itemSheet = ss.getSheetByName("Order Items");
     var itemRows = itemSheet && itemSheet.getLastRow() > 1
       ? itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 6).getValues() : [];
@@ -147,7 +147,7 @@ function listOrders() {
         },
         deliveryArea: String(row[10] || ""),
         paymentMethod: String(row[11] || "COD"),
-        paymentReference: String(row[17] || ""),
+        paymentReference: String(row[17] || ""),\n        paymentStatus: String(row[18] || (String(row[11] || "COD") === "COD" ? "Unpaid" : "Pending Verification")),\n        adminNote: String(row[19] || ""),
         subtotal: Number(row[12]) || 0,
         deliveryFee: row[13] === "" ? null : Number(row[13]),
         total: Number(row[14]) || 0,
@@ -160,6 +160,27 @@ function listOrders() {
   } catch (err) {
     return output({ success: false, message: "Could not read orders" });
   }
+}
+
+function updateOrderMeta(orderId, paymentStatus, adminNote) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!orderId) return output({ success: false, message: "Order ID required" });
+    if (paymentStatus !== undefined && ["Unpaid", "Pending Verification", "Paid", "Refunded"].indexOf(paymentStatus) === -1) return output({ success: false, message: "Invalid payment status" });
+    lock.waitLock(20000);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss && ss.getSheetByName("Orders");
+    if (!sheet || sheet.getLastRow() < 2) return output({ success: false, message: "Order not found" });
+    if (sheet.getRange(1, 19).getValue() !== "Payment Status") sheet.getRange(1, 19).setValue("Payment Status");
+    if (sheet.getRange(1, 20).getValue() !== "Admin Note") sheet.getRange(1, 20).setValue("Admin Note");
+    var finder = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).createTextFinder(String(orderId)).matchEntireCell(true).findNext();
+    if (!finder) return output({ success: false, message: "Order not found" });
+    var row = finder.getRow();
+    if (paymentStatus !== undefined) sheet.getRange(row, 19).setValue(paymentStatus);
+    if (adminNote !== undefined) sheet.getRange(row, 20).setValue(String(adminNote).slice(0, 2000));
+    return output({ success: true, order: { orderId: String(orderId), paymentStatus: String(sheet.getRange(row, 19).getValue() || "Unpaid"), adminNote: String(sheet.getRange(row, 20).getValue() || "") } });
+  } catch (err) { return output({ success: false, message: "Could not update order details" }); }
+  finally { try { lock.releaseLock(); } catch (ignored) {} }
 }
 
 function updateOrderStatus(orderId, status) {
