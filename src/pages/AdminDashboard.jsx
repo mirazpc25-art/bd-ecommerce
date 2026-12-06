@@ -5,6 +5,7 @@ import CatalogManager from "../components/admin/CatalogManager";
 import ActivityLog from "../components/admin/ActivityLog";
 import AdminSecurity from "../components/admin/AdminSecurity";
 import WebsiteSettings from "../components/admin/WebsiteSettings";
+import { useSiteSettings } from "../context/SiteSettingsContext";
 import { CategoryManager, InventoryManager, ReportsManager, CustomersManager } from "../components/admin/AdminExtraSections";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Box, CheckCircle2, Clock3, LayoutDashboard,
@@ -33,6 +34,8 @@ function StatusPill({ status }) {
 
 function Login({ onLogin }) {
   const { language, setLanguage, t } = useLanguage();
+  const { settings } = useSiteSettings();
+  const storeName = settings.storeName?.[language] || settings.storeName?.bn || "Digital Point";
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -51,8 +54,8 @@ function Login({ onLogin }) {
   };
   return <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
     <form onSubmit={submit} className="w-full max-w-md rounded-xl border border-white/10 bg-white p-7 shadow-2xl sm:p-9">
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 p-2"><img src="/digital-point-original.webp?v=2" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
-      <div className="mt-6 flex items-center justify-between gap-3"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-emerald-600">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</p><button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600">{language === "bn" ? "EN" : "বাংলা"}</button></div>
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 p-2"><img src={settings.logo || "/digital-point-original.webp?v=2"} alt={`${storeName} logo`} className="h-full w-full object-contain"/></div>
+      <div className="mt-6 flex items-center justify-between gap-3"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-emerald-600">{storeName}</p><button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600">{language === "bn" ? "EN" : "বাংলা"}</button></div>
       <h1 className="mt-2 text-2xl font-extrabold text-slate-900">Admin Dashboard</h1>
       <p className="mt-2 text-sm text-slate-500">অ্যাডমিন প্যানেলে প্রবেশ করতে পাসওয়ার্ড দিন।</p>
       <label className="mt-7 block text-sm font-bold text-slate-700">Admin Password
@@ -67,6 +70,8 @@ function Login({ onLogin }) {
 
 export default function AdminDashboard() {
   const { language, setLanguage, t } = useLanguage();
+  const { settings } = useSiteSettings();
+  const storeName = settings.storeName?.[language] || settings.storeName?.bn || "Digital Point";
   useEffect(() => { document.title = t("ডিজিটাল পয়েন্ট", "Digital Point"); }, [language, t]);
   const navigate = useNavigate();
   const { pathname } = useLocation();
