@@ -9,6 +9,9 @@ const Cart = lazy(() => import("./pages/Cart"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const Wishlist = lazy(() => import("./pages/Wishlist"));
+const Compare = lazy(() => import("./pages/Compare"));
+const OrderLookup = lazy(() => import("./pages/OrderLookup"));
 const Account = lazy(() => import("./pages/Account"));
 const InformationPages = lazy(() => import("./pages/InformationPages"));
 export default function App() {
@@ -19,7 +22,7 @@ export default function App() {
     <Route path="/" element={<Home/>}/><Route path="/account" element={<Account/>}/>
     <Route path="/about" element={<InformationPages slug="about"/>}/><Route path="/contact" element={<InformationPages slug="contact"/>}/><Route path="/policies" element={<InformationPages slug="policies"/>}/>
     <Route path="/privacy-policy" element={<InformationPages slug="privacy-policy"/>}/><Route path="/terms-conditions" element={<InformationPages slug="terms-conditions"/>}/><Route path="/return-policy" element={<InformationPages slug="return-policy"/>}/><Route path="/refund-policy" element={<InformationPages slug="refund-policy"/>}/><Route path="/cancellation-policy" element={<InformationPages slug="cancellation-policy"/>}/><Route path="/shipping-delivery-policy" element={<InformationPages slug="shipping-delivery-policy"/>}/><Route path="/service-policy" element={<InformationPages slug="service-policy"/>}/><Route path="/warranty-policy" element={<InformationPages slug="warranty-policy"/>}/>
-    <Route path="/products" element={<Products/>}/><Route path="/products/:id" element={<ItemDetails kind="product"/>}/><Route path="/services" element={<Services/>}/><Route path="/services/:id" element={<ItemDetails kind="service"/>}/>
+    <Route path="/products" element={<Products/>}/><Route path="/wishlist" element={<Wishlist/>}/><Route path="/compare" element={<Compare/>}/><Route path="/order-lookup" element={<OrderLookup/>}/><Route path="/products/:id" element={<ItemDetails kind="product"/>}/><Route path="/services" element={<Services/>}/><Route path="/services/:id" element={<ItemDetails kind="service"/>}/>
     <Route path="/cart/products" element={<Cart kind="product"/>}/><Route path="/cart/services" element={<Cart kind="service"/>}/><Route path="/checkout/products" element={<Checkout kind="product"/>}/><Route path="/checkout/services" element={<Checkout kind="service"/>}/>
     <Route path="*" element={<NotFound/>}/>
    </Route>
