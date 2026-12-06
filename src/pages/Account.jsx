@@ -21,7 +21,7 @@ export default function Account() {
     const o=await fetch("/api/customer/orders"), od=await o.json().catch(()=>({}));
     if(o.ok) setOrders(od.orders||[]);
   };
-  useEffect(()=>{load().catch(()=>{});},[]);
+  useEffect(()=>{if(accountEnabled) load().catch(()=>{});},[accountEnabled]);
   const submit=async(e)=>{
     e.preventDefault(); setBusy(true); setError(""); setNotice("");
     try{
