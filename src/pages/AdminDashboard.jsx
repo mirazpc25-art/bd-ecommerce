@@ -175,6 +175,7 @@ export default function AdminDashboard() {
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.message || "Status পরিবর্তন হয়নি।");
+      setError(data.warning || "");
       const updated = { ...order, status };
       setOrders(current => current.map(item => item.orderId === order.orderId ? updated : item));
       setSelected(current => current?.orderId === order.orderId ? updated : current);
