@@ -52,10 +52,11 @@ function createOrder(order) {
 
     var orders = ss.getSheetByName("Orders") || ss.insertSheet("Orders");
     var orderItems = ss.getSheetByName("Order Items") || ss.insertSheet("Order Items");
-    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID"];
+    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID", "Payment Reference"];
     var itemHeaders = ["Order ID", "Item ID", "Item Name", "Unit Price", "Quantity", "Line Total"];
     if (orders.getLastRow() === 0) orders.appendRow(orderHeaders);
     else if (orders.getRange(1, 17).getValue() !== "Customer ID") orders.getRange(1, 17).setValue("Customer ID");
+    if (orders.getRange(1, 18).getValue() !== "Payment Reference") orders.getRange(1, 18).setValue("Payment Reference");
     if (orderItems.getLastRow() === 0) orderItems.appendRow(itemHeaders);
 
     var existing = orders.createTextFinder(String(order.orderId)).matchEntireCell(true).findNext();
@@ -65,7 +66,7 @@ function createOrder(order) {
       order.orderId, order.createdAt, "Pending", order.cartType,
       order.customer.name, order.customer.phone, order.customer.email || "",
       order.customer.district || "", order.customer.area || "", order.customer.address,
-      order.deliveryArea, "COD", order.subtotal, Number(order.deliveryFee) || 0, order.total, order.note || "", order.customerId || ""
+      order.deliveryArea, order.paymentMethod || "COD", order.subtotal, Number(order.deliveryFee) || 0, order.total, order.note || "", order.customerId || "", order.paymentReference || ""
     ]);
 
     var rows = order.items.map(function(item) {
@@ -117,7 +118,7 @@ function listOrders() {
     var ordersSheet = ss.getSheetByName("Orders");
     if (!ordersSheet || ordersSheet.getLastRow() < 2) return output({ success: true, orders: [] });
 
-    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 17).getValues();
+    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 18).getValues();
     var itemSheet = ss.getSheetByName("Order Items");
     var itemRows = itemSheet && itemSheet.getLastRow() > 1
       ? itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 6).getValues() : [];
@@ -145,6 +146,7 @@ function listOrders() {
         },
         deliveryArea: String(row[10] || ""),
         paymentMethod: String(row[11] || "COD"),
+        paymentReference: String(row[17] || ""),
         subtotal: Number(row[12]) || 0,
         deliveryFee: row[13] === "" ? null : Number(row[13]),
         total: Number(row[14]) || 0,
@@ -265,7 +267,7 @@ function listCustomerOrders(customerId) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var ordersSheet = ss.getSheetByName("Orders");
     if (!ordersSheet || ordersSheet.getLastRow() < 2) return output({ success: true, orders: [] });
-    var rows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 17).getValues();
+    var rows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 18).getValues();
     var itemSheet = ss.getSheetByName("Order Items");
     var itemRows = itemSheet && itemSheet.getLastRow() > 1 ? itemSheet.getRange(2,1,itemSheet.getLastRow()-1,6).getValues() : [];
     var orders = [];
