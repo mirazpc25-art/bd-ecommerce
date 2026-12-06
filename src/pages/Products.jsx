@@ -3,11 +3,13 @@ import { Search, SlidersHorizontal } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import ItemCard from "../components/common/ItemCard";
 import products from "../data/products.json";
+import { useCommerce } from "../context/CommerceContext";
 
 const textOf = (value, language) => typeof value === "object" && value !== null ? value[language] || value.bn || value.en || "" : value || "";
 
 export default function Products() {
   const { language, t } = useLanguage();
+  const { recentlyViewed } = useCommerce();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const categories = useMemo(() => ["all", ...new Set(products.map((item) => textOf(item.category, language)).filter(Boolean))], [language]);
