@@ -35,9 +35,7 @@ export async function onRequestPost({request,env}){
   let deliveryFee=0,selectedArea=deliveryArea==="outsideDhaka"?"outsideDhaka":"insideDhaka";
   if(hasProducts){
    if(shipping.enabled===false)return json({success:false,message:"ডেলিভারি সাময়িকভাবে বন্ধ রয়েছে।"},503);
-   const dr=await fetch(env.GOOGLE_APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"getDeliverySettings",apiKey:env.ORDER_API_SECRET})}),dd=await dr.json().catch(()=>null);
-   if(!dr.ok||!dd?.success)return json({success:false,message:"ডেলিভারি চার্জ যাচাই করা যায়নি। পরে আবার চেষ্টা করুন।"},502);
-   deliveryFee=Number(dd.settings?.[selectedArea]);if(!Number.isInteger(deliveryFee)||deliveryFee<0)return json({success:false,message:"ডেলিভারি চার্জ সঠিকভাবে সেট করা নেই।"},503);
+   deliveryFee=Number(site.delivery?.[selectedArea]);if(!Number.isInteger(deliveryFee)||deliveryFee<0)return json({success:false,message:"Website Settings-এ ডেলিভারি চার্জ সঠিকভাবে সেট করা নেই।"},503);
    const threshold=Number(shipping.freeShippingThreshold||0);if(threshold>0&&productSubtotal>=threshold)deliveryFee=0;
   }
   const session=await getCustomerSession(request,env),validSession=session&&session.phone===normalizeBangladeshPhone(customer.phone);
