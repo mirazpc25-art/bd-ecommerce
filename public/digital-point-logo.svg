@@ -1,8 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
-<path d="M165 142V91a85 85 0 0 1 170 0v51" fill="none" stroke="#19c7a2" stroke-width="25" stroke-linecap="round"/>
-<path d="M108 132h284c12 0 19 8 20 20l32 307c2 17-9 29-26 29H82c-17 0-28-12-26-29l32-307c1-12 8-20 20-20Z" fill="#19c7a2"/>
-<path d="M164 159c-16-28-34-37-61-40 27-7 52 2 69 25 24-42 57-69 94-83-32 33-61 69-91 112-4-5-7-10-11-14Z" fill="#fff" stroke="#19c7a2" stroke-width="5" stroke-linejoin="round"/>
-<path d="M250 230c-48 0-88 38-88 85 0 45 54 112 88 158 34-46 88-113 88-158 0-47-40-85-88-85Z" fill="#fff"/>
-<path d="M250 276v42" stroke="#19c7a2" stroke-width="12" stroke-linecap="round"/>
-<path d="M228 292a33 33 0 1 0 44 0" fill="none" stroke="#19c7a2" stroke-width="12" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Digital Point DP Logo</title>
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1687D9"/>
+      <stop offset="1" stop-color="#0755A6"/>
+    </linearGradient>
+  </defs>
+  <path d="M83 353C28 270 56 137 151 76 249 13 383 46 439 139" fill="none" stroke="#F6C445" stroke-width="24" stroke-linecap="round"/>
+  <path d="M431 150C482 244 444 365 355 424 265 483 133 461 70 380" fill="none" stroke="#F6C445" stroke-width="18" stroke-linecap="round"/>
+  <text x="65" y="345" font-family="Arial, Helvetica, sans-serif" font-size="260" font-weight="900" letter-spacing="-25" fill="#102A56">D</text>
+  <text x="225" y="345" font-family="Arial, Helvetica, sans-serif" font-size="260" font-weight="900" letter-spacing="-18" fill="url(#blue)">P</text>
+  <path d="M340 95l30 6-17 25" fill="none" stroke="#F6C445" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
