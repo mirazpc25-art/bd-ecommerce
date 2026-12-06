@@ -49,7 +49,7 @@ function Login({ onLogin }) {
     finally { setBusy(false); }
   };
   return <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
-    <form onSubmit={submit} className="w-full max-w-md rounded-3xl border border-white/10 bg-white p-7 shadow-2xl sm:p-9">
+    <form onSubmit={submit} className="w-full max-w-md rounded-xl border border-white/10 bg-white p-7 shadow-2xl sm:p-9">
       <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 p-2"><img src="/digital-point-original.webp?v=2" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
       <div className="mt-6 flex items-center justify-between gap-3"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-emerald-600">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</p><button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600">{language === "bn" ? "EN" : "বাংলা"}</button></div>
       <h1 className="mt-2 text-2xl font-extrabold text-slate-900">Admin Dashboard</h1>
