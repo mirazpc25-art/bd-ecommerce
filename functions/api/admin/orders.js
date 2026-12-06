@@ -128,7 +128,14 @@ export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
     targetStatus = body?.status;
-    if (!body?.orderId || !STATUSES.includes(targetStatus)) return json({ success: false, message: "সঠিক Order ID ও Status দিন।" }, 400);
+    if (!body?.orderId) return json({ success: false, message: "সঠিক Order ID দিন।" }, 400);
+    if (body.paymentStatus !== undefined || body.adminNote !== undefined) {
+      if (body.paymentStatus !== undefined && !["Unpaid", "Pending Verification", "Paid", "Refunded"].includes(body.paymentStatus)) return json({ success: false, message: "Payment Status সঠিক নয়।" }, 400);
+      const meta = await sheetsRequest(env, "updateOrderMeta", { orderId: String(body.orderId), ...(body.paymentStatus !== undefined ? { paymentStatus: body.paymentStatus } : {}), ...(body.adminNote !== undefined ? { adminNote: String(body.adminNote).slice(0, 2000) } : {}) });
+      await writeActivity(env, "Order details updated", "Order " + body.orderId + " payment/admin note updated", String(body.orderId));
+      return json({ success: true, order: meta.order || { orderId: String(body.orderId), ...body } });
+    }
+    if (!STATUSES.includes(targetStatus)) return json({ success: false, message: "সঠিক Order Status দিন।" }, 400);
     const list = await sheetsRequest(env, "listOrders");
     order = (list.orders || []).find(item => String(item.orderId) === String(body.orderId));
     if (!order) return json({ success: false, message: "অর্ডার পাওয়া যায়নি।" }, 404);
