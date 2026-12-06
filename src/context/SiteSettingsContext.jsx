@@ -25,9 +25,6 @@ export function SiteSettingsProvider({ children }) {
     const seo = settings.seo || {};
     const title = typeof seo.title === "object" ? seo.title : name;
     const description = typeof seo.description === "object" ? seo.description : null;
-    document.title = title?.[language] || title?.bn || title?.en || name?.[language] || name?.en || "Digital Point";
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute("content", description?.[language] || description?.bn || description?.en || "Digital Point");
     let keywords = document.querySelector('meta[name="keywords"]');
     if (!keywords) { keywords = document.createElement("meta"); keywords.name = "keywords"; document.head.appendChild(keywords); }
     keywords.setAttribute("content", seo.keywords || "Digital Point");
