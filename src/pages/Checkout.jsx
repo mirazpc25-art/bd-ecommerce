@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, LoaderCircle, MapPin, PackageCheck, ShieldCheck } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useCommerce } from "../context/CommerceContext";
+import { useSiteSettings } from "../context/SiteSettingsContext";
 
 const money = (value) => `৳${Number(value || 0).toLocaleString("en-BD")}`;
 const localized = (value, language) => typeof value === "object" && value !== null
@@ -12,6 +13,10 @@ const localized = (value, language) => typeof value === "object" && value !== nu
 export default function Checkout({ kind }) {
   const { language, t } = useLanguage();
   const { productCart, serviceCart, clearCart } = useCommerce();
+  const { settings } = useSiteSettings();
+  const operations = settings.operations || {};
+  const paymentMethods = operations.paymentMethods || { cod: true };
+  const customerAccess = operations.customerAccess || { guestCheckout: true };
   const items = kind === "product" ? productCart : serviceCart;
   const [form, setForm] = useState({
     name: "", phone: "", email: "", deliveryArea: "insideDhaka",
@@ -22,6 +27,9 @@ export default function Checkout({ kind }) {
   const [success, setSuccess] = useState(null);
   const [deliverySettings, setDeliverySettings] = useState(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
+  const [paymentMethod, setPaymentMethod] = useState("COD");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [customerLoggedIn, setCustomerLoggedIn] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -43,6 +51,7 @@ export default function Checkout({ kind }) {
       .then(data => {
         if (!active || !data?.customer) return;
         const customer = data.customer;
+        setCustomerLoggedIn(true);
         setForm(current => ({
           ...current,
           name: customer.name || current.name,
@@ -74,6 +83,9 @@ export default function Checkout({ kind }) {
     setError("");
     if (settingsLoading || deliveryFee === null) return setError(t("ডেলিভারি চার্জ লোড হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।", "Delivery fee is not available. Refresh and try again."));
     if (!items.length) return setError(t("আপনার কার্ট খালি।", "Your cart is empty."));
+    if (customerAccess.guestCheckout === false && !customerLoggedIn) return setError(t("অর্ডার করতে আগে Customer Account-এ লগইন করুন।", "Please log in to your customer account before ordering."));
+    if (paymentMethod === "BKASH" && !paymentMethods.bkash || paymentMethod === "NAGAD" && !paymentMethods.nagad || paymentMethod === "COD" && paymentMethods.cod === false) return setError(t("নির্বাচিত পেমেন্ট পদ্ধতি বর্তমানে চালু নেই।", "The selected payment method is unavailable."));
+    if (paymentMethod !== "COD" && !paymentReference.trim()) return setError(t("Transaction ID / Payment Reference লিখুন।", "Enter your transaction ID / payment reference."));
     if (!/^01[3-9]\d{8}$/.test(form.phone.trim())) {
       return setError(t("সঠিক ১১ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন।", "Enter a valid 11-digit Bangladesh mobile number."));
     }
@@ -93,7 +105,8 @@ export default function Checkout({ kind }) {
           },
           deliveryArea: form.deliveryArea,
           note: form.note.trim(),
-          paymentMethod: "COD",
+          paymentMethod,
+          paymentReference: paymentReference.trim(),
           items: items.map(({ id, quantity }) => ({ id: String(id), quantity: Number(quantity) }))
         })
       });
@@ -107,6 +120,8 @@ export default function Checkout({ kind }) {
       setSubmitting(false);
     }
   };
+
+  if (customerAccess.guestCheckout === false && !customerLoggedIn && !success) return <section className="container-shell py-16 text-center"><div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8"><h1 className="text-2xl font-extrabold text-slate-900">{t("অর্ডার করতে লগইন প্রয়োজন","Login required to order")}</h1><p className="mt-3 text-sm text-slate-500">{t("Guest Checkout বন্ধ রয়েছে। অর্ডার করতে আপনার Customer Account-এ লগইন করুন।","Guest checkout is disabled. Please log in to your customer account.")}</p><Link to="/account" className="mt-5 inline-flex rounded-xl bg-brand-600 px-5 py-3 font-bold text-white">{t("লগইন করুন","Log in")}</Link></div></section>;
 
   if (success) return (
     <section className="container-shell py-14">
@@ -179,7 +194,18 @@ export default function Checkout({ kind }) {
             <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>{t("মোট পণ্য/সার্ভিস মূল্য", "Total before delivery")}</span><span className="text-brand-700">{money(total)}</span></div>
           </div>
           {(settingsLoading || deliveryFee === null) && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ লোড করা যাচ্ছে না। চার্জ নিশ্চিত না হওয়া পর্যন্ত অর্ডার নেওয়া হবে না।", "Delivery fee is unavailable. Orders cannot be submitted until it is loaded.")}</p>}
-          <div className="mt-4 flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-600"><ShieldCheck size={17} className="shrink-0 text-brand-600" />{t("পেমেন্ট: পণ্য হাতে পেয়ে Cash on Delivery", "Payment: Cash on Delivery")}</div>
+          <section className="mt-4 rounded-xl border border-slate-200 p-4">
+            <h3 className="text-sm font-extrabold text-slate-800">{t("পেমেন্ট পদ্ধতি","Payment method")}</h3>
+            <div className="mt-3 space-y-2">
+              {paymentMethods.cod !== false && <label className="flex cursor-pointer items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm"><input type="radio" name="paymentMethod" checked={paymentMethod==="COD"} onChange={()=>setPaymentMethod("COD")}/>Cash on Delivery</label>}
+              {paymentMethods.bkash && <label className="flex cursor-pointer items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm"><input type="radio" name="paymentMethod" checked={paymentMethod==="BKASH"} onChange={()=>setPaymentMethod("BKASH")}/>bKash (Manual)</label>}
+              {paymentMethods.nagad && <label className="flex cursor-pointer items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm"><input type="radio" name="paymentMethod" checked={paymentMethod==="NAGAD"} onChange={()=>setPaymentMethod("NAGAD")}/>Nagad (Manual)</label>}
+              {paymentMethods.bkash && paymentMethod==="BKASH" && <p className="rounded-lg bg-pink-50 p-3 text-xs leading-5 text-slate-700">bKash নম্বর: <strong>{operations.paymentAccounts?.bkash || "দোকানের সাথে যোগাযোগ করুন"}</strong><br/>পেমেন্ট সম্পন্ন করে নিচে Transaction ID দিন।</p>}
+              {paymentMethods.nagad && paymentMethod==="NAGAD" && <p className="rounded-lg bg-orange-50 p-3 text-xs leading-5 text-slate-700">Nagad নম্বর: <strong>{operations.paymentAccounts?.nagad || "দোকানের সাথে যোগাযোগ করুন"}</strong><br/>পেমেন্ট সম্পন্ন করে নিচে Transaction ID দিন।</p>}
+              {paymentMethod!=="COD" && <label className="block text-xs font-semibold text-slate-600">Transaction ID / Payment Reference *<input required value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-normal" placeholder="যেমন: TXN123456"/></label>}
+              {!paymentMethods.cod && !paymentMethods.bkash && !paymentMethods.nagad && <p className="text-xs text-rose-600">কোনো পেমেন্ট পদ্ধতি চালু নেই। দোকানের সাথে যোগাযোগ করুন।</p>}
+            </div>
+          </section>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           <button disabled={submitting || settingsLoading || deliveryFee === null} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
             {submitting ? <><LoaderCircle size={18} className="animate-spin" />{t("অর্ডার পাঠানো হচ্ছে...", "Submitting...")}</> : t("অর্ডার কনফার্ম করুন", "Place order")}
