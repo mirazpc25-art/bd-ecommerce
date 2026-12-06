@@ -32,7 +32,7 @@ export default function ItemDetails({ kind }) {
       <Link to={kind === "product" ? "/products" : "/services"} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brand-700"><ArrowLeft size={16} /> {t("ফিরে যান", "Back")}</Link>
       <div className="mt-6 grid gap-8 md:grid-cols-2">
         <div className="grid min-h-[280px] place-items-center overflow-hidden rounded-3xl bg-gradient-to-br from-brand-50 to-slate-100 text-brand-500">
-          {item.image ? <img src={item.image} alt={name} className="h-full max-h-[480px] w-full object-contain" /> : <Icon size={100} strokeWidth={1.2} />}
+          {item.image ? <picture><source srcSet={item.image.replace(/\\.(jpe?g|png)$/i, ".avif")} type="image/avif"/><source srcSet={item.image.replace(/\\.(jpe?g|png)$/i, ".webp")} type="image/webp"/><img src={item.image} alt={name} className="h-full max-h-[480px] w-full object-contain" loading="eager" fetchPriority="high" decoding="async" /></picture> : <Icon size={100} strokeWidth={1.2} />}
         </div>
         <div className="py-2">
           <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{kind === "product" ? t("পণ্য", "Product") : t("সার্ভিস", "Service")}</span>
