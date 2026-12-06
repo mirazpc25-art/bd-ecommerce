@@ -143,7 +143,7 @@ export async function onRequestPost({ request, env }) {
       success: true,
       settings,
       commit: saved.commit?.sha || "",
-      message: "Website Settings GitHub-এ সংরক্ষণ হয়েছে। Cloudflare deployment শেষ হলে পরিবর্তনগুলো সাইটে কার্যকর হবে।"
+      message: "Website Settings GitHub-এ সংরক্ষণ হয়েছে। সাধারণ সেটিংস সাইটে API থেকে আপডেট হবে; নতুন Logo/Favicon ফাইল প্রকাশ করতে Cloudflare deployment প্রয়োজন।"
     });
   } catch (error) {
     return json({ success: false, message: error.message || "Website Settings সংরক্ষণ করা যায়নি।" }, 502);
