@@ -211,8 +211,8 @@ export default function AdminDashboard() {
 
   const nav = <div className="flex h-full flex-col">
     <div className="flex items-center gap-3 border-b border-white/10 px-5 py-6">
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#19c7a2] p-1.5"><img src="/digital-point-original.webp?v=2" alt="Digital Point logo" className="h-full w-full object-contain"/></div>
-      <div><p className="font-extrabold text-white">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</p><p className="text-xs text-slate-400">Admin Panel</p></div>
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#19c7a2] p-1.5"><img src={settings.logo || "/digital-point-original.webp?v=2"} alt={`${storeName} logo`} className="h-full w-full object-contain"/></div>
+      <div><p className="font-extrabold text-white">{storeName}</p><p className="text-xs text-slate-400">Admin Panel</p></div>
       <button onClick={() => setMobileNav(false)} className="ml-auto text-slate-400 lg:hidden"><X/></button>
     </div>
     <div className="px-4 pt-6 text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-500">Management</div>
