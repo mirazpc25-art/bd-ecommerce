@@ -56,13 +56,17 @@ function createOrder(order) {
 
     var orders = ss.getSheetByName("Orders") || ss.insertSheet("Orders");
     var orderItems = ss.getSheetByName("Order Items") || ss.insertSheet("Order Items");
-    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID", "Payment Reference", "Payment Status", "Admin Note"];
+    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID", "Payment Reference", "Payment Status", "Admin Note", "Alternative Phone", "Discount Total", "Delivery Estimate", "Delivery Method"];
     var itemHeaders = ["Order ID", "Item ID", "Item Name", "Unit Price", "Quantity", "Line Total", "Purchase Price"];
     if (orders.getLastRow() === 0) orders.appendRow(orderHeaders);
     else if (orders.getRange(1, 17).getValue() !== "Customer ID") orders.getRange(1, 17).setValue("Customer ID");
     if (orders.getRange(1, 18).getValue() !== "Payment Reference") orders.getRange(1, 18).setValue("Payment Reference");
     if (orders.getRange(1, 19).getValue() !== "Payment Status") orders.getRange(1, 19).setValue("Payment Status");
     if (orders.getRange(1, 20).getValue() !== "Admin Note") orders.getRange(1, 20).setValue("Admin Note");
+    if (orders.getRange(1, 21).getValue() !== "Alternative Phone") orders.getRange(1, 21).setValue("Alternative Phone");
+    if (orders.getRange(1, 22).getValue() !== "Discount Total") orders.getRange(1, 22).setValue("Discount Total");
+    if (orders.getRange(1, 23).getValue() !== "Delivery Estimate") orders.getRange(1, 23).setValue("Delivery Estimate");
+    if (orders.getRange(1, 24).getValue() !== "Delivery Method") orders.getRange(1, 24).setValue("Delivery Method");
     if (orderItems.getLastRow() === 0) orderItems.appendRow(itemHeaders);
     else if (orderItems.getRange(1, 7).getValue() !== "Purchase Price") orderItems.getRange(1, 7).setValue("Purchase Price");
 
@@ -73,7 +77,8 @@ function createOrder(order) {
       order.orderId, order.createdAt, "Pending", order.cartType,
       order.customer.name, order.customer.phone, order.customer.email || "",
       order.customer.district || "", order.customer.area || "", order.customer.address,
-      order.deliveryArea, order.paymentMethod || "COD", order.subtotal, Number(order.deliveryFee) || 0, order.total, order.note || "", order.customerId || "", order.paymentReference || ""
+      order.deliveryArea, order.paymentMethod || "COD", order.subtotal, Number(order.deliveryFee) || 0, order.total, order.note || "", order.customerId || "", order.paymentReference || "",
+      order.paymentMethod === "COD" ? "Unpaid" : "Pending Verification", "", order.customer.alternativePhone || "", Number(order.discountTotal) || 0, order.deliveryEstimate || "", order.deliveryMethod || (order.cartType === "product" ? "Courier" : "Service fulfillment")
     ]);
 
     var rows = order.items.map(function(item) {
@@ -125,7 +130,7 @@ function listOrders() {
     var ordersSheet = ss.getSheetByName("Orders");
     if (!ordersSheet || ordersSheet.getLastRow() < 2) return output({ success: true, orders: [] });
 
-    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 20).getValues();
+    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 24).getValues();
     var itemSheet = ss.getSheetByName("Order Items");
     var itemRows = itemSheet && itemSheet.getLastRow() > 1
       ? itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 7).getValues() : [];
@@ -162,6 +167,8 @@ function listOrders() {
         total: Number(row[14]) || 0,
         note: String(row[15] || ""),
         customerId: String(row[16] || ""),
+        alternativePhone: String(row[20] || ""), discountTotal: Number(row[21]) || 0,
+        deliveryEstimate: String(row[22] || ""), deliveryMethod: String(row[23] || ""),
         items: itemsByOrder[id] || []
       };
     }).reverse();
@@ -428,7 +435,7 @@ function lookupPublicOrder(orderId, phone) {
     if (!sheet || sheet.getLastRow() < 2) return output({ success: false, message: "অর্ডার পাওয়া যায়নি।" });
     var finder = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).createTextFinder(orderId).matchEntireCell(true).findNext();
     if (!finder) return output({ success: false, message: "অর্ডার পাওয়া যায়নি।" });
-    var row = sheet.getRange(finder.getRow(), 1, 1, 18).getValues()[0];
+    var row = sheet.getRange(finder.getRow(), 1, 1, 24).getValues()[0];
     if (normalizeLookupPhone(row[5]) !== normalizedPhone) return output({ success: false, message: "অর্ডার পাওয়া যায়নি। Order ID ও ফোন নম্বর যাচাই করুন।" });
     var itemSheet = ss.getSheetByName("Order Items");
     var items = [];
@@ -441,8 +448,8 @@ function lookupPublicOrder(orderId, phone) {
     return output({ success: true, order: {
       orderId: String(row[0]), createdAt: dateValue(row[1]), status: String(row[2] || "Pending"),
       cartType: String(row[3] || "product"),
-      customer: { name: String(row[4] || ""), phone: String(row[5] || ""), district: String(row[7] || ""), area: String(row[8] || ""), address: String(row[9] || "") },
-      paymentMethod: String(row[11] || "COD"), subtotal: Number(row[12]) || 0,
+      customer: { name: String(row[4] || ""), phone: String(row[5] || ""), alternativePhone: String(row[20] || ""), district: String(row[7] || ""), area: String(row[8] || ""), address: String(row[9] || "") },
+      paymentMethod: String(row[11] || "COD"), discountTotal: Number(row[21]) || 0, deliveryEstimate: String(row[22] || ""), deliveryMethod: String(row[23] || ""), subtotal: Number(row[12]) || 0,
       deliveryFee: Number(row[13]) || 0, total: Number(row[14]) || 0, items: items
     }});
   } catch (err) {
