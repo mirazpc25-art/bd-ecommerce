@@ -37,7 +37,7 @@ function doPost(e) {
   if (payload.action === "logAdminActivity") return logAdminActivity(payload.entry);
   if (payload.action === "listAdminActivity") return listAdminActivity();
   if (payload.action === "logInventoryMovement") return logInventoryMovement(payload.entry);
-  if (payload.action === "listInventoryMovements") return listInventoryMovements();
+  if (payload.action === "listInventoryMovements") return listInventoryMovements();\n  if (payload.action === "addExpense") return addExpense(payload.expense);\n  if (payload.action === "listExpenses") return listExpenses();
   return output({ success: false, message: "Invalid action" });
 }
 
@@ -444,4 +444,29 @@ function normalizeLookupPhone(value) {
   var digits = String(value || "").replace(/[^0-9]/g, "");
   if (digits.indexOf("880") === 0) digits = "0" + digits.slice(3);
   return digits;
+}
+
+function addExpense(expense) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!expense || !expense.expenseId || !String(expense.category || "").trim() || !(Number(expense.amount) > 0)) return output({success:false,message:"Invalid expense"});
+    lock.waitLock(20000);
+    var ss=SpreadsheetApp.getActiveSpreadsheet();
+    var sheet=ss.getSheetByName("Expenses")||ss.insertSheet("Expenses");
+    var headers=["Expense ID","Date","Category","Amount","Note","Created At"];
+    if(sheet.getLastRow()===0) sheet.appendRow(headers);
+    sheet.appendRow([String(expense.expenseId),String(expense.date||""),String(expense.category).slice(0,80),Number(expense.amount),String(expense.note||"").slice(0,500),expense.createdAt||new Date()]);
+    return output({success:true,expense:expense});
+  } catch(err){return output({success:false,message:"Could not save expense"});}
+  finally{try{lock.releaseLock();}catch(ignored){}}
+}
+function listExpenses() {
+  try {
+    var ss=SpreadsheetApp.getActiveSpreadsheet();
+    var sheet=ss&&ss.getSheetByName("Expenses");
+    if(!sheet||sheet.getLastRow()<2)return output({success:true,expenses:[]});
+    var rows=sheet.getRange(2,1,sheet.getLastRow()-1,6).getValues();
+    var expenses=rows.map(function(r){return {expenseId:String(r[0]),date:dateValue(r[1]),category:String(r[2]),amount:Number(r[3])||0,note:String(r[4]||""),createdAt:dateValue(r[5])};}).reverse();
+    return output({success:true,expenses:expenses});
+  }catch(err){return output({success:false,message:"Could not read expenses"});}
 }
