@@ -139,6 +139,43 @@ export default function WebsiteSettings() {
       </div>
     </section>
 
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <h3 className="text-lg font-extrabold text-slate-900">Shop Operations & Checkout</h3>
+      <p className="mt-1 text-sm text-slate-500">দোকানের সাময়িক বন্ধ, পেমেন্ট ও গ্রাহক অর্ডার পদ্ধতি নিয়ন্ত্রণ করুন।</p>
+      <div className="mt-5 space-y-4">
+        <label className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm font-bold text-slate-800">
+          <input type="checkbox" checked={Boolean(form.operations?.maintenanceMode)} onChange={e=>set("operations.maintenanceMode",e.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600"/>
+          <span>Maintenance Mode চালু করুন <small className="mt-1 block font-normal text-slate-500">চালু করলে সাধারণ ভিজিটর ওয়েবসাইটের পেজ ও নতুন অর্ডার করতে পারবে না; Admin Panel চালু থাকবে।</small></span>
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Maintenance Message (বাংলা)" value={form.operations?.maintenanceMessage?.bn} onChange={v=>set("operations.maintenanceMessage.bn",v)}/>
+          <Field label="Maintenance Message (English)" value={form.operations?.maintenanceMessage?.en} onChange={v=>set("operations.maintenanceMessage.en",v)}/>
+        </div>
+        <label className="flex items-center gap-3 rounded-xl border border-slate-200 p-4 text-sm font-semibold text-slate-700">
+          <input type="checkbox" checked={form.operations?.notificationsEnabled !== false} onChange={e=>set("operations.notificationsEnabled",e.target.checked)} className="h-4 w-4 accent-emerald-600"/>
+          Admin Browser Notification চালু রাখুন
+        </label>
+        <div className="rounded-xl border border-slate-200 p-4">
+          <h4 className="font-bold text-slate-800">Payment Methods</h4>
+          <p className="mt-1 text-xs text-slate-500">bKash/Nagad এখানে Manual Payment হিসেবে যুক্ত হবে; স্বয়ংক্রিয় Payment Gateway নয়।</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {[[ "cod","Cash on Delivery"],["bkash","bKash Manual"],["nagad","Nagad Manual"]].map(([key,label])=><label key={key} className="flex items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm font-semibold text-slate-700"><input type="checkbox" checked={key==="cod" ? form.operations?.paymentMethods?.cod !== false : Boolean(form.operations?.paymentMethods?.[key])} onChange={e=>set("operations.paymentMethods."+key,e.target.checked)} className="h-4 w-4 accent-emerald-600"/>{label}</label>)}
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="bKash Merchant/Personal Number" value={form.operations?.paymentAccounts?.bkash} onChange={v=>set("operations.paymentAccounts.bkash",v)} hint="গ্রাহককে যে নম্বরে Send Money/Payment করতে বলবেন।"/>
+            <Field label="Nagad Number" value={form.operations?.paymentAccounts?.nagad} onChange={v=>set("operations.paymentAccounts.nagad",v)}/>
+          </div>
+        </div>
+        <div className="rounded-xl border border-slate-200 p-4">
+          <h4 className="font-bold text-slate-800">Customer Access</h4>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={form.operations?.customerAccess?.guestCheckout !== false} onChange={e=>set("operations.customerAccess.guestCheckout",e.target.checked)} className="h-4 w-4 accent-emerald-600"/>Guest Checkout অনুমতি দিন</label>
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={form.operations?.customerAccess?.customerAccounts !== false} onChange={e=>set("operations.customerAccess.customerAccounts",e.target.checked)} className="h-4 w-4 accent-emerald-600"/>Customer Account চালু রাখুন</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
     {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
     <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white hover:bg-emerald-700 disabled:opacity-60">{busy?<RefreshCw size={17} className="animate-spin"/>:<Save size={17}/>} {busy?"Saving...":"Save Website Settings"}</button><button type="button" onClick={load} disabled={busy||loading} className="rounded-xl border bg-white px-4 py-3 text-sm font-bold text-slate-700">Reload</button></div>
