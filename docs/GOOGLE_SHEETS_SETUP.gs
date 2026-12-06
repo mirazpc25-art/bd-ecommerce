@@ -24,6 +24,7 @@ function doPost(e) {
 
   if (payload.action === "createOrder") return createOrder(payload.order);
   if (payload.action === "listOrders") return listOrders();
+  if (payload.action === "lookupPublicOrder") return lookupPublicOrder(payload.orderId, payload.phone);
   if (payload.action === "getDeliverySettings") return getDeliverySettings();
   if (payload.action === "updateDeliverySettings") return updateDeliverySettings(payload.settings);
   if (payload.action === "updateOrderStatus") return updateOrderStatus(payload.orderId, payload.status);
@@ -379,4 +380,47 @@ function listInventoryMovements() {
         newStock: Number(row[6]) || 0, reference: String(row[7] || ""), note: String(row[8] || "") };
     }) });
   } catch (err) { return output({ success: false, message: "Could not list inventory log" }); }
+}
+
+/**
+ * Public order lookup is allowed only when both the exact Order ID and
+ * normalized checkout phone match. Never expose the full order list.
+ */
+function lookupPublicOrder(orderId, phone) {
+  try {
+    orderId = String(orderId || "").trim();
+    var normalizedPhone = normalizeLookupPhone(phone);
+    if (!/^DP-[A-Za-z0-9-]{8,70}$/.test(orderId) || !/^01[3-9][0-9]{8}$/.test(normalizedPhone)) {
+      return output({ success: false, message: "অর্ডার পাওয়া যায়নি। Order ID ও ফোন নম্বর যাচাই করুন।" });
+    }
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss && ss.getSheetByName("Orders");
+    if (!sheet || sheet.getLastRow() < 2) return output({ success: false, message: "অর্ডার পাওয়া যায়নি।" });
+    var finder = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).createTextFinder(orderId).matchEntireCell(true).findNext();
+    if (!finder) return output({ success: false, message: "অর্ডার পাওয়া যায়নি।" });
+    var row = sheet.getRange(finder.getRow(), 1, 1, 18).getValues()[0];
+    if (normalizeLookupPhone(row[5]) !== normalizedPhone) return output({ success: false, message: "অর্ডার পাওয়া যায়নি। Order ID ও ফোন নম্বর যাচাই করুন।" });
+    var itemSheet = ss.getSheetByName("Order Items");
+    var items = [];
+    if (itemSheet && itemSheet.getLastRow() > 1) {
+      var rows = itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 6).getValues();
+      rows.forEach(function(item) {
+        if (String(item[0]) === orderId) items.push({ id: String(item[1]), name: String(item[2]), price: Number(item[3]) || 0, quantity: Number(item[4]) || 0, lineTotal: Number(item[5]) || 0 });
+      });
+    }
+    return output({ success: true, order: {
+      orderId: String(row[0]), createdAt: dateValue(row[1]), status: String(row[2] || "Pending"),
+      cartType: String(row[3] || "product"),
+      customer: { name: String(row[4] || ""), phone: String(row[5] || ""), district: String(row[7] || ""), area: String(row[8] || ""), address: String(row[9] || "") },
+      paymentMethod: String(row[11] || "COD"), subtotal: Number(row[12]) || 0,
+      deliveryFee: Number(row[13]) || 0, total: Number(row[14]) || 0, items: items
+    }});
+  } catch (err) {
+    return output({ success: false, message: "অর্ডারের তথ্য পাওয়া যায়নি।" });
+  }
+}
+function normalizeLookupPhone(value) {
+  var digits = String(value || "").replace(/[^0-9]/g, "");
+  if (digits.indexOf("880") === 0) digits = "0" + digits.slice(3);
+  return digits;
 }
