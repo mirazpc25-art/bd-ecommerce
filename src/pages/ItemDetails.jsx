@@ -6,7 +6,7 @@ import { useCommerce } from "../context/CommerceContext";
 import products from "../data/products.json";
 import services from "../data/services.json";
 
-const localized = (value, language) => typeof value === "object" && value !== null ? value[language] || value.bn || value.en || "" : value || "";
+const localized = (value, language) => Array.isArray(value) ? value : typeof value === "object" && value !== null ? value[language] || value.bn || value.en || "" : value || "";
 const listLines = value => (Array.isArray(value) ? value : String(value || "").split(/\n|,/)).map(x=>String(x).trim()).filter(Boolean);
 
 export default function ItemDetails({ kind }) {
@@ -37,7 +37,7 @@ export default function ItemDetails({ kind }) {
         <h1 className="mt-4 text-3xl font-extrabold text-slate-900">{name}</h1>
         {kind==="product"&&<div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">{item.sku&&<span>SKU: {item.sku}</span>}{item.brand&&<span>{t("ব্র্যান্ড","Brand")}: {localized(item.brand,language)}</span>}</div>}
         {kind==="service"&&shortDescription&&<p className="mt-3 text-sm font-semibold leading-6 text-slate-700">{shortDescription}</p>}
-        {kind==="product"&&<div className="mt-4 flex flex-wrap items-baseline gap-3"><strong className="text-3xl font-extrabold text-brand-700">৳{price.toLocaleString("en-BD")}</strong>{discount>0&&<><span className="text-lg text-slate-400 line-through">৳{oldPrice.toLocaleString("en-BD")}</span><span className="rounded-full bg-rose-50 px-3 py-1 text-sm font-bold text-rose-700">{discount}% {t("ছাড়","OFF")}</span></>}</div>}
+        {kind==="service"&&<p className="mt-4 text-2xl font-extrabold text-brand-700">{customPrice?t("মূল্য জানতে যোগাযোগ করুন","Contact for price"):`৳${price.toLocaleString("en-BD")}`}</p>}{kind==="product"&&<div className="mt-4 flex flex-wrap items-baseline gap-3"><strong className="text-3xl font-extrabold text-brand-700">৳{price.toLocaleString("en-BD")}</strong>{discount>0&&<><span className="text-lg text-slate-400 line-through">৳{oldPrice.toLocaleString("en-BD")}</span><span className="rounded-full bg-rose-50 px-3 py-1 text-sm font-bold text-rose-700">{discount}% {t("ছাড়","OFF")}</span></>}</div>}
         {kind==="product"&&<p className={`mt-3 text-sm font-semibold ${outOfStock?"text-rose-600":"text-emerald-700"}`}>{outOfStock?t("স্টক শেষ","Out of stock"):`${t("স্টকে আছে","In stock")} · ${stock} ${t("টি","units")}`}</p>}
         {kind==="product"&&shortDescription&&<p className="mt-4 text-sm font-semibold leading-6 text-slate-700">{shortDescription}</p>}
         <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600">{description||t("বিস্তারিত তথ্য শিগগিরই যুক্ত করা হবে।","More information will be added soon.")}</p>
