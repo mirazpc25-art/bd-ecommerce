@@ -318,6 +318,9 @@ export default function AdminDashboard() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
             <div><h3 className="text-lg font-extrabold text-slate-900">সাম্প্রতিক অর্ডার</h3><p className="mt-1 text-xs text-slate-500">অর্ডার দেখুন এবং Status আপডেট করুন</p></div>
             <div className="flex flex-wrap gap-2">
+              <input type="date" aria-label="শুরুর তারিখ" value={dateFrom} onChange={e=>setDateFrom(e.target.value)} className="rounded-xl border px-3 py-2 text-xs"/>
+              <input type="date" aria-label="শেষ তারিখ" value={dateTo} onChange={e=>setDateTo(e.target.value)} className="rounded-xl border px-3 py-2 text-xs"/>
+              <button onClick={exportOrdersCsv} className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white"><ArrowDownToLine size={14} className="mr-1 inline"/> CSV</button>
               <div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="নাম / ফোন / Order ID" className="w-48 rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-xs outline-none focus:border-emerald-500 sm:w-60"/></div>
               <select value={filter} onChange={e => setFilter(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-500"><option value="All">সব Status</option>{STATUSES.map(s => <option key={s} value={s}>{statusText[s]}</option>)}</select>
             </div>
