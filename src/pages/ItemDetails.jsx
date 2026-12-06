@@ -12,7 +12,7 @@ const localized = (value, language) => typeof value === "object" && value !== nu
 export default function ItemDetails({ kind }) {
   const { id } = useParams();
   const { language, t } = useLanguage();
-  const { addItem } = useCommerce();
+  const { addItem, recordView, toggleWishlist, toggleComparison, wishlist, comparison } = useCommerce();
   const items = kind === "product" ? products : services;
   const item = items.find((entry) => String(entry.id) === id || String(entry.slug) === id);
   const Icon = kind === "product" ? Package : Wrench;
@@ -24,6 +24,7 @@ export default function ItemDetails({ kind }) {
     </section>
   );
 
+  if (kind === "product") recordView(item);
   const name = localized(item.name, language);
   const description = localized(item.description || item.shortDescription, language);
   const specs = item.specifications;
@@ -35,6 +36,7 @@ export default function ItemDetails({ kind }) {
           {item.image ? ((item.imageAvif || item.imageWebp) ? <picture>{item.imageAvif && <source srcSet={item.imageAvif} type="image/avif"/>}{item.imageWebp && <source srcSet={item.imageWebp} type="image/webp"/>}<img src={item.image} alt={name} className="h-full max-h-[480px] w-full object-contain" loading="eager" decoding="async" /></picture> : <img src={item.image} alt={name} className="h-full max-h-[480px] w-full object-contain" loading="eager" decoding="async" />) : <Icon size={100} strokeWidth={1.2} />}
         </div>
         <div className="py-2">
+          {kind === "product" && <div className="mb-3 flex flex-wrap gap-2"><button onClick={()=>toggleWishlist(item)} className="rounded-lg border px-3 py-2 text-xs font-bold">{wishlist.some(x=>String(x.id)===String(item.id))?t("উইশলিস্ট থেকে সরান","Remove wishlist"):t("উইশলিস্টে রাখুন","Add to wishlist")}</button><button onClick={()=>toggleComparison(item)} className="rounded-lg border px-3 py-2 text-xs font-bold">{comparison.some(x=>String(x.id)===String(item.id))?t("তুলনা থেকে সরান","Remove comparison"):t("তুলনায় যোগ করুন","Add to compare")}</button></div>}
           <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{kind === "product" ? t("পণ্য", "Product") : t("সার্ভিস", "Service")}</span>
           <h1 className="mt-4 text-3xl font-extrabold text-slate-900">{name}</h1>
           <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600">{description || t("বিস্তারিত তথ্য শিগগিরই যুক্ত করা হবে।", "More information will be added soon.")}</p>
