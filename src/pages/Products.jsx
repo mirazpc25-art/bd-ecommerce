@@ -46,6 +46,7 @@ export default function Products() {
       ) : (
         <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{filtered.map((item) => <ItemCard key={item.id} item={item} kind="product" />)}</div>
       )}
+      {recentlyViewed.length > 0 && <section className="mt-12 border-t border-slate-100 pt-8"><h2 className="text-xl font-extrabold text-slate-900">{t("সম্প্রতি দেখা পণ্য","Recently viewed")}</h2><div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{recentlyViewed.map(item => <ItemCard key={item.id} item={item} kind="product" />)}</div></section>}
     </section>
   );
 }
