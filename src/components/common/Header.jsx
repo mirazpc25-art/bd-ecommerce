@@ -3,12 +3,16 @@ import { Link, NavLink } from "react-router-dom";
 import { Menu, X, ChevronRight, ShoppingCart, ClipboardList, UserRound } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useCommerce } from "../../context/CommerceContext";
+import { useSiteSettings } from "../../context/SiteSettingsContext";
 
 const navClass = ({ isActive }) =>
   `text-sm font-semibold transition-colors ${isActive ? "text-brand-700" : "text-slate-600 hover:text-brand-700"}`;
 
 export default function Header() {
   const { language, setLanguage, t } = useLanguage();
+  const { settings } = useSiteSettings();
+  const storeName = settings.storeName?.[language] || settings.storeName?.bn || "Digital Point";
+  const announcement = settings.announcement;
   useEffect(() => { document.title = t("ডিজিটাল পয়েন্ট", "Digital Point"); }, [language, t]);
   const { productCart, serviceCart } = useCommerce();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -17,11 +21,13 @@ export default function Header() {
   const closeMenu = () => setMenuOpen(false);
 
   return (
+    <>
+    {announcement?.enabled && (announcement.text?.[language] || announcement.text?.bn) && <div className="bg-emerald-700 px-4 py-2 text-center text-sm font-semibold text-white">{announcement.link ? <a href={announcement.link} target="_blank" rel="noreferrer" className="underline underline-offset-2">{announcement.text?.[language] || announcement.text?.bn}</a> : announcement.text?.[language] || announcement.text?.bn}</div>}
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm shadow-slate-900/[0.03] backdrop-blur-xl">
       <div className="container-shell flex h-[68px] items-center justify-between gap-3">
         <Link to="/" onClick={closeMenu} className="group flex min-w-0 items-center gap-2.5">
-          <img src="/digital-point-original.webp?v=2" alt="Digital Point logo" className="h-12 w-12 shrink-0 rounded-xl object-contain transition-transform group-hover:scale-105" />
-          <span className="truncate text-lg font-extrabold tracking-tight text-slate-900">{t("ডিজিটাল পয়েন্ট", "Digital Point")}</span>
+          <img src={settings.logo || "/digital-point-original.webp?v=2"} alt={`${storeName} logo`} className="h-12 w-12 shrink-0 rounded-xl object-contain transition-transform group-hover:scale-105" />
+          <span className="truncate text-lg font-extrabold tracking-tight text-slate-900">{storeName}</span>
         </Link>
         <nav className="hidden items-center gap-7 md:flex" aria-label="Main navigation">
           <NavLink to="/" end className={navClass}>{t("হোম", "Home")}</NavLink>
@@ -66,5 +72,6 @@ export default function Header() {
         </div>
       )}
     </header>
+    </>
   );
 }
