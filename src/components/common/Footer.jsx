@@ -7,6 +7,8 @@ export default function Footer() {
   const { t, language } = useLanguage();
   const { settings } = useSiteSettings();
   const storeName = settings.storeName?.[language] || settings.storeName?.bn || "Digital Point";
+  const whatsappDigits = (settings.contact?.whatsapp || settings.contact?.phone || "").replace(/\\D/g, "");
+  const whatsappHref = whatsappDigits ? `https://wa.me/${whatsappDigits.startsWith("0") ? `88${whatsappDigits}` : whatsappDigits}` : settings.socialLinks?.whatsapp;
   return (
     <footer className="mt-16 overflow-hidden bg-slate-950 text-slate-300">
       <div className="h-1 w-full bg-gradient-to-r from-brand-700 via-brand-500 to-cyan-400" />
@@ -39,7 +41,7 @@ export default function Footer() {
         <div>
           <h3 className="text-sm font-bold text-white">{t("যোগাযোগ করুন", "Get in touch")}</h3>
           <div className="mt-4 grid gap-3 text-sm">
-            <a href={`tel:${(settings.contact?.phone || "").replace(/\\D/g, "")}`} className="flex items-center gap-3 text-slate-400 transition hover:text-brand-300">
+            <a href={`tel:${(settings.contact?.phone || "").replace(/\D/g, "")}`} className="flex items-center gap-3 text-slate-400 transition hover:text-brand-300">
               <Phone size={17} className="shrink-0 text-brand-400" />
               <span>{settings.contact?.phone}</span>
             </a>
@@ -57,7 +59,7 @@ export default function Footer() {
             <div className="mt-3 flex flex-wrap gap-2">
               {[
                 { label: "Facebook Page", href: settings.socialLinks?.facebookPage, Icon: Facebook },
-                { label: "WhatsApp", href: settings.socialLinks?.whatsapp, Icon: MessageCircle },
+                { label: "WhatsApp", href: whatsappHref, Icon: MessageCircle },
                 { label: "Instagram", href: settings.socialLinks?.instagram, Icon: Instagram },
                 { label: "Facebook Group", href: settings.socialLinks?.facebookGroup, Icon: Users },
                 { label: "YouTube", href: settings.socialLinks?.youtube, Icon: Youtube }
