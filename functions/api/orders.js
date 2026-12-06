@@ -72,7 +72,7 @@ export async function onRequestPost({ request, env }) {
     }
     const deliverySettings = settingsResult.settings || {};
     const selectedArea = deliveryArea === "outsideDhaka" ? "outsideDhaka" : "insideDhaka";
-    const deliveryFee = Number(deliverySettings[selectedArea]);
+    let deliveryFee = Number(deliverySettings[selectedArea]);
     if (!Number.isInteger(deliveryFee) || deliveryFee < 0) {
       return json({ success: false, message: "ডেলিভারি চার্জ সঠিকভাবে সেট করা নেই।" }, 503);
     }
@@ -81,6 +81,10 @@ export async function onRequestPost({ request, env }) {
     const siteSettings = await settingsResponsePublic.json();
     const operations = siteSettings.operations || {};
     if (operations.maintenanceMode) return json({ success: false, message: "ওয়েবসাইটে সাময়িক রক্ষণাবেক্ষণ চলছে। এখন নতুন অর্ডার নেওয়া হচ্ছে না।" }, 503);
+    const shippingSettings = operations.shipping || {};
+    if (shippingSettings.enabled === false) return json({ success: false, message: "ডেলিভারি সাময়িকভাবে বন্ধ রয়েছে।" }, 503);
+    const freeShippingThreshold = Number(shippingSettings.freeShippingThreshold || 0);
+    if (freeShippingThreshold > 0 && subtotal >= freeShippingThreshold) deliveryFee = 0;
 
     const customerSession = await getCustomerSession(request, env);
     const validCustomerSession = customerSession && customerSession.phone === normalizeBangladeshPhone(customer.phone);
