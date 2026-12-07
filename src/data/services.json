@@ -1,5 +1,45 @@
 [
   {
+    "name": "ID Card – Laminating",
+    "slug": "id-card-laminating",
+    "category": "Print",
+    "icon": "printer",
+    "brand": "",
+    "price": 20,
+    "priceType": "fixed",
+    "oldPrice": "",
+    "shortDescription": "গুরুত্বপূর্ণ ID Card সুরক্ষিত রাখতে করিয়ে নিন উন্নতমানের ID Card লেমিনেটিং। ধুলাবালি, পানি ও দৈনন্দিন ব্যবহারের ক্ষতি থেকে কার্ড সুরক্ষায় সহায়ক।",
+    "description": "Digital Point থেকে ID Card লেমিনেটিং করিয়ে নিতে পারবেন। স্বচ্ছ লেমিনেশন কভারের মাধ্যমে ID Card-এর স্থায়িত্ব ও সুরক্ষা বাড়াতে সহায়তা করা হয়।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": "ID Card লেমিনেটিং, স্বচ্ছ লেমিনেশন কভার ব্যবহার, কার্ডের স্থায়িত্ব বৃদ্ধি এবং ধুলাবালি ও আর্দ্রতা থেকে সুরক্ষায় সহায়তা।",
+    "requiredDocuments": "লেমিনেটিং করার ID Card অথবা কার্ডের প্রিন্টেড কপি এবং প্রয়োজনীয় কপি সংখ্যা।",
+    "process": "গ্রাহক ID Card জমা দেবেন। কার্ডের সাইজ ও অবস্থা পরীক্ষা করে লেমিনেটিং করা হবে। কাজ সম্পন্ন হলে গ্রাহক কার্ড সংগ্রহ করবেন।",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "ID Card লেমিনেটিং সার্ভিস | Digital Point",
+      "en": "ID Card Laminating Service | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে ID Card লেমিনেটিং করিয়ে নিন। উন্নতমানের লেমিনেশন সার্ভিসের মাধ্যমে আপনার গুরুত্বপূর্ণ কার্ড সুরক্ষিত রাখুন।",
+      "en": "Get quality ID card lamination at Digital Point to help protect your important cards from everyday damage."
+    },
+    "deliveryTime": "5–10 minutes",
+    "id": "d2c81b08-bddc-486b-921d-cfe85e165d61",
+    "createdAt": "2026-12-07T12:45:53.897Z"
+  },
+  {
     "name": "Laminating – A4 (A4 লেমিনেটিং)",
     "slug": "laminating-a4-a4-লেমিনেটিং",
     "category": "Print",
