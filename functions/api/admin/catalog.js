@@ -22,6 +22,7 @@ async function githubRequest(env, path, options = {}) {
     ...options,
     headers: {
       Authorization: "Bearer " + env.GITHUB_TOKEN,
+      "User-Agent": "Digital-Point-Shop/1.0",
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
       ...(options.headers || {})
