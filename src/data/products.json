@@ -8,33 +8,35 @@
     "price": 550,
     "priceType": "fixed",
     "oldPrice": "800",
-    "stock": 0,
-    "shortDescription": "",
-    "description": "",
-    "image": "",
+    "stock": 5,
+    "shortDescription": "ANC সুবিধাযুক্ত AirPods Pro Wireless Earbuds। Type-C চার্জিং, ওয়্যারলেস অডিও এবং দৈনন্দিন ব্যবহারের জন্য আকর্ষণীয় ডিজাইন।",
+    "description": "AirPods Pro ANC Wireless Earbuds-এর মাধ্যমে উপভোগ করুন ওয়্যারলেস অডিও অভিজ্ঞতা। এতে রয়েছে ANC সুবিধা, Type-C চার্জিং এবং সহজে বহনযোগ্য চার্জিং কেস। গান শোনা, ভিডিও দেখা ও ফোনে কথা বলার জন্য উপযোগী।",
+    "image": "/uploads/1796658186433-2951eecf.webp",
     "images": [],
     "imageWebp": "",
     "imageAvif": "",
     "active": true,
     "featured": false,
     "newArrival": false,
-    "bestSeller": false,
+    "bestSeller": true,
     "popular": false,
     "available": true,
     "serviceMode": "online",
-    "features": [],
+    "features": [
+      "Active Noise Cancellation (ANC)\nWireless Bluetooth Connectivity\nType-C Charging\nCompact Charging Case\nMusic & Calling Support\nAvailable in Black and White"
+    ],
     "requiredDocuments": "",
     "process": "",
     "sku": "",
-    "purchasePrice": "",
-    "specifications": "",
+    "purchasePrice": "350",
+    "specifications": "Product Type\tTWS Earbuds\nConnectivity\tBluetooth\nNoise Cancellation\tANC\nCharging Port\tType-C\nColor\tBlack / White\nCharging Case\tIncluded",
     "seoTitle": {
-      "bn": "",
-      "en": ""
+      "bn": "AirPods Pro ANC Earbuds – Digital Point",
+      "en": "AirPods Pro ANC Wireless Earbuds | Digital Point"
     },
     "seoDescription": {
-      "bn": "",
-      "en": ""
+      "bn": "ANC সুবিধা ও Type-C চার্জিংসহ AirPods Pro Wireless Earbuds কিনুন Digital Point থেকে সাশ্রয়ী মূল্যে।",
+      "en": "Buy AirPods Pro ANC Wireless Earbuds with Type-C charging from Digital Point at an affordable price."
     },
     "id": "5069c875-b5e0-4a51-a415-1e842c2ae3dd",
     "createdAt": "2026-12-07T14:44:16.082Z"
