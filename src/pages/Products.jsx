@@ -8,7 +8,7 @@ import { useCommerce } from "../context/CommerceContext";
 
 const textOf = (value, language) => typeof value === "object" && value !== null ? value[language] || value.bn || value.en || "" : value || "";
 const activeProducts = products.filter(item => item.active !== false);
-const ProductGrid = ({items}) => <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{items.map(item => <ItemCard key={item.id} item={item} kind="product" />)}</div>;
+const ProductGrid = ({items}) => <div className="grid grid-cols-2 gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{items.map(item => <ItemCard key={item.id} item={item} kind="product" />)}</div>;
 
 export default function Products() {
   const { language, t } = useLanguage();
