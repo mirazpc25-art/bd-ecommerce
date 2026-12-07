@@ -1,1 +1,42 @@
-[]
+[
+  {
+    "name": "AirPods Pro – ANC",
+    "slug": "airpods-pro-anc",
+    "category": "Airpods",
+    "icon": "auto",
+    "brand": "",
+    "price": 550,
+    "priceType": "fixed",
+    "oldPrice": "800",
+    "stock": 0,
+    "shortDescription": "",
+    "description": "",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "",
+      "en": ""
+    },
+    "seoDescription": {
+      "bn": "",
+      "en": ""
+    },
+    "id": "5069c875-b5e0-4a51-a415-1e842c2ae3dd",
+    "createdAt": "2026-12-07T14:44:16.082Z"
+  }
+]
