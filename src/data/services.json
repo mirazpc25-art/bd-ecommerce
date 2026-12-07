@@ -1,5 +1,45 @@
 [
   {
+    "name": "TO-LET Writing (ভাড়া বিজ্ঞপ্তি তৈরি)",
+    "slug": "to-let-writing-ভাড়া-বিজ্ঞপ্তি-তৈরি",
+    "category": "Graphic",
+    "icon": "file-text",
+    "brand": "",
+    "price": 0,
+    "priceType": "custom",
+    "oldPrice": "30",
+    "shortDescription": "বাসা, ফ্ল্যাট বা রুম ভাড়ার জন্য আকর্ষণীয় ও সুন্দর TO-LET বিজ্ঞপ্তি তৈরি করে নিন।",
+    "description": "আপনার দেওয়া তথ্য অনুযায়ী বাসা, ফ্ল্যাট বা রুম ভাড়ার জন্য সুন্দর ও গোছানো TO-LET বিজ্ঞপ্তি তৈরি করে দেওয়া হবে। প্রয়োজন অনুযায়ী প্রিন্ট কপি সংগ্রহ করতে পারবেন।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "both",
+    "features": "আকর্ষণীয় TO-LET বিজ্ঞপ্তি তৈরি, প্রয়োজনীয় তথ্য সুন্দরভাবে সাজানো, যোগাযোগের নম্বর ও ঠিকানা সংযোজন এবং প্রিন্ট উপযোগী ডিজাইন।",
+    "requiredDocuments": "বাড়ির মালিকের নাম ও যোগাযোগ নম্বর, বাসার সম্পূর্ণ ঠিকানা, বাসার ধরন, ভাড়ার পরিমাণ, কয়টি রুম এবং বাসা ভাড়ার অন্যান্য শর্তাবলি।",
+    "process": "গ্রাহক বাসা ভাড়ার প্রয়োজনীয় তথ্য প্রদান করবেন। সেই তথ্য অনুযায়ী TO-LET বিজ্ঞপ্তি তৈরি ও সাজানো হবে। চূড়ান্ত ডিজাইন প্রস্তুত হলে ডিজিটাল ফাইল অথবা প্রিন্ট কপি প্রদান করা হবে।",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "TO-LET বিজ্ঞপ্তি তৈরি ও ডিজাইন | Digital Point",
+      "en": "TO-LET Notice Design & Writing Service | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে বাসা, ফ্ল্যাট বা রুম ভাড়ার জন্য সুন্দর ও আকর্ষণীয় TO-LET বিজ্ঞপ্তি তৈরি করিয়ে নিন। প্রয়োজন অনুযায়ী ডিজাইন ও প্রিন্ট সুবিধা।",
+      "en": "Digital Point থেকে বাসা, ফ্ল্যাট বা রুম ভাড়ার জন্য সুন্দর ও আকর্ষণীয় TO-LET বিজ্ঞপ্তি তৈরি করিয়ে নিন। প্রয়োজন অনুযায়ী ডিজাইন ও প্রিন্ট সুবিধা।"
+    },
+    "deliveryTime": "1 Hour To 1 Days",
+    "id": "8facc5e4-6487-436e-a094-b97e4be468ef",
+    "createdAt": "2026-12-07T13:25:55.544Z"
+  },
+  {
     "name": "Scanning (ডকুমেন্ট স্ক্যানিং)",
     "slug": "scanning-ডকুমেন্ট-স্ক্যানিং",
     "category": "Print",
