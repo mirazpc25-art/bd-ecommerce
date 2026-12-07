@@ -9,7 +9,9 @@ const serviceIconFor = item => { if (SERVICE_ICON_MAP[item.icon]) return SERVICE
 
 export default function ItemCard({item,kind}) {
  const {language,t}=useLanguage(); const {addItem,wishlist,comparison,toggleWishlist,toggleComparison}=useCommerce(); const [quick,setQuick]=useState(false); const navigate=useNavigate();
- const name=localized(item.name,language),description=localized(item.shortDescription||item.description,language);\n const imageUrl = item.image ? `${item.image}${item.image.includes("?")?"&":"?"}v=${encodeURIComponent(item.updatedAt||item.createdAt||"catalog")}` : "";\n const [imageFailed,setImageFailed]=useState(false);
+ const name=localized(item.name,language),description=localized(item.shortDescription||item.description,language);
+ const imageUrl = item.image ? `${item.image}${item.image.includes("?")?"&":"?"}v=${encodeURIComponent(item.updatedAt||item.createdAt||"catalog")}` : "";
+ const [imageFailed,setImageFailed]=useState(false);
  const detailPath=`/${kind==="product"?"products":"services"}/${encodeURIComponent(item.slug||item.id)}`;
  const Icon=kind==="product"?Package:serviceIconFor(item),price=Number(item.price||0),oldPrice=Number(item.oldPrice||0),discount=oldPrice>price&&price>0?Math.round((oldPrice-price)/oldPrice*100):0;
  const stock=Number(item.stock||0),outOfStock=kind==="product"&&stock<=0;
