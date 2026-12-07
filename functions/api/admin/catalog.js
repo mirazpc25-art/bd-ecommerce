@@ -43,8 +43,8 @@ export async function onRequestGet({ request, env }) {
       return [key, JSON.parse(new TextDecoder().decode(bytes))];
     }));
     return json({ success: true, catalog: Object.fromEntries(entries) });
-  } catch {
-    return json({ success: false, message: "GitHub থেকে Catalog লোড করা যায়নি। Token permission ও JSON ফাইল যাচাই করুন।" }, 502);
+  } catch (error) {
+    return json({ success: false, message: `GitHub থেকে Catalog লোড করা যায়নি: ${String(error?.message || "অজানা সমস্যা").slice(0, 180)}` }, 502);
   }
 }
 
@@ -65,7 +65,7 @@ export async function onRequestPost({ request, env }) {
     });
     await writeActivity(env, "Catalog updated", `${body.collection}: ${body.items.length} entries`);
     return json({ success: true, commit: saved.commit?.sha || "", message: "GitHub-এ সংরক্ষণ হয়েছে। Cloudflare deployment শেষ হলে সাইটে পরিবর্তন দেখা যাবে।" });
-  } catch {
-    return json({ success: false, message: "Catalog সংরক্ষণ করা যায়নি। GitHub token-এ Contents Read and write permission আছে কি না দেখুন।" }, 502);
+  } catch (error) {
+    return json({ success: false, message: `Catalog সংরক্ষণ করা যায়নি: ${String(error?.message || "অজানা সমস্যা").slice(0, 180)}` }, 502);
   }
 }
