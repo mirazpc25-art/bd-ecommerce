@@ -1,5 +1,46 @@
 [
   {
+    "name": "Black & White Print (সাদা-কালো প্রিন্ট)",
+    "slug": "black-white-print-সাদা-কালো-প্রিন্ট",
+    "category": "Print",
+    "icon": "printer",
+    "brand": "",
+    "price": 5,
+    "priceType": "fixed",
+    "oldPrice": "",
+    "shortDescription": "প্রয়োজনীয় ডকুমেন্ট, নোট ও অন্যান্য কাগজপত্র সাশ্রয়ী মূল্যে পরিষ্কার ও মানসম্মত সাদা-কালো প্রিন্ট করুন।",
+    "description": "Digital Point থেকে PDF, Word ও অন্যান্য ডকুমেন্টের সাদা-কালো প্রিন্ট নিতে পারবেন। প্রয়োজন অনুযায়ী A4 কাগজে পরিষ্কারভাবে প্রিন্ট করে দেওয়া হয়।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "both",
+    "features": "পরিষ্কার সাদা-কালো প্রিন্ট\nA4 কাগজে প্রিন্ট সুবিধা\nPDF ও Word ফাইল প্রিন্ট\nপ্রয়োজন অনুযায়ী একাধিক কপি\nদ্রুত প্রিন্ট সার্ভিস",
+    "requiredDocuments": "প্রিন্ট করার PDF, Word বা প্রয়োজনীয় ফাইল\nপ্রিন্টের পৃষ্ঠা সংখ্যা\nনির্দিষ্ট পৃষ্ঠা নির্বাচন (প্রযোজ্য হলে)\nকপি সংখ্যা",
+    "process": "প্রিন্টের ফাইল বা ডকুমেন্ট প্রদান করুন।\nপৃষ্ঠা সংখ্যা ও কপি নির্ধারণ করুন।\nনির্ধারিত মূল্য পরিশোধ করুন।\nপ্রিন্ট সম্পন্ন হলে সংগ্রহ করু",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "সাদা-কালো প্রিন্ট সার্ভিস | Digital Point",
+      "en": "Black & White Printing Service | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে সাশ্রয়ী মূল্যে PDF, Word ও অন্যান্য ডকুমেন্টের পরিষ্কার সাদা-কালো প্রিন্ট নিন। দ্রুত ও মানসম্মত প্রিন্টিং সার্ভিস।",
+      "en": "Get clear and affordable black & white printing at Digital Point. Fast and reliable printing for PDF, Word and other documents."
+    },
+    "deliveryTime": "30 Minutes",
+    "requirements": "প্রিন্ট করার PDF, Word বা প্রয়োজনীয় ফাইল    প্রিন্টের পৃষ্ঠা সংখ্যা    নির্দিষ্ট পৃষ্ঠা নির্বাচন (প্রযোজ্য হলে)    কপি সংখ্যা",
+    "id": "c6df17a3-897d-4b62-a87b-7b5bdf223419",
+    "createdAt": "2026-12-07T12:29:19.111Z"
+  },
+  {
     "name": "Professional CV – 3 Page",
     "slug": "professional-cv-3-page",
     "category": "CV ",
