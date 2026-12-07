@@ -1,5 +1,45 @@
 [
   {
+    "name": "NID Card Download",
+    "slug": "nid-card-download",
+    "category": "Online",
+    "icon": "id-card",
+    "brand": "",
+    "price": 0,
+    "priceType": "custom",
+    "oldPrice": "150",
+    "shortDescription": "অনলাইনে জাতীয় পরিচয়পত্রের (NID) কপি ডাউনলোড ও সংগ্রহের কাজে প্রয়োজনীয় সহযোগিতা নিন Digital Point থেকে।",
+    "description": "জাতীয় পরিচয়পত্রের অনলাইন কপি সংগ্রহের জন্য প্রয়োজনীয় প্রক্রিয়ায় সহযোগিতা করা হয়। গ্রাহকের নিজস্ব তথ্য ও অনুমোদিত অ্যাকাউন্ট ব্যবহার করে NID কপি ডাউনলোড করে PDF ফরম্যাটে প্রদান করা হয়।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "both",
+    "features": "অনলাইন NID কপি ডাউনলোডে সহযোগিতা, PDF ফরম্যাটে কপি প্রদান, প্রয়োজনীয় তথ্য যাচাইয়ে সহায়তা এবং অনলাইন প্রক্রিয়ায় নির্দেশনা।",
+    "requiredDocuments": "জাতীয় পরিচয়পত্র নম্বর অথবা ভোটার নিবন্ধন স্লিপ নম্বর, জন্মতারিখ এবং প্রয়োজন অনুযায়ী গ্রাহকের নিজস্ব NID অ্যাকাউন্টে প্রবেশের ব্যবস্থা।",
+    "process": "গ্রাহক প্রয়োজনীয় তথ্য ও ডকুমেন্ট প্রদান করবেন। এরপর সরকারি NID পোর্টালের মাধ্যমে পরিচয় যাচাই ও প্রয়োজনীয় প্রক্রিয়া সম্পন্ন করা হবে। কপি ডাউনলোড করা সম্ভব হলে PDF ফাইল গ্রাহককে প্রদান করা হবে।",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "অনলাইন NID কার্ড ডাউনলোড সার্ভিস | Digital Point",
+      "en": "Online NID Card Download Service | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে জাতীয় পরিচয়পত্রের (NID) অনলাইন কপি ডাউনলোডের সহযোগিতা নিন। প্রয়োজনীয় প্রক্রিয়া সম্পন্ন করে PDF কপি সংগ্রহ করুন।",
+      "en": "Get assistance with downloading your online National ID (NID) card copy from Digital Point. Receive your available NID copy in PDF format."
+    },
+    "deliveryTime": "30 Minute",
+    "id": "8f26067f-d21c-40bd-96b9-5de939999ada",
+    "createdAt": "2026-12-07T13:14:05.923Z"
+  },
+  {
     "name": "Passport Size Photo – 8 Pcs",
     "slug": "passport-size-photo-4-pcs",
     "category": "Print",
