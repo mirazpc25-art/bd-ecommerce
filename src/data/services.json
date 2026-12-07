@@ -1,1 +1,40 @@
-[]
+[
+  {
+    "name": "Professional CV – 1 Page",
+    "slug": "professional-cv-1-page",
+    "category": "CV ",
+    "brand": "",
+    "price": 100,
+    "priceType": "fixed",
+    "oldPrice": "",
+    "shortDescription": "আপনার ব্যক্তিগত তথ্য, শিক্ষাগত যোগ্যতা ও দক্ষতা সুন্দরভাবে উপস্থাপন করে তৈরি করুন আধুনিক ও প্রফেশনাল ১ পৃষ্ঠার CV। সংক্ষিপ্ত, পরিপাটি এবং চাকরির আবেদনের উপযোগী ডিজাইনে সাজানো হবে আপনার CV।",
+    "description": "Professional CV – 1 Page সার্ভিসের মাধ্যমে আপনার প্রয়োজনীয় তথ্য এক পৃষ্ঠার মধ্যে সুন্দর ও সুশৃঙ্খলভাবে উপস্থাপন করা হবে।\n\nআপনার ব্যক্তিগত পরিচিতি, Career Objective, Educational Qualification, Skills এবং Work Experience (যদি থাকে) গুরুত্ব অনুযায়ী সাজিয়ে একটি আধুনিক ও প্রফেশনাল CV তৈরি করা হবে।\n\nযারা সংক্ষিপ্ত, সহজে পড়ার উপযোগী এবং পরিচ্ছন্ন ডিজাইনের CV পছন্দ করেন, তাদের জন্য এই সার্ভিসটি উপযোগী।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": "আধুনিক ডিজাইনের ১ পৃষ্ঠার Professional CV।\nPersonal Information সংযোজন।\nCareer Objective / Professional Summary।\nEducational Qualification।\nWork Experience (যদি থাকে)।\nTechnical & Professional Skills।\nTraining & Certification (যদি থাকে)।\nLanguage Proficiency।\nপ্রয়োজন অনুযায়ী Reference।\nসুন্দর ও গোছানো Layout।",
+    "requiredDocuments": "সম্পূর্ণ নাম ও যোগাযোগের তথ্য।\nশিক্ষাগত যোগ্যতার তথ্য।\nপাসপোর্ট সাইজ ছবি (ঐচ্ছিক)।\nকাজের অভিজ্ঞতা (যদি থাকে)।\nদক্ষতা ও প্রশিক্ষণের তথ্য (যদি থাকে)।",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "পেশাদার সিভি ডিজাইন – ১ পৃষ্ঠা | ডিজিটাল পয়েন্ট",
+      "en": "Professional CV Design – 1 Page | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে তৈরি করুন আধুনিক ও প্রফেশনাল ১ পৃষ্ঠার CV। চাকরির আবেদনের জন্য সুন্দর ডিজাইন ও গোছানো তথ্য উপস্থাপনা।",
+      "en": "Create a modern, professional one-page CV with Digital Point. Featuring an attractive design and well-organized information—perfect for job applications."
+    },
+    "id": "f6d33149-05a3-4b60-97ef-87cef88b52ed",
+    "createdAt": "2026-12-07T07:15:05.395Z"
+  }
+]
