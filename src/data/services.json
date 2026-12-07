@@ -1,5 +1,45 @@
 [
   {
+    "name": "Scanning (ডকুমেন্ট স্ক্যানিং)",
+    "slug": "scanning-ডকুমেন্ট-স্ক্যানিং",
+    "category": "Print",
+    "icon": "scan-line",
+    "brand": "",
+    "price": 10,
+    "priceType": "fixed",
+    "oldPrice": "20",
+    "shortDescription": "প্রয়োজনীয় কাগজপত্র, সার্টিফিকেট ও অন্যান্য ডকুমেন্ট স্ক্যান করে পরিষ্কার ডিজিটাল PDF বা ইমেজ ফাইল সংগ্রহ করুন।",
+    "description": "Digital Point থেকে প্রয়োজনীয় কাগজপত্র ও ডকুমেন্ট স্ক্যান করে ডিজিটাল ফরম্যাটে সংগ্রহ করতে পারবেন। স্ক্যান করা ফাইল PDF অথবা JPG ফরম্যাটে প্রদান করা হবে",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "both",
+    "features": "পরিষ্কার ও মানসম্মত ডকুমেন্ট স্ক্যানিং, PDF ও JPG ফরম্যাটে ফাইল প্রদান, একাধিক পৃষ্ঠা স্ক্যান এবং ডিজিটাল ফাইল সংগ্রহের সুবিধা।",
+    "requiredDocuments": "স্ক্যান করার মূল কাগজপত্র বা ডকুমেন্ট, প্রয়োজনীয় পৃষ্ঠা সংখ্যা এবং পছন্দের ফাইল ফরম্যাট (PDF অথবা JPG)।",
+    "process": "গ্রাহক প্রয়োজনীয় ডকুমেন্ট প্রদান করবেন। ডকুমেন্টগুলো স্ক্যান করে ডিজিটাল ফাইলে রূপান্তর করা হবে। এরপর নির্ধারিত ফরম্যাটে ফাইল প্রদান করা হবে।",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "ডকুমেন্ট স্ক্যানিং সার্ভিস | Digital Point",
+      "en": "Document Scanning Service | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে সার্টিফিকেট, প্রয়োজনীয় কাগজপত্র ও ডকুমেন্ট স্ক্যান করে PDF অথবা JPG ফরম্যাটে সংগ্রহ করুন। দ্রুত ও মানসম্মত স্ক্যানিং সার্ভিস।",
+      "en": "Get your important documents, certificates and papers scanned at Digital Point. Receive clear digital files in PDF or JPG format."
+    },
+    "deliveryTime": "10 Minute",
+    "id": "bfb334ac-0850-4f89-a646-44445e8867a7",
+    "createdAt": "2026-12-07T13:16:45.366Z"
+  },
+  {
     "name": "NID Card Download",
     "slug": "nid-card-download",
     "category": "Online",
