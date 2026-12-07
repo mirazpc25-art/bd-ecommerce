@@ -1,5 +1,45 @@
 [
   {
+    "name": "Passport Size Photo – 4 Pcs",
+    "slug": "passport-size-photo-4-pcs",
+    "category": "Print",
+    "icon": "camera",
+    "brand": "",
+    "price": 50,
+    "priceType": "fixed",
+    "oldPrice": "",
+    "shortDescription": "পাসপোর্ট, চাকরির আবেদন ও বিভিন্ন প্রয়োজনীয় কাজে ব্যবহারের জন্য তৈরি করুন সুন্দর ও মানসম্মত ৪ কপি পাসপোর্ট সাইজ ছবি।",
+    "description": "আপনার দেওয়া ছবি থেকে প্রয়োজন অনুযায়ী পাসপোর্ট সাইজের ছবি তৈরি ও প্রিন্ট করে দেওয়া হবে। ছবির ব্যাকগ্রাউন্ড ও প্রয়োজনীয় সাইজ ঠিক করে ৪ কপি ছবি সরবরাহ করা হবে।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "both",
+    "features": "৪ কপি পাসপোর্ট সাইজ ছবি, প্রয়োজন অনুযায়ী ছবির ব্যাকগ্রাউন্ড পরিবর্তন, নির্দিষ্ট সাইজে ছবি প্রস্তুত এবং উন্নতমানের ফটো প্রিন্ট।",
+    "requiredDocuments": "গ্রাহকের সাম্প্রতিক পরিষ্কার ছবি অথবা সরাসরি ছবি তোলার জন্য উপস্থিতি। ছবির নির্দিষ্ট সাইজ ও ব্যাকগ্রাউন্ডের নির্দেশনা (প্রযোজ্য ক্ষেত্রে)।",
+    "process": "গ্রাহক ছবি প্রদান করবেন অথবা দোকানে ছবি তুলবেন। প্রয়োজন অনুযায়ী ছবির সাইজ ও ব্যাকগ্রাউন্ড ঠিক করা হবে। এরপর ছবি প্রিন্ট করে ৪ কপি সরবরাহ করা হবে।",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "৪ কপি পাসপোর্ট সাইজ ছবি তৈরি | Digital Point",
+      "en": "Passport Size Photo Printing – 4 Copies | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে তৈরি ও প্রিন্ট করিয়ে নিন ৪ কপি পাসপোর্ট সাইজ ছবি। প্রয়োজন অনুযায়ী ছবির সাইজ ও ব্যাকগ্রাউন্ড ঠিক করার সুবিধা।",
+      "en": "Get 4 copies of passport-size photos at Digital Point with photo resizing, background adjustment and quality printing."
+    },
+    "deliveryTime": "10–20 minutes",
+    "id": "0f114715-ca1c-46e9-bd38-c76988b232ea",
+    "createdAt": "2026-12-07T12:52:05.457Z"
+  },
+  {
     "name": "ID Card – Laminating",
     "slug": "id-card-laminating",
     "category": "Print",
