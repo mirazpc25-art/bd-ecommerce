@@ -1,5 +1,45 @@
 [
   {
+    "name": "Document Color Print (রঙিন প্রিন্ট)",
+    "slug": "document-color-print-রঙিন-প্রিন্ট",
+    "category": "Print",
+    "icon": "printer",
+    "brand": "",
+    "price": 10,
+    "priceType": "fixed",
+    "oldPrice": "",
+    "shortDescription": "প্রয়োজনীয় ছবি, ডকুমেন্ট, প্রজেক্ট ও অন্যান্য কাগজপত্র উজ্জ্বল রঙে পরিষ্কার ও মানসম্মতভাবে প্রিন্ট করুন।",
+    "description": "Digital Point থেকে ছবি, PDF, Word ও অন্যান্য ডকুমেন্টের কালার প্রিন্ট নিতে পারবেন। প্রয়োজন অনুযায়ী A4 কাগজে সুন্দর ও পরিষ্কারভাবে রঙিন প্রিন্ট করে দেওয়া হয়।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "both",
+    "features": "মানসম্মত কালার প্রিন্ট\nA4 কাগজে রঙিন প্রিন্ট\nছবি ও ডকুমেন্ট প্রিন্ট\nPDF ও Word ফাইল প্রিন্ট\nপ্রয়োজন অনুযায়ী একাধিক কপি\nদ্রুত প্রিন্ট সার্ভিস",
+    "requiredDocuments": "প্রিন্ট করার PDF, Word, JPG বা PNG ফাইল\nপ্রিন্টের পৃষ্ঠা সংখ্যা\nকপি সংখ্যা\nনির্দিষ্ট পৃষ্ঠা নির্বাচন (প্রযোজ্য হলে)",
+    "process": "প্রিন্টের ফাইল বা ডকুমেন্ট প্রদান করুন।\nপৃষ্ঠা সংখ্যা ও কপি নির্ধারণ করুন।\nপ্রিন্টের ধরন ও মূল্য নিশ্চিত করুন।\nপ্রিন্ট সম্পন্ন হলে সংগ্রহ করুন।",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "কালার প্রিন্ট সার্ভিস | Digital Point",
+      "en": "Color Printing Service | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে ছবি, PDF ও অন্যান্য ডকুমেন্টের মানসম্মত কালার প্রিন্ট নিন। সাশ্রয়ী মূল্যে দ্রুত ও পরিষ্কার রঙিন প্রিন্টিং সার্ভিস।",
+      "en": "Get high-quality color printing for photos, PDFs and documents at Digital Point. Affordable, fast and reliable color printing services."
+    },
+    "deliveryTime": "30 Minutes",
+    "id": "1510fcbd-8717-44bd-ae30-2160ba8f8c6c",
+    "createdAt": "2026-12-07T12:33:38.604Z"
+  },
+  {
     "name": "Black & White Print (সাদা-কালো প্রিন্ট)",
     "slug": "black-white-print-সাদা-কালো-প্রিন্ট",
     "category": "Print",
