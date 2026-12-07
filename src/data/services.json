@@ -1,5 +1,45 @@
 [
   {
+    "name": "Laminating – A4 (A4 লেমিনেটিং)",
+    "slug": "laminating-a4-a4-লেমিনেটিং",
+    "category": "Print",
+    "icon": "printer",
+    "brand": "",
+    "price": 30,
+    "priceType": "fixed",
+    "oldPrice": "",
+    "shortDescription": "গুরুত্বপূর্ণ কাগজপত্র ও ডকুমেন্ট সুরক্ষিত রাখতে A4 সাইজের লেমিনেটিং করিয়ে নিন। ধুলাবালি, পানি ও ভাঁজের ক্ষতি থেকে কাগজ সুরক্ষায় সহায়ক।",
+    "description": "Digital Point থেকে A4 সাইজের প্রয়োজনীয় কাগজপত্র ও ডকুমেন্ট লেমিনেটিং করিয়ে নিতে পারবেন। লেমিনেটিংয়ের মাধ্যমে ডকুমেন্টের স্থায়িত্ব ও সুরক্ষা বাড়াতে সহায়তা করে।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "both",
+    "features": "A4 সাইজের কাগজ লেমিনেটিং\nস্বচ্ছ লেমিনেশন কভার ব্যবহার\nডকুমেন্টের সুরক্ষা ও স্থায়িত্ব বৃদ্ধি\nপানি ও ধুলাবালি থেকে সুরক্ষায় সহায়ক\nদ্রুত লেমিনেটিং সার্ভিস",
+    "requiredDocuments": "- লেমিনেটিং করার A4 সাইজের কাগজ বা ডকুমেন্ট\n- প্রয়োজনীয় কপি সংখ্যা",
+    "process": "1. লেমিনেটিং করার ডকুমেন্ট জমা দিন।\n2. ডকুমেন্টের অবস্থা ও সাইজ পরীক্ষা করা হবে।\n3. লেমিনেটিং সম্পন্ন করা হবে।\n4. কাজ শেষ হলে ডকুমেন্ট সংগ্রহ করুন।",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "A4 লেমিনেটিং সার্ভিস | Digital Point",
+      "en": "A4 Paper Laminating Service | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে A4 সাইজের গুরুত্বপূর্ণ কাগজপত্র ও ডকুমেন্ট লেমিনেটিং করিয়ে নিন। ডকুমেন্টের সুরক্ষা ও স্থায়িত্ব বাড়াতে নির্ভরযোগ্য সার্ভিস।",
+      "en": "Get A4 document lamination at Digital Point. Protect your important papers from dust, moisture and everyday damage with quality lamination."
+    },
+    "deliveryTime": "20 Minute",
+    "id": "a36d9186-479d-43d6-af12-d4124e584904",
+    "createdAt": "2026-12-07T12:40:49.581Z"
+  },
+  {
     "name": "Document Color Print (রঙিন প্রিন্ট)",
     "slug": "document-color-print-রঙিন-প্রিন্ট",
     "category": "Print",
