@@ -1,5 +1,45 @@
 [
   {
+    "name": "ID Card Design",
+    "slug": "id-card-design",
+    "category": "Graphic",
+    "icon": "image",
+    "brand": "",
+    "price": 0,
+    "priceType": "custom",
+    "oldPrice": "100",
+    "shortDescription": "প্রতিষ্ঠান, স্কুল, কলেজ, অফিস বা ব্যক্তিগত ব্যবহারের জন্য প্রয়োজন অনুযায়ী আকর্ষণীয় ও প্রফেশনাল ID Card ডিজাইন করা হয়।",
+    "description": "আপনার প্রয়োজন অনুযায়ী সুন্দর ও প্রফেশনাল ID Card ডিজাইন করে দেওয়া হয়। ডিজাইনে নাম, ছবি, পদবি, প্রতিষ্ঠানের নাম, লোগো ও প্রয়োজনীয় তথ্য যুক্ত করা যাবে।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "both",
+    "features": "প্রফেশনাল ID Card ডিজাইন\nনাম, ছবি ও পদবি সংযুক্ত\nপ্রতিষ্ঠানের লোগো ও তথ্য যুক্ত\nপ্রয়োজন অনুযায়ী কাস্টম ডিজাইন\nপ্রিন্ট উপযোগী ফাইল সরবরাহ",
+    "requiredDocuments": "ব্যক্তির নাম ও পদবি, প্রতিষ্ঠানের নাম, ছবি, লোগো (যদি থাকে), প্রয়োজনীয় অন্যান্য তথ্য এবং পছন্দের ডিজাইন বা নমুনা (যদি থাকে)।",
+    "process": "প্রয়োজনীয় তথ্য ও ছবি জমা দিন। আপনার চাহিদা অনুযায়ী ID Card ডিজাইন করা হবে। ডিজাইন যাচাই ও প্রয়োজনীয় সংশোধনের পর ফাইনাল ফাইল সরবরাহ করা হবে।",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "প্রফেশনাল আইডি কার্ড ডিজাইন | Digital Point",
+      "en": "Professional ID Card Design Service | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "স্কুল, কলেজ, অফিস ও প্রতিষ্ঠানের জন্য সুন্দর ও প্রফেশনাল ID Card ডিজাইন করুন Digital Point থেকে।",
+      "en": "Get professional custom ID card design for schools, colleges, offices and organizations from Digital Point."
+    },
+    "deliveryTime": "1 Hour To 1 Days",
+    "id": "b5fe426b-70bc-4a10-8bd7-cbe653bf5959",
+    "createdAt": "2026-12-07T13:29:43.267Z"
+  },
+  {
     "name": "TO-LET Writing (ভাড়া বিজ্ঞপ্তি তৈরি)",
     "slug": "to-let-writing-ভাড়া-বিজ্ঞপ্তি-তৈরি",
     "category": "Graphic",
