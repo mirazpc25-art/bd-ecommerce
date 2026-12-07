@@ -1,5 +1,46 @@
 [
   {
+    "name": "Professional CV – 2 Page",
+    "slug": "professional-cv-2-page",
+    "category": "CV ",
+    "icon": "file-text",
+    "brand": "",
+    "price": 150,
+    "priceType": "fixed",
+    "oldPrice": "180",
+    "shortDescription": "আপনার ব্যক্তিগত তথ্য, শিক্ষাগত যোগ্যতা ও দক্ষতা দিয়ে তৈরি করুন সুন্দর ও আধুনিক ২ পৃষ্ঠার প্রফেশনাল CV।",
+    "description": "আপনার দেওয়া তথ্য অনুযায়ী আধুনিক ও প্রফেশনাল ডিজাইনে ২ পৃষ্ঠার CV তৈরি করে দেওয়া হবে। চাকরির আবেদনের উপযোগী করে প্রয়োজনীয় তথ্য সুন্দরভাবে সাজিয়ে PDF ফাইল প্রদান করা হবে।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": "২ পৃষ্ঠার প্রফেশনাল CV তৈরি\nআধুনিক ও আকর্ষণীয় ডিজাইন\nশিক্ষাগত যোগ্যতা ও দক্ষতা সংযোজন\nকাজের অভিজ্ঞতা যুক্ত করার সুবিধা\nPDF ফরম্যাটে ফাইল প্রদান",
+    "requiredDocuments": "শিক্ষাগত যোগ্যতার তথ্য বা সনদ\nসাম্প্রতিক পাসপোর্ট সাইজ ছবি (প্রয়োজন অনুযায়ী)\nপূর্বের CV (থাকলে)",
+    "process": "গ্রাহক প্রয়োজনীয় তথ্য ও ডকুমেন্ট পাঠাবেন।\nতথ্য অনুযায়ী CV তৈরি করা হবে।\nগ্রাহককে CV দেখানো হবে।\nপ্রয়োজনীয় সংশোধন শেষে PDF ফাইল প্রদান করা হবে।",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "২ পৃষ্ঠার প্রফেশনাল CV তৈরি | Digital Point",
+      "en": "Professional 2 Page CV Design & Creation | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে তৈরি করিয়ে নিন আধুনিক ও প্রফেশনাল ২ পৃষ্ঠার CV। চাকরির আবেদনের উপযোগী CV PDF ফরম্যাটে সংগ্রহ করুন।",
+      "en": "Get a professionally designed 2-page CV from Digital Point. Perfect for job applications, delivered in PDF format."
+    },
+    "deliveryTime": "2 Hour",
+    "requirements": "সম্পূর্ণ নাম ও ব্যক্তিগত তথ্য মোবাইল নম্বর ও ইমেইল শিক্ষাগত যোগ্যতার তথ্য কাজের অভিজ্ঞতা (যদি থাকে) দক্ষতা ও অন্যান্য প্রয়োজনীয় তথ্য পাসপোর্ট সাইজ ছবি (প্রয়োজন অনুযায়ী)",
+    "id": "993a7800-b48a-4efc-9f0a-a040a2d14a82",
+    "createdAt": "2026-12-07T12:15:35.261Z"
+  },
+  {
     "name": "Professional CV – 1 Page",
     "slug": "professional-cv-1-page",
     "category": "CV ",
