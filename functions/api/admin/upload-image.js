@@ -9,7 +9,7 @@ export async function onRequestPost({request,env}){
   const bytes=Uint8Array.from(atob(raw),ch=>ch.charCodeAt(0));if(bytes.length>5*1024*1024)return json({success:false,message:"ছবির সাইজ 5MB-এর বেশি।"},413);
   const filename="public/uploads/"+Date.now()+"-"+crypto.randomUUID().slice(0,8)+"."+allowed[mime];
   const encoded=raw;
-  const response=await fetch("https://api.github.com/repos/mirazpc25-art/bd-ecommerce/contents/"+filename,{method:"PUT",headers:{Authorization:"Bearer "+env.GITHUB_TOKEN,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:JSON.stringify({message:"Upload catalog image",content:encoded,branch:"main"})});
+  const response=await fetch("https://api.github.com/repos/mirazpc25-art/bd-ecommerce/contents/"+filename,{method:"PUT",headers:{Authorization:"Bearer "+env.GITHUB_TOKEN,"User-Agent":"Digital-Point-Shop/1.0",Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:JSON.stringify({message:"Upload catalog image",content:encoded,branch:"main"})});
   const data=await response.json().catch(()=>null);if(!response.ok)return json({success:false,message:data?.message||"GitHub-এ ছবি সংরক্ষণ হয়নি।"},502);
   return json({success:true,path:"/"+filename.replace(/^public\//,""),commit:data.commit?.sha||""},201);
  }catch{return json({success:false,message:"ছবি আপলোড করা যায়নি।"},500);}
