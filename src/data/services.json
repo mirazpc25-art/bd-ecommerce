@@ -1,5 +1,46 @@
 [
   {
+    "name": "Professional CV – 3 Page",
+    "slug": "professional-cv-3-page",
+    "category": "CV ",
+    "icon": "file-text",
+    "brand": "",
+    "price": 220,
+    "priceType": "fixed",
+    "oldPrice": "250",
+    "shortDescription": "আধুনিক ডিজাইনে আপনার ব্যক্তিগত তথ্য, শিক্ষাগত যোগ্যতা, দক্ষতা ও অভিজ্ঞতা দিয়ে তৈরি করুন সুন্দর ও প্রফেশনাল ৩ পৃষ্ঠার CV।",
+    "description": "আপনার প্রয়োজনীয় তথ্য অনুযায়ী আকর্ষণীয় ডিজাইনে ৩ পৃষ্ঠার প্রফেশনাল CV তৈরি করে দেওয়া হবে। চাকরির আবেদনের উপযোগী করে তথ্যগুলো সুন্দরভাবে সাজিয়ে PDF ফাইল প্রদান করা হবে।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": "৩ পৃষ্ঠার প্রফেশনাল CV তৈরি\nআধুনিক ও আকর্ষণীয় ডিজাইন\nশিক্ষাগত যোগ্যতার বিস্তারিত সংযোজন\nকাজের অভিজ্ঞতা ও দক্ষতা যুক্ত করা\nপ্রশিক্ষণ ও অন্যান্য তথ্য সংযোজন\nPDF ফরম্যাটে ফাইল প্রদান",
+    "requiredDocuments": "শিক্ষাগত যোগ্যতার তথ্য বা সনদ\nসাম্প্রতিক পাসপোর্ট সাইজ ছবি (প্রয়োজন অনুযায়ী)\nকাজের অভিজ্ঞতার তথ্য (যদি থাকে)\nপূর্বের CV (থাকলে)",
+    "process": "গ্রাহক প্রয়োজনীয় তথ্য ও ডকুমেন্ট পাঠাবেন।\nতথ্য অনুযায়ী ৩ পৃষ্ঠার CV তৈরি করা হবে।\nগ্রাহককে CV দেখানো হবে।\nপ্রয়োজনীয় সংশোধন শেষে PDF ফাইল প্রদান করা হবে।",
+    "sku": "",
+    "purchasePrice": "",
+    "specifications": "",
+    "seoTitle": {
+      "bn": "৩ পৃষ্ঠার প্রফেশনাল CV তৈরি | Digital Point",
+      "en": "Professional 3 Page CV Design & Creation | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "Digital Point থেকে তৈরি করিয়ে নিন আধুনিক ও প্রফেশনাল ৩ পৃষ্ঠার CV। শিক্ষাগত যোগ্যতা, দক্ষতা ও অভিজ্ঞতা সুন্দরভাবে সাজিয়ে PDF ফাইল সংগ্রহ করুন।",
+      "en": "Get a professionally designed 3-page CV from Digital Point. Showcase your education, skills and work experience in a well-organized PDF."
+    },
+    "deliveryTime": "2 Hour",
+    "requirements": "সম্পূর্ণ নাম ও ব্যক্তিগত তথ্য    মোবাইল নম্বর ও ইমেইল    শিক্ষাগত যোগ্যতার তথ্য    কাজের অভিজ্ঞতার বিবরণ (যদি থাকে)    দক্ষতা ও প্রশিক্ষণের তথ্য    পাসপোর্ট সাইজ ছবি (প্রয়োজন অনুযায়ী)",
+    "id": "4b8ed5f5-9284-45ca-907d-89fdecb59c74",
+    "createdAt": "2026-12-07T12:20:43.770Z"
+  },
+  {
     "name": "Professional CV – 2 Page",
     "slug": "professional-cv-2-page",
     "category": "CV ",
