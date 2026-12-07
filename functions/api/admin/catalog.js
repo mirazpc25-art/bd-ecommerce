@@ -27,8 +27,14 @@ async function githubRequest(env, path, options = {}) {
       ...(options.headers || {})
     }
   });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.message || "GitHub request failed");
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { /* Keep a short response preview for diagnosis. */ }
+  if (!response.ok) {
+    const detail = data?.message || raw?.replace(/\\s+/g, " ").slice(0, 140) || "কোনো বিস্তারিত বার্তা পাওয়া যায়নি";
+    throw new Error(`GitHub API HTTP ${response.status}: ${detail}`);
+  }
+  if (!data) throw new Error(`GitHub API HTTP ${response.status}: JSON response পাওয়া যায়নি`);
   return data;
 }
 
