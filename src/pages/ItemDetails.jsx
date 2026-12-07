@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ShoppingCart, Package, Wrench, Zap } from "lucide-react";
+import { ArrowLeft, ShoppingCart, Package, Wrench, Zap, FileText, Printer, ScanLine, IdCard, Camera, FileSignature, Globe, Keyboard, MonitorCog, Smartphone, ShieldCheck, ClipboardList, Image as ImageIcon } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useCommerce } from "../context/CommerceContext";
 import products from "../data/products.json";
@@ -8,6 +8,9 @@ import services from "../data/services.json";
 
 const localized = (value, language) => Array.isArray(value) ? value : typeof value === "object" && value !== null ? value[language] || value.bn || value.en || "" : value || "";
 const listLines = value => (Array.isArray(value) ? value : String(value || "").split(/\n|,/)).map(x=>String(x).trim()).filter(Boolean);
+const SERVICE_ICON_MAP = {"file-text":FileText,printer:Printer,"scan-line":ScanLine,"id-card":IdCard,camera:Camera,"file-signature":FileSignature,globe:Globe,keyboard:Keyboard,"monitor-cog":MonitorCog,smartphone:Smartphone,"shield-check":ShieldCheck,"clipboard-list":ClipboardList,image:ImageIcon};
+const serviceIconFor = item => { if (SERVICE_ICON_MAP[item.icon]) return SERVICE_ICON_MAP[item.icon]; const s = `${localized(item.name,"bn")} ${localized(item.category,"bn")}`.toLowerCase(); if (/cv|resume|চাকরি/.test(s)) return FileText; if (/print|প্রিন্ট|লেমিনেট|laminat|ফটোকপি/.test(s)) return Printer; if (/scan|স্ক্যান/.test(s)) return ScanLine; if (/nid|আইডি|id card|কার্ড/.test(s)) return IdCard; if (/photo|ছবি|পাসপোর্ট সাইজ/.test(s)) return Camera; if (/typing|টাইপিং/.test(s)) return Keyboard; if (/online|অনলাইন|application|আবেদন|passport|পাসপোর্ট|birth|জন্ম/.test(s)) return Globe; if (/design|ডিজাইন|গ্রাফিক/.test(s)) return ImageIcon; if (/bio.?data|বায়োডাটা|to-let|ভাড়া|চুক্তি/.test(s)) return FileSignature; if (/software|কম্পিউটার|computer|মোবাইল|mobile/.test(s)) return MonitorCog; return ClipboardList; };
+
 
 export default function ItemDetails({ kind }) {
   const { id } = useParams(), navigate=useNavigate();
@@ -16,7 +19,7 @@ export default function ItemDetails({ kind }) {
   const items = kind === "product" ? products : services;
   const item = items.find(entry => String(entry.id) === id || String(entry.slug) === id);
   const [quantity,setQuantity]=useState(1),[activeImage,setActiveImage]=useState(0);
-  const Icon = kind === "product" ? Package : Wrench;
+  const Icon = kind === "product" ? Package : item ? serviceIconFor(item) : Wrench;
   useEffect(() => { if (kind === "product" && item) recordView(item); }, [kind, item?.id]);
   if (!item) return <section className="container-shell py-16 text-center"><h1 className="text-2xl font-extrabold text-slate-900">{t("আইটেমটি পাওয়া যায়নি", "Item not found")}</h1><Link to={kind === "product" ? "/products" : "/services"} className="mt-5 inline-flex rounded-xl bg-brand-500 px-5 py-3 font-bold text-white">{t("ফিরে যান", "Go back")}</Link></section>;
 
