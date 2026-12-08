@@ -7,6 +7,7 @@ import products from "../data/products.json";
 import services from "../data/services.json";
 
 const localized = (value, language) => Array.isArray(value) ? value : typeof value === "object" && value !== null ? value[language] || value.bn || value.en || "" : value || "";
+const normalizeImageUrl = value => { const src=String(value||"").trim(); if(!src)return ""; if (/^(https?:|data:|blob:)/i.test(src)) return src; return "/"+src.replace(/^\/+|^public\//g,""); };
 const listLines = value => (Array.isArray(value) ? value : String(value || "").split(/\n|,/)).map(x=>String(x).trim()).filter(Boolean);
 const SERVICE_ICON_MAP = {"file-text":FileText,printer:Printer,"scan-line":ScanLine,"id-card":IdCard,camera:Camera,"file-signature":FileSignature,globe:Globe,keyboard:Keyboard,"monitor-cog":MonitorCog,smartphone:Smartphone,"shield-check":ShieldCheck,"clipboard-list":ClipboardList,image:ImageIcon};
 const serviceIconFor = item => { if (SERVICE_ICON_MAP[item.icon]) return SERVICE_ICON_MAP[item.icon]; const s = `${localized(item.name,"bn")} ${localized(item.category,"bn")}`.toLowerCase(); if (/cv|resume|চাকরি/.test(s)) return FileText; if (/print|প্রিন্ট|লেমিনেট|laminat|ফটোকপি/.test(s)) return Printer; if (/scan|স্ক্যান/.test(s)) return ScanLine; if (/nid|আইডি|id card|কার্ড/.test(s)) return IdCard; if (/photo|ছবি|পাসপোর্ট সাইজ/.test(s)) return Camera; if (/typing|টাইপিং/.test(s)) return Keyboard; if (/online|অনলাইন|application|আবেদন|passport|পাসপোর্ট|birth|জন্ম/.test(s)) return Globe; if (/design|ডিজাইন|গ্রাফিক/.test(s)) return ImageIcon; if (/bio.?data|বায়োডাটা|to-let|ভাড়া|চুক্তি/.test(s)) return FileSignature; if (/software|কম্পিউটার|computer|মোবাইল|mobile/.test(s)) return MonitorCog; return ClipboardList; };
@@ -26,7 +27,7 @@ export default function ItemDetails({ kind }) {
   const name=localized(item.name,language),shortDescription=localized(item.shortDescription,language),description=localized(item.description||item.shortDescription,language);
   const serviceUnavailable=kind==="service"&&item.available===false,customPrice=kind==="service"&&item.priceType==="custom";
   const stock=Number(item.stock||0),outOfStock=kind==="product"&&stock<=0;
-  const gallery=[item.image,...(Array.isArray(item.images)?item.images:String(item.images||"").split(/\r?\n|,/))].map(src=>String(src||"").trim()).filter((src,index,array)=>src&&array.indexOf(src)===index);
+  const gallery=[item.image,...(Array.isArray(item.images)?item.images:String(item.images||"").split(/\r?\n|,/))].map(normalizeImageUrl).filter((src,index,array)=>src&&array.indexOf(src)===index);
   const activeImageUrl=gallery[activeImage]||"";
   const displayImageUrl=activeImageUrl?`${activeImageUrl}${activeImageUrl.includes("?")?"&":"?"}v=${encodeURIComponent(item.updatedAt||item.createdAt||"catalog")}`:"";
   const price=Number(item.price||0),oldPrice=Number(item.oldPrice||0),discount=oldPrice>price&&price>0?Math.round((oldPrice-price)/oldPrice*100):0;
