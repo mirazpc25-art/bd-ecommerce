@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, LoaderCircle, MapPin, PackageCheck, ShieldCheck } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
@@ -31,6 +31,10 @@ export default function Checkout({ kind }) {
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [paymentReference, setPaymentReference] = useState("");
   const [customerLoggedIn, setCustomerLoggedIn] = useState(false);
+
+  useLayoutEffect(() => {
+    if (success) window.scrollTo(0, 0);
+  }, [success]);
 
   useEffect(() => {
     const available = [
