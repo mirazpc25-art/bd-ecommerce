@@ -1,5 +1,55 @@
 [
   {
+    "name": "JEDEL K29 Keyboard",
+    "slug": "jedel-k29-keyboard",
+    "category": "Computer Accessories",
+    "icon": "auto",
+    "brand": "",
+    "price": 350,
+    "priceType": "fixed",
+    "oldPrice": "420",
+    "stock": 1,
+    "shortDescription": "JEDEL K29 একটি Full-Size Wired USB Keyboard। বাংলা ও ইংরেজি টাইপিং সুবিধা, আরামদায়ক কী এবং দৈনন্দিন ব্যবহারের উপযোগী ডিজাইন।",
+    "description": "অফিস, বাসা ও দৈনন্দিন কম্পিউটার ব্যবহারের জন্য JEDEL K29 Keyboard একটি ব্যবহারবান্ধব কিবোর্ড। এতে রয়েছে 104টি কী, USB কানেক্টিভিটি এবং English + Bangla Key Layout। Membrane Key Switch-এর কারণে টাইপিং হয় স্বাচ্ছন্দ্যপূর্ণ ও তুলনামূলক নীরব।",
+    "image": "",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "Full-Size 104-Key Layout",
+      "English + Bangla Key Font",
+      "Wired USB Connectivity",
+      "Comfortable Membrane Keys",
+      "Low-Profile Key Design",
+      "Quiet Typing Experience",
+      "Slim & Ergonomic Design",
+      "Plug & Play Support",
+      "Adjustable Tilt Legs"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "250",
+    "specifications": "Brand\tJEDEL\nModel\tK29\nKeyboard Type\tWired Keyboard\nNumber of Keys\t104\nKey Layout\tEnglish + Bangla\nConnectivity\tUSB\nSwitch Type\tMembrane\nCable Length\t1.5 Meter\nKey Lifespan\tUp to 10 Million Keystrokes\nLighting\tNo\nColor\tBlack\nCompatibility\tWindows / Mac\nDesign\tSlim Full-Size",
+    "seoTitle": {
+      "bn": "JEDEL K29 Keyboard – বাংলা ও ইংরেজি USB কিবোর্ড",
+      "en": "JEDEL K29 Wired USB Keyboard | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "JEDEL K29 USB Keyboard কিনুন Digital Point থেকে। বাংলা ও ইংরেজি টাইপিং সুবিধা এবং আরামদায়ক ডিজাইনের কিবোর্ড।",
+      "en": "Buy JEDEL K29 Wired USB Keyboard with English and Bangla key layout, comfortable membrane keys and full-size design from Digital Point."
+    },
+    "id": "a69b45b0-ccd4-4532-aff1-456647bef9ea",
+    "createdAt": "2026-12-08T14:51:52.962Z"
+  },
+  {
     "name": "Samsung AKG Type-C Earphones",
     "slug": "samsung-akg-type-c-earphones",
     "category": "Headphones",
