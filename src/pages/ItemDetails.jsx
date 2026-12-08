@@ -29,7 +29,7 @@ export default function ItemDetails({ kind }) {
   const stock=Number(item.stock||0),outOfStock=kind==="product"&&stock<=0;
   const gallery=[item.image,...(Array.isArray(item.images)?item.images:String(item.images||"").split(/\r?\n|,/))].map(normalizeImageUrl).filter((src,index,array)=>src&&array.indexOf(src)===index);
   const activeImageUrl=gallery[activeImage]||"";
-  const displayImageUrl=activeImageUrl;
+  const displayImageUrl=activeImageUrl?`${activeImageUrl}${activeImageUrl.includes("?")?"&":"?"}v=${encodeURIComponent(item.updatedAt||item.createdAt||"catalog")}`:"";
   const price=Number(item.price||0),oldPrice=Number(item.oldPrice||0),discount=oldPrice>price&&price>0?Math.round((oldPrice-price)/oldPrice*100):0;
   const related=kind==="product"?items.filter(x=>String(x.id)!==String(item.id)&&x.active!==false&&(x.category===item.category||x.brand===item.brand)).slice(0,4):[];
   const addToCart=()=>{for(let i=0;i<quantity;i++)addItem(kind,{...item,price});};
