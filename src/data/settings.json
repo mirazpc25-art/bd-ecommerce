@@ -22,24 +22,12 @@
     "whatsapp": "https://wa.me/8801842409206"
   },
   "delivery": {
-    "insideDhaka": null,
-    "outsideDhaka": null
+    "insideDhaka": 60,
+    "outsideDhaka": 120
   },
   "homepageSections": {
     "hero": true,
-    "promo": true,
-    "productCategories": true,
-    "featuredProducts": true,
-    "latestProducts": true,
-    "bestSelling": true,
-    "specialOffers": true,
-    "serviceCategories": true,
-    "featuredServices": true,
-    "whyChooseUs": true,
-    "reviews": true,
-    "faq": true,
-    "newsletter": false,
-    "footer": true
+    "features": true
   },
   "footer": {
     "description": {
