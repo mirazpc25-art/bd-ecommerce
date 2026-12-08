@@ -1,5 +1,56 @@
 [
   {
+    "name": "Samsung AKG Type-C Earphones",
+    "slug": "samsung-akg-type-c-earphones",
+    "category": "Headphones",
+    "icon": "auto",
+    "brand": "",
+    "price": 350,
+    "priceType": "fixed",
+    "oldPrice": "410",
+    "stock": 1,
+    "shortDescription": "AKG Tuned Sound ও Type-C কানেক্টিভিটিসহ Samsung Wired Earphones। এতে রয়েছে বিল্ট-ইন মাইক্রোফোন, ইনলাইন কন্ট্রোল এবং আরামদায়ক ইন-ইয়ার ডিজাইন।",
+    "description": "Samsung AKG Type-C Earphones দিয়ে উপভোগ করুন পরিষ্কার ও ব্যালান্সড সাউন্ড। এর 2-way speaker, বিল্ট-ইন মাইক্রোফোন এবং ইনলাইন কন্ট্রোলের মাধ্যমে গান শোনা, কল করা ও ভলিউম নিয়ন্ত্রণ করা যায়। Type-C পোর্টযুক্ত সামঞ্জস্যপূর্ণ ডিভাইসে ব্যবহার করা যায়।",
+    "image": "/uploads/1796741055846-b17c1282.webp",
+    "images": [
+      "/uploads/1796741057826-a56cc139.jpg",
+      "/uploads/1796741059800-24e3bc2c.jpg"
+    ],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "AKG Tuned Sound",
+      "USB Type-C Connectivity",
+      "2-Way Speaker System",
+      "Built-in Microphone",
+      "Inline Volume & Call Control",
+      "Comfortable In-Ear Design",
+      "Fabric Cable"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "150",
+    "specifications": "Model\tEO-IC100\nBrand\tSamsung\nAudio Tuning\tAKG\nConnectivity\tUSB Type-C\nSpeaker\t2-Way (11mm / 8mm)\nImpedance\t32Ω\nFrequency Response\t20Hz–20kHz\nSensitivity\t94.3dB ± 3dB\nMicrophone\tYes\nControls\tVolume, Play/Pause, Call\nCable\tFabric Cable\nWeight\t18.35g\nANC\tNot Supported\nEar Tips\tS / M / L",
+    "seoTitle": {
+      "bn": "Samsung AKG Type-C Earphones | Digital Point",
+      "en": "Samsung AKG Type-C Wired Earphones – EO-IC100"
+    },
+    "seoDescription": {
+      "bn": "Samsung AKG Type-C Earphones কিনুন। উপভোগ করুন পরিষ্কার সাউন্ড, বিল্ট-ইন মাইক্রোফোন ও সুবিধাজনক ইনলাইন কন্ট্রোল।",
+      "en": "Buy Samsung AKG Type-C Earphones with balanced sound, built-in microphone and inline controls from Digital Point."
+    },
+    "id": "55fa2221-4af7-4685-89d4-6d5ed7f223f3",
+    "createdAt": "2026-12-08T14:45:37.909Z"
+  },
+  {
     "name": "Gaming Finger Gloves",
     "slug": "gaming-finger-gloves",
     "category": "Accessories",
