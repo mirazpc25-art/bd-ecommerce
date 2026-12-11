@@ -1,5 +1,54 @@
 [
   {
+    "name": "JBL M3 Mini Portable Bluetooth Speaker",
+    "slug": "jbl-m3-mini-portable-bluetooth-speaker",
+    "category": "Sspeakers",
+    "icon": "auto",
+    "brand": "",
+    "price": 290,
+    "priceType": "fixed",
+    "oldPrice": "350",
+    "stock": 5,
+    "shortDescription": "JBL M3 Mini Portable Bluetooth Speaker একটি ছোট ও বহনযোগ্য ওয়্যারলেস স্পিকার। Bluetooth সংযোগ, Compact Design এবং Rechargeable Battery সুবিধাসহ গান শোনার জন্য উপযোগী।",
+    "description": "JBL M3 Mini একটি Mini Portable Bluetooth Speaker, যা সহজেই পকেট বা ব্যাগে বহন করা যায়। Bluetooth-এর মাধ্যমে মোবাইল ও অন্যান্য সামঞ্জস্যপূর্ণ ডিভাইসে সংযোগ করে গান, ভিডিও ও অডিও উপভোগ করতে পারবেন। ছোট আকারের কারণে বাসা, অফিস ও ভ্রমণে ব্যবহার করা সুবিধাজনক।",
+    "image": "/uploads/1796999458339-c396a032.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "Mini Portable Design",
+      "Wireless Bluetooth Connectivity",
+      "Compact Metal Body",
+      "Built-in Rechargeable Battery",
+      "Built-in Microphone (Variant Dependent)",
+      "Hands-Free Calling (Variant Dependent)",
+      "Lightweight and Easy to Carry",
+      "Multiple Color Options"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "200",
+    "specifications": "Brand: JBL (Marketed Branding)\nModel: M3 Mini\nProduct Type: Portable Bluetooth Speaker\nBluetooth Version: 4.2 / 5.0 (Batch Dependent)\nOutput Power: 3W–4W (Listed Variants)\nBattery Capacity: 300–800mAh (Batch Dependent)\nPlayback Time: Approximately 2–5 Hours\nCharging Voltage: DC 5V\nFrequency Response: 20Hz–20kHz\nBody Material: Metal\nWeight: Approximately 70g\nColor: Multiple Colors",
+    "seoTitle": {
+      "bn": "JBL M3 Mini Bluetooth Speaker | মিনি পোর্টেবল স্পিকার",
+      "en": "JBL M3 Mini Portable Bluetooth Speaker | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "JBL M3 Mini Portable Bluetooth Speaker কিনুন Digital Point থেকে। ছোট ডিজাইন, Bluetooth সংযোগ ও রিচার্জেবল ব্যাটারিসহ।",
+      "en": "Buy JBL M3 Mini Portable Bluetooth Speaker from Digital Point. Compact design, wireless connectivity and rechargeable battery."
+    },
+    "id": "bdf6a327-6a36-487e-926e-4ed4dcc6d7b5",
+    "createdAt": "2026-12-11T14:32:16.056Z"
+  },
+  {
     "name": "KIN K-28 Earphones",
     "slug": "kin-k-28-earphones",
     "category": "Headphones",
