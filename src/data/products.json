@@ -1,5 +1,54 @@
 [
   {
+    "name": "K8 Wireless Microphone",
+    "slug": "k8-wireless-microphone",
+    "category": "Accessories",
+    "icon": "auto",
+    "brand": "No Brand",
+    "price": 380,
+    "priceType": "fixed",
+    "oldPrice": "450",
+    "stock": 5,
+    "shortDescription": "K8 Wireless Microphone একটি ছোট ও বহনযোগ্য Wireless Lavalier Microphone। ভিডিও রেকর্ডিং, ভ্লগিং, লাইভ স্ট্রিমিং ও সাক্ষাৎকারের জন্য উপযোগী। এতে রয়েছে Noise Reduction ও Plug & Play সুবিধা।",
+    "description": "K8 Wireless Microphone ব্যবহার করে মোবাইলে সহজেই ভয়েস রেকর্ড করুন। এর Wireless Receiver সরাসরি সামঞ্জস্যপূর্ণ ফোনে সংযুক্ত করে অতিরিক্ত অ্যাপ ছাড়াই ব্যবহার করা যায়। ক্লিপ ডিজাইনের কারণে পোশাকে লাগানো সহজ। YouTube, Facebook Live, TikTok, Vlogging ও Interview Recording-এর জন্য উপযোগী।",
+    "image": "/uploads/1796992968548-730d86a4.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "2.4GHz Wireless Connectivity",
+      "Intelligent Noise Reduction",
+      "Plug & Play Support",
+      "Omnidirectional Sound Pickup",
+      "Compact Clip-On Design",
+      "Up to 20m Wireless Range",
+      "Built-in Rechargeable Battery",
+      "Suitable for Vlogging & Live Streaming"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "250",
+    "specifications": "Brand\tNo Brand\nModel\tK8\nType\tWireless Lavalier Microphone\nConnectivity\t2.4GHz Wireless\nPolar Pattern\tOmnidirectional\nNoise Reduction\tIntelligent Noise Reduction\nBattery Capacity\t75mAh\nBattery Backup\tUp to 5 Hours\nCharging Port\tType-C\nTransmission Range\tUp to 20m\nMicrophone Weight\tApprox. 7g\nReceiver Weight\tApprox. 4g\nMaterial\tABS Plastic\nCompatibility\tSupported Smartphones",
+    "seoTitle": {
+      "bn": "K8 Wireless Microphone – ওয়্যারলেস কলার মাইক্রোফোন",
+      "en": "K8 Wireless Lavalier Microphone | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "K8 Wireless Microphone কিনুন Digital Point থেকে। Noise Reduction, Plug & Play এবং ওয়্যারলেস রেকর্ডিং সুবিধাসহ।",
+      "en": "Buy K8 Wireless Lavalier Microphone with noise reduction, plug-and-play connectivity and rechargeable battery from Digital Point."
+    },
+    "id": "5f50683b-d27c-4655-94c1-0b413bb00131",
+    "createdAt": "2026-12-11T12:44:27.442Z"
+  },
+  {
     "name": "HP K1600 Keyboard",
     "slug": "hp-k1600-keyboard",
     "category": "Computer Accessories",
