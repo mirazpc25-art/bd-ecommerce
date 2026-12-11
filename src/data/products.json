@@ -1,5 +1,55 @@
 [
   {
+    "name": "HP W10 Wireless Mouse",
+    "slug": "hp-w10-wireless-mouse",
+    "category": "Computer Accessories",
+    "icon": "auto",
+    "brand": "HP",
+    "price": 350,
+    "priceType": "fixed",
+    "oldPrice": "420",
+    "stock": 1,
+    "shortDescription": "HP W10 একটি Dual Mode Wireless Mouse। Bluetooth ও 2.4GHz কানেক্টিভিটি, RGB লাইটিং এবং Type-C রিচার্জেবল ব্যাটারিসহ দৈনন্দিন ব্যবহারের জন্য উপযোগী।",
+    "description": "HP W10 Wireless Mouse-এর মাধ্যমে উপভোগ করুন তারবিহীন ব্যবহারের সুবিধা। এতে রয়েছে Bluetooth ও 2.4GHz USB Receiver কানেক্টিভিটি, Adjustable DPI, RGB Lighting এবং Silent Click সুবিধা। Type-C পোর্টের মাধ্যমে বিল্ট-ইন ব্যাটারি চার্জ করা যায়। ল্যাপটপ ও ডেস্কটপ ব্যবহারের জন্য উপযোগী।",
+    "image": "/uploads/1796992646779-17b0ace2.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "Dual Mode Wireless Connectivity",
+      "Bluetooth & 2.4GHz USB Receiver",
+      "Rechargeable Built-in Battery",
+      "USB Type-C Charging",
+      "RGB Lighting",
+      "Silent Click Buttons",
+      "Adjustable DPI",
+      "Slim & Comfortable Design",
+      "Wireless Range up to 10 Meters"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "200",
+    "specifications": "Brand\tHP\nModel\tW10\nMouse Type\tWireless Mouse\nConnectivity\tBluetooth + 2.4GHz\nDPI\t800 / 1200 / 1600\nButtons\t4\nSensor\tOptical\nLighting\tRGB\nCharging Port\tUSB Type-C\nBattery\tBuilt-in Rechargeable\nClick Type\tSilent Click\nColor\tBlack\nWireless Range\tUp to 10m",
+    "seoTitle": {
+      "bn": "HP W10 Wireless Mouse – RGB ও Bluetooth মাউস",
+      "en": "HP W10 RGB Dual Mode Wireless Mouse | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "HP W10 Wireless Mouse কিনুন Digital Point থেকে। Bluetooth, 2.4GHz, RGB Lighting ও Type-C Rechargeable সুবিধাসহ।",
+      "en": "Buy HP W10 Dual Mode Wireless Mouse with Bluetooth, 2.4GHz connectivity, RGB lighting and Type-C rechargeable battery from Digital Point."
+    },
+    "id": "4aef1bd1-a892-430b-8be9-671e25903904",
+    "createdAt": "2026-12-11T12:37:34.092Z"
+  },
+  {
     "name": "HP M10 Mouse",
     "slug": "hp-m10-mouse",
     "category": "Computer Accessories",
