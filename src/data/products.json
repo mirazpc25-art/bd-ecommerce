@@ -1,5 +1,54 @@
 [
   {
+    "name": "Adjustable Metal Mobile Phone Stand",
+    "slug": "adjustable-metal-mobile-phone-stand",
+    "category": "Accessories",
+    "icon": "auto",
+    "brand": "",
+    "price": 150,
+    "priceType": "fixed",
+    "oldPrice": "200",
+    "stock": 2,
+    "shortDescription": "Adjustable Metal Mobile Phone Stand একটি মজবুত ও স্টাইলিশ ডেস্কটপ স্ট্যান্ড। অ্যাডজাস্টেবল ডিজাইন, মেটাল বডি ও স্থিতিশীল গোলাকার বেসের মাধ্যমে সুবিধাজনকভাবে মোবাইল ব্যবহার করুন।",
+    "description": "এই Adjustable Metal Mobile Stand দিয়ে ডেস্ক, টেবিল বা অফিসে মোবাইল ফোন সুন্দরভাবে রাখতে পারবেন। এর মেটাল বডি, অ্যাডজাস্টেবল অ্যাঙ্গেল এবং শক্ত গোলাকার বেস মোবাইল ব্যবহারে বাড়তি সুবিধা দেয়। ভিডিও দেখা, অনলাইন মিটিং, ভিডিও কল ও দৈনন্দিন ব্যবহারের জন্য উপযোগী।",
+    "image": "/uploads/1796999781038-5334ef15.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "Premium Metal Body",
+      "Adjustable Viewing Angle",
+      "Foldable Support Design",
+      "Stable Round Metal Base",
+      "Anti-Slip Phone Support",
+      "Compact Desktop Design",
+      "Suitable for Office and Home",
+      "Easy to Use"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "90",
+    "specifications": "Premium Metal Body\nAdjustable Viewing Angle\nFoldable Support Design\nStable Round Metal Base\nAnti-Slip Phone Support\nCompact Desktop Design\nSuitable for Office and Home\nEasy to Use",
+    "seoTitle": {
+      "bn": "মেটাল অ্যাডজাস্টেবল মোবাইল স্ট্যান্ড | Digital Point",
+      "en": "Adjustable Metal Desktop Mobile Phone Stand | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "মজবুত মেটাল বডি ও অ্যাডজাস্টেবল ডিজাইনের মোবাইল স্ট্যান্ড কিনুন Digital Point থেকে। ডেস্ক ও টেবিলে মোবাইল ব্যবহারের সুবিধাজনক সমাধান।",
+      "en": "Buy Adjustable Metal Mobile Phone Stand with sturdy metal body, foldable design and stable round base from Digital Point."
+    },
+    "id": "536c9c00-c9e3-4edd-8d57-c5429193dd79",
+    "createdAt": "2026-12-11T14:37:29.950Z"
+  },
+  {
     "name": "JBL M3 Mini Portable Bluetooth Speaker",
     "slug": "jbl-m3-mini-portable-bluetooth-speaker",
     "category": "Sspeakers",
