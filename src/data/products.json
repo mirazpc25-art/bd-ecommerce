@@ -1,5 +1,53 @@
 [
   {
+    "name": "AirPods Pro",
+    "slug": "airpods-pro",
+    "category": "Airpods",
+    "icon": "auto",
+    "brand": "Multi-brand",
+    "price": 280,
+    "priceType": "fixed",
+    "oldPrice": "320",
+    "stock": 5,
+    "shortDescription": "আধুনিক ডিজাইনের Multi-brand AirPods Pro Wireless Earbuds। Bluetooth কানেক্টিভিটি, চার্জিং কেস এবং দৈনন্দিন ব্যবহারের জন্য উপযোগী।",
+    "description": "AirPods Pro Multi-brand Wireless Earbuds দিয়ে উপভোগ করুন তারবিহীন অডিও অভিজ্ঞতা। এর কমপ্যাক্ট ডিজাইন ও চার্জিং কেস সহজে বহন করা যায়। গান শোনা, ভিডিও দেখা এবং ফোনে কথা বলার জন্য ব্যবহারযোগ্য।",
+    "image": "/uploads/1796994932257-e3682d47.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "Wireless Bluetooth Connectivity",
+      "Compact Charging Case",
+      "Portable & Lightweight Design",
+      "Music Playback Support",
+      "Hands-Free Calling",
+      "Comfortable In-Ear Design",
+      "Easy to Carry"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "190",
+    "specifications": "বৈশিষ্ট্য\tবিবরণ\nBrand\tNo Brand\nProduct Name\tAirPods Pro\nProduct Type\tTWS Wireless Earbuds\nConnectivity\tBluetooth\nCharging Case\tIncluded\nMicrophone\tBuilt-in (সংস্করণভেদে)\nColor\tWhite/ black",
+    "seoTitle": {
+      "bn": "AirPods Pro Non Brand Wireless Earbuds | Digital Point",
+      "en": "AirPods Pro Non Brand TWS Wireless Earbuds"
+    },
+    "seoDescription": {
+      "bn": "AirPods Pro Non Brand Wireless Earbuds কিনুন Digital Point থেকে। আকর্ষণীয় ডিজাইন ও চার্জিং কেসসহ।",
+      "en": "Buy AirPods Pro Non Brand TWS Wireless Earbuds with compact charging case from Digital Point."
+    },
+    "id": "2afb9de7-dc20-41d1-ae92-9a84193f9c2c",
+    "createdAt": "2026-12-11T13:17:47.318Z"
+  },
+  {
     "name": "GEEOO Plus 120w DM120 Cable",
     "slug": "geeoo-plus-120w-dm120-cable",
     "category": "Cable",
