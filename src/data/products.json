@@ -1,5 +1,52 @@
 [
   {
+    "name": "USB Type-C to 3.5mm Headphone Jack Adapter",
+    "slug": "usb-type-c-to-35mm-headphone-jack-adapter",
+    "category": "Accessories",
+    "icon": "auto",
+    "brand": "",
+    "price": 150,
+    "priceType": "fixed",
+    "oldPrice": "200",
+    "stock": 5,
+    "shortDescription": "USB Type-C to 3.5mm Headphone Jack Adapter দিয়ে Type-C পোর্টযুক্ত মোবাইলে ব্যবহার করুন 3.5mm হেডফোন ও ইয়ারফোন। ছোট ও সহজে বহনযোগ্য ডিজাইন।",
+    "description": "এই USB-C to 3.5mm Audio Adapter আপনার Type-C পোর্টযুক্ত ডিভাইসের সঙ্গে 3.5mm জ্যাকযুক্ত হেডফোন বা ইয়ারফোন সংযোগ করতে সাহায্য করে। গান শোনা ও অডিও ব্যবহারের জন্য উপযোগী। ডিভাইসের USB-C Audio Support প্রয়োজন হতে পারে।",
+    "image": "/uploads/1796998934216-359bd8f3.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "USB Type-C Connector",
+      "3.5mm Female Audio Jack",
+      "Compact and Portable Design",
+      "Easy Plug and Play",
+      "Headphone and Earphone Support",
+      "Lightweight Design"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "70",
+    "specifications": "Product Type: Audio Adapter\nInput: USB Type-C\nOutput: 3.5mm Female Jack\nConnectivity: Wired\nCompatibility: Supported Type-C Devices\nColor: White / Black (Depending on Stock)\nMicrophone Support: Model Dependent\nDAC Chip: Model Dependent",
+    "seoTitle": {
+      "bn": "USB Type-C to 3.5mm হেডফোন জ্যাক অ্যাডাপ্টার",
+      "en": "USB-C to 3.5mm Headphone Jack Audio Adapter | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "USB Type-C to 3.5mm Headphone Adapter কিনুন Digital Point থেকে। Type-C মোবাইলে 3.5mm ইয়ারফোন ব্যবহারের সহজ সমাধান।",
+      "en": "Buy USB Type-C to 3.5mm Headphone Jack Adapter from Digital Point. Connect compatible wired earphones to USB-C devices."
+    },
+    "id": "09756ece-5fff-48d2-87ad-2e08e04afb60",
+    "createdAt": "2026-12-11T14:23:20.720Z"
+  },
+  {
     "name": "MEKE M10 120W Fast Charging Cable",
     "slug": "meke-m10-120w-fast-charging-cable",
     "category": "Cable",
