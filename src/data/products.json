@@ -1,5 +1,50 @@
 [
   {
+    "name": "JELLICO CN-7 66W Super Fast Adapter",
+    "slug": "jellico-cn-7-66w-super-fast-adapter",
+    "category": "Charger",
+    "icon": "auto",
+    "brand": "JELLICO",
+    "price": 410,
+    "priceType": "fixed",
+    "oldPrice": "480",
+    "stock": 2,
+    "shortDescription": "JELLICO CN-7 66W Super Fast Adapter একটি দ্রুত চার্জিংয়ের জন্য তৈরি পাওয়ার অ্যাডাপ্টার। সামঞ্জস্যপূর্ণ ডিভাইসের সঙ্গে ব্যবহারের উপযোগী।",
+    "description": "JELLICO CN-7 66W Super Fast Adapter দিয়ে সামঞ্জস্যপূর্ণ স্মার্টফোন ও অন্যান্য ডিভাইস চার্জ করুন। এর চার্জিং ক্ষমতা ও প্রযুক্তি ডিভাইসের সঙ্গে সামঞ্জস্যপূর্ণ হলে দ্রুত চার্জিং সুবিধা পাওয়া যাবে।",
+    "image": "/uploads/1796993761102-bf5ab458.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "66W Rated Charging Power",
+      "Super Fast Charging",
+      "Compact Adapter Design",
+      "Compatible Device Charging"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "250",
+    "specifications": "Brand\tJELLICO\nModel\tCN-7\nMaximum Power\t66W (নিশ্চিতকরণ প্রয়োজন)\nProduct Type\tWall Charger\nOutput Ports\tনিশ্চিত নয়\nCharging Protocol\tনিশ্চিত নয়\nColor\tপণ্যের রং অনুযায়ী",
+    "seoTitle": {
+      "bn": "JELLICO CN-7 66W Super Fast Charger",
+      "en": "JELLICO CN-7 66W Super Fast Adapter"
+    },
+    "seoDescription": {
+      "bn": "JELLICO CN-7 66W Super Fast Adapter কিনুন Digital Point থেকে। দ্রুত চার্জিংয়ের জন্য উপযোগী চার্জার।",
+      "en": "Buy JELLICO CN-7 66W Super Fast Adapter from Digital Point."
+    },
+    "id": "bb5aa440-de34-4f0e-934d-e448bd30eff8",
+    "createdAt": "2026-12-11T12:57:14.553Z"
+  },
+  {
     "name": "USB-C to Lightning Cable",
     "slug": "usb-c-to-lightning-cable",
     "category": "Cable",
