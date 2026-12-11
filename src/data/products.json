@@ -1,5 +1,53 @@
 [
   {
+    "name": "Greatnice 3A – GTS-C004L Cable",
+    "slug": "greatnice-3a-gts-c004l-cable",
+    "category": "Cable",
+    "icon": "auto",
+    "brand": "",
+    "price": 170,
+    "priceType": "fixed",
+    "oldPrice": "200",
+    "stock": 0,
+    "shortDescription": "Greatnice GTS-C004L একটি 3A Lightning Charging Data Cable। ১ মিটার দৈর্ঘ্য, সিলিকন কেবল ও মেটাল কানেক্টরসহ iPhone চার্জিংয়ের জন্য উপযোগী।",
+    "description": "Greatnice GTS-C004L Cable দিয়ে সামঞ্জস্যপূর্ণ Lightning পোর্টযুক্ত Apple ডিভাইস চার্জ ও ডেটা ট্রান্সফার করুন। এর 3A চার্জিং সাপোর্ট, নমনীয় সিলিকন কেবল এবং মেটাল Lightning কানেক্টর দৈনন্দিন ব্যবহারের জন্য উপযোগী।",
+    "image": "/uploads/1796995528188-66082545.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "3A Charging Current",
+      "Lightning Connector",
+      "1 Meter Cable Length",
+      "Flexible Silicone Cable",
+      "Metal Lightning Connector",
+      "Nylon Reinforced Cable",
+      "Cable Organizer Strap Included"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "70",
+    "specifications": "Brand\tGreatnice\nModel\tGTS-C004L\nProduct Type\tCharging Data Cable\nConnector\tLightning\nCharging Current\t3A\nCable Length\t1 Meter\nMaterial\tSilicone\nReinforcement\tNylon Yarn\nConnector Head\tMetal\nCompatibility\tLightning Port Devices\nColor\tBlack / White / Blue / Red",
+    "seoTitle": {
+      "bn": "Greatnice GTS-C004L 3A Lightning Cable",
+      "en": "Greatnice GTS-C004L 3A Lightning Charging Cable"
+    },
+    "seoDescription": {
+      "bn": "Greatnice GTS-C004L 3A Lightning Cable কিনুন Digital Point থেকে। ১ মিটার সিলিকন কেবল ও মেটাল কানেক্টরসহ।",
+      "en": "Buy Greatnice GTS-C004L 3A Lightning Charging Cable with 1-meter silicone cable and metal connector from Digital Point."
+    },
+    "id": "da1a173b-afce-454d-9318-f0b2640c1c96",
+    "createdAt": "2026-12-11T13:27:31.174Z"
+  },
+  {
     "name": "AirPods Pro",
     "slug": "airpods-pro",
     "category": "Airpods",
