@@ -1,5 +1,52 @@
 [
   {
+    "name": "USB-C to Lightning Cable",
+    "slug": "usb-c-to-lightning-cable",
+    "category": "Cable",
+    "icon": "auto",
+    "brand": "No Brand",
+    "price": 100,
+    "priceType": "fixed",
+    "oldPrice": "150",
+    "stock": 5,
+    "shortDescription": "USB-C to Lightning Cable দিয়ে Lightning পোর্টযুক্ত iPhone ও অন্যান্য Apple ডিভাইস চার্জ এবং ডেটা ট্রান্সফার করুন। সামঞ্জস্যপূর্ণ USB-C চার্জারের সঙ্গে ব্যবহারযোগ্য।",
+    "description": "USB-C to Lightning Cable একটি ব্যবহারিক চার্জিং ও ডেটা ট্রান্সফার কেবল। এর USB-C কানেক্টর চার্জার বা কম্পিউটারে এবং Lightning কানেক্টর সামঞ্জস্যপূর্ণ Apple ডিভাইসে সংযুক্ত করা যায়। উপযুক্ত USB-C Power Adapter ব্যবহার করলে Fast Charging সমর্থিত ডিভাইসে দ্রুত চার্জ করা সম্ভব।",
+    "image": "/uploads/1796993180941-69e88b1a.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "USB-C to Lightning Connector",
+      "Charging & Data Transfer Support",
+      "Fast Charging Support (Compatible Adapter Required)",
+      "Compatible with Lightning Port Devices",
+      "Easy to Carry",
+      "Convenient Daily Use"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "40",
+    "specifications": "Product Type\tCharging & Data Cable\nConnector 1\tUSB Type-C\nConnector 2\tLightning\nCompatibility\tLightning Port Devices\nFunction\tCharging & Data Transfer\nFast Charging\tSupported (Compatible Devices)\nColor\tপণ্যের রং অনুযায়ী\nCable Length\tপ্যাকেট অনুযায়ী\nBrand\tNo Brand",
+    "seoTitle": {
+      "bn": "USB-C to Lightning Cable – আইফোন চার্জিং কেব",
+      "en": "USB-C to Lightning Charging Cable | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "USB-C to Lightning Cable কিনুন Digital Point থেকে। সামঞ্জস্যপূর্ণ iPhone চার্জিং ও ডেটা ট্রান্সফারের জন্য ব্যবহারযোগ্য।",
+      "en": "Buy USB-C to Lightning Cable for compatible iPhone charging and data transfer from Digital Point."
+    },
+    "id": "6ccee923-6269-42d1-a838-f5ccd8948900",
+    "createdAt": "2026-12-11T12:48:05.011Z"
+  },
+  {
     "name": "K8 Wireless Microphone",
     "slug": "k8-wireless-microphone",
     "category": "Accessories",
