@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal, ChevronDown } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import ItemCard from "../components/common/ItemCard";
 import products from "../data/products.json";
@@ -15,6 +15,7 @@ export default function Products() {
   const { recentlyViewed } = useCommerce();
   const [searchParams] = useSearchParams();
   const [query, setQuery] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [category, setCategory] = useState(searchParams.get("category") || "all");
   const [brand, setBrand] = useState("all");
   const [availability, setAvailability] = useState("all");
@@ -48,14 +49,24 @@ export default function Products() {
     <p className="text-sm font-bold text-brand-600">{t("আমাদের কালেকশন", "OUR COLLECTION")}</p>
     <h1 className="mt-2 text-3xl font-extrabold text-slate-900">{t("সকল পণ্য", "All Products")}</h1>
     <p className="mt-2 text-sm text-slate-500">{t("আপনার প্রয়োজনীয় পণ্য খুঁজে নিন।", "Find the products you need.")}</p>
-    <div className="mt-7 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-2 lg:grid-cols-4">
-      <label className="relative lg:col-span-2"><Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("নাম, বিবরণ বা SKU দিয়ে খুঁজুন","Search name, description or SKU")} className="w-full rounded-xl border py-3 pl-10 pr-3 text-sm"/></label>
-      <label className="flex items-center gap-2 rounded-xl border px-3 text-sm"><SlidersHorizontal size={16}/><select value={category} onChange={e=>setCategory(e.target.value)} className="w-full bg-transparent py-3"><option value="all">{t("সব ক্যাটাগরি","All categories")}</option>{categories.filter(x=>x!=="all").map(x=><option key={x}>{x}</option>)}</select></label>
-      <label className="rounded-xl border px-3 text-sm"><select value={brand} onChange={e=>setBrand(e.target.value)} className="w-full bg-transparent py-3"><option value="all">{t("সব ব্র্যান্ড","All brands")}</option>{brands.filter(x=>x!=="all").map(x=><option key={x}>{x}</option>)}</select></label>
-      <label className="rounded-xl border px-3 text-sm"><select value={availability} onChange={e=>setAvailability(e.target.value)} className="w-full bg-transparent py-3"><option value="all">{t("সব স্টক অবস্থা","All availability")}</option><option value="in">{t("স্টকে আছে","In stock")}</option><option value="out">{t("স্টক শেষ","Out of stock")}</option></select></label>
-      <label className="rounded-xl border px-3 text-sm"><select value={sort} onChange={e=>setSort(e.target.value)} className="w-full bg-transparent py-3"><option value="newest">{t("নতুন আগে","Newest first")}</option><option value="price-low">{t("দাম: কম থেকে বেশি","Price: low to high")}</option><option value="price-high">{t("দাম: বেশি থেকে কম","Price: high to low")}</option><option value="popular">{t("জনপ্রিয়তা","Popularity")}</option></select></label>
-      <div className="flex gap-2"><input type="number" min="0" value={minPrice} onChange={e=>setMinPrice(e.target.value)} placeholder={t("সর্বনিম্ন দাম","Min price")} className="min-w-0 w-1/2 rounded-xl border px-3 py-3 text-sm"/><input type="number" min="0" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} placeholder={t("সর্বোচ্চ দাম","Max price")} className="min-w-0 w-1/2 rounded-xl border px-3 py-3 text-sm"/></div>
-      <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={discountOnly} onChange={e=>setDiscountOnly(e.target.checked)}/>{t("শুধু ছাড়ের পণ্য","Discounted products only")}</label>
+    <div className="relative mt-6 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+      <div className="flex items-center gap-2">
+        <label className="relative min-w-0 flex-1">
+          <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
+          <input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("নাম, বিবরণ বা SKU দিয়ে খুঁজুন","Search name, description or SKU")} className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand-500"/>
+        </label>
+        <button type="button" onClick={()=>setFiltersOpen(v=>!v)} aria-expanded={filtersOpen} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 hover:border-brand-500">
+          <SlidersHorizontal size={16}/><span>{t("ফিল্টার","Filters")}</span><ChevronDown size={15} className={filtersOpen?"rotate-180 transition-transform":"transition-transform"}/>
+        </button>
+      </div>
+      {filtersOpen&&<div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-3 lg:grid-cols-4">
+        <label className="min-w-0 rounded-lg border border-slate-200 px-2.5 text-xs"><span className="sr-only">{t("ক্যাটাগরি","Category")}</span><select value={category} onChange={e=>setCategory(e.target.value)} className="w-full bg-transparent py-2.5 outline-none"><option value="all">{t("সব ক্যাটাগরি","All categories")}</option>{categories.filter(x=>x!=="all").map(x=><option key={x}>{x}</option>)}</select></label>
+        <label className="min-w-0 rounded-lg border border-slate-200 px-2.5 text-xs"><span className="sr-only">{t("ব্র্যান্ড","Brand")}</span><select value={brand} onChange={e=>setBrand(e.target.value)} className="w-full bg-transparent py-2.5 outline-none"><option value="all">{t("সব ব্র্যান্ড","All brands")}</option>{brands.filter(x=>x!=="all").map(x=><option key={x}>{x}</option>)}</select></label>
+        <label className="min-w-0 rounded-lg border border-slate-200 px-2.5 text-xs"><select value={availability} onChange={e=>setAvailability(e.target.value)} className="w-full bg-transparent py-2.5 outline-none"><option value="all">{t("সব স্টক অবস্থা","All availability")}</option><option value="in">{t("স্টকে আছে","In stock")}</option><option value="out">{t("স্টক শেষ","Out of stock")}</option></select></label>
+        <label className="min-w-0 rounded-lg border border-slate-200 px-2.5 text-xs"><select value={sort} onChange={e=>setSort(e.target.value)} className="w-full bg-transparent py-2.5 outline-none"><option value="newest">{t("নতুন আগে","Newest first")}</option><option value="price-low">{t("দাম: কম থেকে বেশি","Price: low to high")}</option><option value="price-high">{t("দাম: বেশি থেকে কম","Price: high to low")}</option><option value="popular">{t("জনপ্রিয়তা","Popularity")}</option></select></label>
+        <div className="col-span-2 flex min-w-0 gap-2 sm:col-span-1"><input type="number" min="0" value={minPrice} onChange={e=>setMinPrice(e.target.value)} placeholder={t("সর্বনিম্ন দাম","Min price")} className="min-w-0 w-1/2 rounded-lg border border-slate-200 px-2.5 py-2.5 text-xs"/><input type="number" min="0" value={maxPrice} onChange={e=>setMaxPrice(e.target.value)} placeholder={t("সর্বোচ্চ দাম","Max price")} className="min-w-0 w-1/2 rounded-lg border border-slate-200 px-2.5 py-2.5 text-xs"/></div>
+        <label className="col-span-2 flex items-center gap-2 px-1 text-xs font-semibold sm:col-span-1"><input type="checkbox" checked={discountOnly} onChange={e=>setDiscountOnly(e.target.checked)} className="accent-emerald-600"/>{t("শুধু ছাড়ের পণ্য","Discounted products only")}</label>
+      </div>}
     </div>
     {!query && category==="all" && brand==="all" && availability==="all" && !discountOnly && !minPrice && !maxPrice && sort==="newest" && <>
       {featured.length>0&&<section className="mt-10"><h2 className="mb-4 text-xl font-extrabold">{t("বিশেষ পণ্য","Featured Products")}</h2><ProductGrid items={featured}/></section>}
