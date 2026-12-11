@@ -1,5 +1,55 @@
 [
   {
+    "name": "GEEOO X10 Wired Earphone",
+    "slug": "geeoo-x10-wired-earphone",
+    "category": "Headphones",
+    "icon": "auto",
+    "brand": "GEEOO",
+    "price": 350,
+    "priceType": "fixed",
+    "oldPrice": "410",
+    "stock": 5,
+    "shortDescription": "GEEOO X10 Wired Earphone-এ উপভোগ করুন শক্তিশালী Bass ও পরিষ্কার Stereo Sound। 10mm Driver, Built-in Microphone এবং 3.5mm Jack সহ দৈনন্দিন ব্যবহারের জন্য উপযোগী।",
+    "description": "GEEOO X10 একটি স্টাইলিশ ইন-ইয়ার ওয়্যার্ড ইয়ারফোন। এতে রয়েছে 10mm Driver, Strong Bass Sound এবং Built-in Microphone। 3.5mm Audio Jack ও 1.2 মিটার ক্যাবলের মাধ্যমে মোবাইল, ল্যাপটপ ও অন্যান্য সামঞ্জস্যপূর্ণ ডিভাইসে ব্যবহার করা যায়।",
+    "image": "/uploads/1796998213210-9a2387d7.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "Strong Bass Sound",
+      "10mm Dynamic Driver",
+      "Hi-Fi Stereo Sound",
+      "Built-in Microphone",
+      "3.5mm Audio Jack",
+      "1.2 Meter Cable",
+      "Comfortable In-Ear Design",
+      "Compatible with Mobile",
+      "Laptop and Tablet"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "150",
+    "specifications": "Brand: GEEOO\nModel: X10\nProduct Type: In-Ear Wired Earphone\nConnectivity: Wired\nDriver Diameter: 10mm\nSensitivity: 116±3dB\nImpedance: 16Ω\nFrequency Response: 20Hz–20kHz\nConnector: 3.5mm\nCable Length: 1.2 Meter\nMicrophone: Yes\nBluetooth: No",
+    "seoTitle": {
+      "bn": "GEEOO X10 ইয়ারফোন | স্ট্রং বেস ওয়্যার্ড ইয়ারফোন",
+      "en": "GEEOO X10 Wired Earphone with Strong Bass | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "GEEOO X10 Wired Earphone কিনুন Digital Point থেকে। 10mm Driver, Strong Bass, Microphone ও 3.5mm Jack সুবিধাসহ।",
+      "en": "Buy GEEOO X10 Wired Earphone with 10mm driver, strong bass, built-in microphone and 3.5mm audio jack from Digital Point."
+    },
+    "id": "ebd3f2f1-81d6-4aef-96db-2f8f59c82905",
+    "createdAt": "2026-12-11T14:12:39.882Z"
+  },
+  {
     "name": "JBL MS-881C Wireless Bluetooth Headphones",
     "slug": "jbl-ms-881c-wireless-bluetooth-headphones",
     "category": "",
