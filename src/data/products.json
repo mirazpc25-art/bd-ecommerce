@@ -1,5 +1,55 @@
 [
   {
+    "name": "JBL MS-881C Wireless Bluetooth Headphones",
+    "slug": "jbl-ms-881c-wireless-bluetooth-headphones",
+    "category": "",
+    "icon": "auto",
+    "brand": "No Brand",
+    "price": 680,
+    "priceType": "fixed",
+    "oldPrice": "780",
+    "stock": 5,
+    "shortDescription": "MS-881C Wireless Bluetooth Headphones-এর মাধ্যমে উপভোগ করুন তারবিহীন মিউজিক ও আরামদায়ক সাউন্ড। Bluetooth, FM Radio এবং Memory Card সুবিধাসহ দৈনন্দিন ব্যবহারের জন্য উপযোগী।",
+    "description": "MS-881C Wireless Bluetooth Headphones একটি ফোল্ডেবল ওভার-ইয়ার হেডফোন। এতে রয়েছে Bluetooth সংযোগ, FM Radio এবং Micro SD Card ব্যবহারের সুবিধা। মোবাইল, ল্যাপটপ ও অন্যান্য Bluetooth-সমর্থিত ডিভাইসে ব্যবহার করা যায়।",
+    "image": "/uploads/1796996226736-e618196e.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "Wireless Bluetooth Connectivity",
+      "Built-in FM Radio",
+      "Micro SD Card Support",
+      "Foldable Headphone Design",
+      "Over-Ear Design",
+      "Built-in Microphone",
+      "On-Headphone Control Buttons",
+      "Compatible with Mobile",
+      "Laptop and Tablet"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "450",
+    "specifications": "Model: MS-881C\nProduct Type: Wireless Headphones\nConnectivity: Bluetooth\nDesign: Over-Ear / Foldable\nFM Radio: Yes\nMemory Card Support: Micro SD\nMicrophone: Built-in\nCompatibility: Mobile, Laptop, Tablet\nColor: Available Variants",
+    "seoTitle": {
+      "bn": "MS-881C ওয়্যারলেস ব্লুটুথ হেডফোন | Digital Point",
+      "en": "MS-881C Wireless Bluetooth Headphones | Digital Point0"
+    },
+    "seoDescription": {
+      "bn": "MS-881C Wireless Bluetooth Headphones কিনুন Digital Point থেকে। Bluetooth, FM Radio ও Memory Card সুবিধাসহ আকর্ষণীয় হেডফোন।",
+      "en": "Buy MS-881C Wireless Bluetooth Headphones with Bluetooth, FM Radio and Micro SD Card support from Digital Point."
+    },
+    "id": "d9110b69-b7f7-4b53-b8cd-12487176668d",
+    "createdAt": "2026-12-11T13:42:15.336Z"
+  },
+  {
     "name": "Greatnice 3A – GTS-C004L Cable",
     "slug": "greatnice-3a-gts-c004l-cable",
     "category": "Cable",
