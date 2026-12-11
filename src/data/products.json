@@ -1,5 +1,52 @@
 [
   {
+    "name": "GEEOO Plus 120w DM120 Cable",
+    "slug": "geeoo-plus-120w-dm120-cable",
+    "category": "Cable",
+    "icon": "auto",
+    "brand": "",
+    "price": 160,
+    "priceType": "fixed",
+    "oldPrice": "210",
+    "stock": 5,
+    "shortDescription": "GEEOO Plus 120W Charging Data Cable দ্রুত চার্জিং ও ডেটা ট্রান্সফারের জন্য তৈরি। সামঞ্জস্যপূর্ণ চার্জার ও ডিভাইসের সঙ্গে ব্যবহারযোগ্য।",
+    "description": "GEEOO Plus 120W Cable দিয়ে সামঞ্জস্যপূর্ণ স্মার্টফোন ও অন্যান্য Type-C ডিভাইস চার্জ করুন। এটি চার্জিংয়ের পাশাপাশি ডেটা ট্রান্সফারেও ব্যবহার করা যায়। সর্বোচ্চ চার্জিং ক্ষমতা পেতে উপযুক্ত চার্জার ও ডিভাইস প্রয়োজন।",
+    "image": "/uploads/1796994615148-4b2b827e.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "Up to 120W Charging Support",
+      "Fast Charging Support",
+      "Data Transfer Support",
+      "USB Type-C Connectivity",
+      "Reversible Connector Design",
+      "Suitable for Compatible Devices"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "70",
+    "specifications": "Brand\tGEEOO Plus\nModel\tDM120 (যাচাই প্রয়োজন)\nProduct Type\tCharging & Data Cable\nMaximum Power\tUp to 120W\nConnector\tUSB to Type-C (প্রচলিত সংস্করণ)\nData Transfer\tSupported\nCable Length\t1 Meter (প্রচলিত সংস্করণ)\nColor\tBlack / White (সংস্করণভেদে)",
+    "seoTitle": {
+      "bn": "GEEOO Plus 120W DM120 Fast Charging Cable",
+      "en": "GEEOO Plus DM120 120W Fast Charging Data Cable"
+    },
+    "seoDescription": {
+      "bn": "GEEOO Plus 120W DM120 Cable কিনুন Digital Point থেকে। দ্রুত চার্জিং ও ডেটা ট্রান্সফার সুবিধাসহ।",
+      "en": "Buy GEEOO Plus 120W DM120 Fast Charging Data Cable from Digital Point."
+    },
+    "id": "3dc31d32-314b-4186-8df3-60233575f1b4",
+    "createdAt": "2026-12-11T13:11:55.849Z"
+  },
+  {
     "name": "JELLICO CN-7 66W Super Fast Adapter",
     "slug": "jellico-cn-7-66w-super-fast-adapter",
     "category": "Charger",
