@@ -1,5 +1,54 @@
 [
   {
+    "name": "KIN K-28 Earphones",
+    "slug": "kin-k-28-earphones",
+    "category": "Headphones",
+    "icon": "auto",
+    "brand": "",
+    "price": 120,
+    "priceType": "fixed",
+    "oldPrice": "150",
+    "stock": 5,
+    "shortDescription": "KIN K-28 Wired Earphone-এ উপভোগ করুন Bass Stereo Sound। Built-in Microphone, 3.5mm Audio Jack এবং আরামদায়ক In-Ear Design সহ দৈনন্দিন ব্যবহারের উপযোগী।",
+    "description": "KIN K-28 একটি স্টাইলিশ Wired Earphone। এতে রয়েছে Built-in Microphone, 3.5mm Audio Jack এবং Soft Silicone Ear Tips। গান শোনা, ভিডিও দেখা ও ফোনে কথা বলার জন্য ব্যবহার করতে পারবেন।",
+    "image": "/uploads/1796999134194-7ddc4d2f.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "Bass Stereo Sound",
+      "Built-in Microphone",
+      "3.5mm Audio Jack",
+      "Soft Silicone Ear Tips",
+      "Comfortable In-Ear Design",
+      "Inline Remote Control",
+      "1.3 Meter Cable",
+      "Lightweight and Portable"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "50",
+    "specifications": "Brand: KIN\nModel: K-28\nProduct Type: Wired Earphone\nConnectivity: 3.5mm Audio Jack\nCable Length: 1.3 Meter\nMicrophone: Yes\nSpeaker Size: 10mm (Listed specification)\nFrequency Response: 18Hz–20kHz\nSensitivity: 116±3dB\nImpedance: 32Ω\nBluetooth: No",
+    "seoTitle": {
+      "bn": "KIN K-28 ইয়ারফোন | Bass Stereo Sound",
+      "en": "KIN K-28 Wired Earphone | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "KIN K-28 Wired Earphone কিনুন Digital Point থেকে। 3.5mm Jack ও Bass Stereo Sound সুবিধাসহ।",
+      "en": "Buy KIN K-28 Wired Earphone with 3.5mm jack, bass stereo sound from Digital Point."
+    },
+    "id": "46693f4f-3ec3-4092-9ac6-88714e14a58a",
+    "createdAt": "2026-12-11T14:28:09.568Z"
+  },
+  {
     "name": "USB Type-C to 3.5mm Headphone Jack Adapter",
     "slug": "usb-type-c-to-35mm-headphone-jack-adapter",
     "category": "Accessories",
