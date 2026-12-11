@@ -1,5 +1,51 @@
 [
   {
+    "name": "MEKE M10 120W Fast Charging Cable",
+    "slug": "meke-m10-120w-fast-charging-cable",
+    "category": "Cable",
+    "icon": "auto",
+    "brand": "",
+    "price": 160,
+    "priceType": "fixed",
+    "oldPrice": "230",
+    "stock": 5,
+    "shortDescription": "MEKE M10 120W Charging Cable। দ্রুত চার্জিং সাপোর্ট ও দৈনন্দিন ব্যবহারের জন্য উপযোগী চার্জিং ক্যাবল।",
+    "description": "MEKE M10 120W Cable দিয়ে Type-C ডিভাইস চার্জ করুন সহজে। ফাস্ট চার্জিং সুবিধা এবং দৈনন্দিন ব্যবহারের উপযোগী ডিজাইন।",
+    "image": "/uploads/1796998573780-a5d91e29.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "120W Charging Support (Advertised)",
+      "Type-C Connector",
+      "Fast Charging Support",
+      "Durable Cable Design",
+      "Daily Use Compatible"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "70",
+    "specifications": "Brand: MEKE\nModel: M10\nCable Type: USB to Type-C\nAdvertised Power: 120W\nProduct Type: Charging Cable",
+    "seoTitle": {
+      "bn": "MEKE M10 120W  চার্জিং ক্যাবল",
+      "en": "MEKE M10 120W Fast Charging Cable"
+    },
+    "seoDescription": {
+      "bn": "MEKE M10 120W Charging Cable কিনুন সাশ্রয়ী দামে Digital Point থেকে।",
+      "en": "Buy MEKE M10 120W Fast Charging Cable at an affordable price from Digital Point."
+    },
+    "id": "15395a09-ac17-464b-bc49-c9a00383afe9",
+    "createdAt": "2026-12-11T14:20:02.008Z"
+  },
+  {
     "name": "GEEOO X10 Wired Earphone",
     "slug": "geeoo-x10-wired-earphone",
     "category": "Headphones",
