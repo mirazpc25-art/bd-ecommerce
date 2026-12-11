@@ -1,5 +1,55 @@
 [
   {
+    "name": "HP K1600 Keyboard",
+    "slug": "hp-k1600-keyboard",
+    "category": "Computer Accessories",
+    "icon": "auto",
+    "brand": "HP",
+    "price": 390,
+    "priceType": "fixed",
+    "oldPrice": "450",
+    "stock": 1,
+    "shortDescription": "HP K1600 একটি Full-Size Wired USB Keyboard। 104টি কী, Numeric Keypad এবং Slim Design-এর এই কিবোর্ডটি অফিস ও বাসার দৈনন্দিন ব্যবহারের জন্য উপযোগী।",
+    "description": "HP K1600 Wired USB Keyboard দিয়ে সহজে ও স্বাচ্ছন্দ্যে কম্পিউটারে টাইপ করুন। এতে রয়েছে Full-Size 104-Key Layout, Numeric Keypad এবং Low-Profile Keys। USB Plug & Play সুবিধার কারণে সহজেই Desktop ও Laptop-এ ব্যবহার করা যায়।",
+    "image": "/uploads/1796992821081-a1ddf0ac.jpg",
+    "images": [],
+    "imageWebp": "",
+    "imageAvif": "",
+    "active": true,
+    "featured": false,
+    "newArrival": false,
+    "bestSeller": false,
+    "popular": false,
+    "available": true,
+    "serviceMode": "online",
+    "features": [
+      "Full-Size 104-Key Layout",
+      "Wired USB Connectivity",
+      "Built-in Numeric Keypad",
+      "Slim & Compact Design",
+      "Low-Profile Keys",
+      "Quiet Typing Experience",
+      "Adjustable Tilt Legs",
+      "Plug & Play Support",
+      "Spill-Resistant Design"
+    ],
+    "requiredDocuments": "",
+    "process": "",
+    "sku": "",
+    "purchasePrice": "250",
+    "specifications": "Brand\tHP\nModel\tK1600\nProduct Type\tWired Keyboard\nConnectivity\tUSB\nInterface\tUSB 2.0\nNumber of Keys\t104\nKey Layout\tFull-Size\nNumeric Keypad\tYes\nKey Type\tMembrane\nColor\tBlack\nCable Length\tপ্রায় 1.5 Meter\nCompatibility\tWindows / Mac / Linux",
+    "seoTitle": {
+      "bn": "HP K1600 Keyboard – 104 Keys USB কিবোর্ড",
+      "en": "HP K1600 Wired USB Keyboard | Digital Point"
+    },
+    "seoDescription": {
+      "bn": "HP K1600 Wired USB Keyboard কিনুন Digital Point থেকে। 104টি কী, Numeric Keypad ও আরামদায়ক টাইপিং সুবিধাসহ।",
+      "en": "Buy HP K1600 Wired USB Keyboard with 104-key layout, numeric keypad and comfortable typing design from Digital Point."
+    },
+    "id": "4b927621-4612-46cb-ba82-16d0ff14ad14",
+    "createdAt": "2026-12-11T12:40:47.557Z"
+  },
+  {
     "name": "HP W10 Wireless Mouse",
     "slug": "hp-w10-wireless-mouse",
     "category": "Computer Accessories",
