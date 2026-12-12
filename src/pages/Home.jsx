@@ -30,7 +30,7 @@ export default function Home() {
   const best=[...activeProducts].filter(x=>x.bestSeller||Number(x.soldCount)>0).sort((a,b)=>Number(b.soldCount||0)-Number(a.soldCount||0));
   const offers=activeProducts.filter(x=>Number(x.oldPrice)>Number(x.price)&&Number(x.price)>0);
   const featuredServices=activeServices.filter(x=>x.featured);
-  const homepageServices=[...featuredServices,...activeServices.filter(x=>!x.featured)].slice(0,3);
+  const homepageServices=[...featuredServices,...activeServices.filter(x=>!x.featured)].slice(0,4);
   const reviews=Array.isArray(settings.homepageReviews)?settings.homepageReviews:[];
   const faqs=[
     [t("কীভাবে পণ্য অর্ডার করব?","How do I order a product?"),t("পণ্য নির্বাচন করে কার্টে যোগ করুন, এরপর Checkout থেকে আপনার তথ্য দিয়ে অর্ডার সম্পন্ন করুন।","Choose a product, add it to cart, then complete checkout with your contact and delivery details.")],
