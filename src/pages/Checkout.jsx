@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, LoaderCircle, MapPin, PackageCheck, ShieldChec
 import { useLanguage } from "../context/LanguageContext";
 import { useCommerce } from "../context/CommerceContext";
 import { useSiteSettings } from "../context/SiteSettingsContext";
+import InvoiceDownloads from "../components/InvoiceDownloads";
 
 const money = (value) => `৳${Number(value || 0).toLocaleString("en-BD")}`;
 const localized = (value, language) => typeof value === "object" && value !== null
@@ -160,7 +161,7 @@ export default function Checkout({ kind }) {
         throw new Error(data.message || t("অর্ডার পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", "Could not submit the order. Please try again."));
       }
       const confirmedOrder = data.order || {};
-      setSuccess({ ...data, customer: { ...form }, orderedItems: confirmedOrder.items || items.map(item => ({ ...item })), subtotal: confirmedOrder.subtotal ?? subtotal, discountTotal: confirmedOrder.discountTotal ?? discountTotal, deliveryFee: confirmedOrder.deliveryFee ?? deliveryFee, total: confirmedOrder.total ?? total, paymentMethod, estimatedDelivery: confirmedOrder.deliveryEstimate || [hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "", ...serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean)].filter(Boolean).join(" · ") });
+      setSuccess({ ...data, customer: { ...form }, orderedItems: confirmedOrder.items || items.map(item => ({ ...item })), subtotal: confirmedOrder.subtotal ?? subtotal, discountTotal: confirmedOrder.discountTotal ?? discountTotal, deliveryFee: confirmedOrder.deliveryFee ?? deliveryFee, total: confirmedOrder.total ?? total, paymentMethod, invoiceDate: new Date().toISOString(), estimatedDelivery: confirmedOrder.deliveryEstimate || [hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "", ...serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean)].filter(Boolean).join(" · ") });
       try { sessionStorage.removeItem(requestStorageKey); } catch {}
       setRequestId(crypto.randomUUID());
       clearCart(kind === "combined" ? "combined" : kind);
@@ -197,6 +198,7 @@ export default function Checkout({ kind }) {
           <p className="mt-1">{t("ডেলিভারি ঠিকানা","Delivery address")}: {[success.customer?.area, success.customer?.district, success.customer?.address].filter(Boolean).join(", ")}</p>
           {success.estimatedDelivery && <p className="mt-1">{t("সম্ভাব্য ডেলিভারি সময়","Estimated delivery")}: <strong>{success.estimatedDelivery}</strong></p>}
         </div>
+        <InvoiceDownloads order={success} language={language} kind={kind} t={t} />
         <div className="mt-6 flex flex-wrap justify-center gap-3"><Link to={kind === "service" ? "/services" : "/products"} className="inline-flex rounded-xl bg-brand-500 px-6 py-3 font-bold text-white">{t("কেনাকাটা চালিয়ে যান", "Continue shopping")}</Link>{kind==="combined" && <Link to="/services" className="inline-flex rounded-xl border border-slate-200 px-6 py-3 font-bold text-slate-700">{t("সার্ভিস দেখুন","Browse services")}</Link>}<Link to="/" className="inline-flex rounded-xl border border-slate-200 px-6 py-3 font-bold text-slate-700">{t("হোমে ফিরে যান", "Back to home")}</Link></div>
       </div>
     </section>
