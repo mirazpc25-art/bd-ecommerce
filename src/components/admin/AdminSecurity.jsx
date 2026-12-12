@@ -19,7 +19,7 @@ export default function AdminSecurity() {
     {name:"Session Management",detail:"৮ ঘণ্টার মেয়াদ, শুরু/শেষ সময় ও remaining time",ok:true},
     {name:"Password Change",detail:"Cloudflare Secret আপডেট করে পরিবর্তন করতে হবে",ok:"manual"},
     {name:"Unauthorized Access Protection",detail:"Admin API-তে বৈধ সেশন ছাড়া প্রবেশ নিষিদ্ধ",ok:true},
-    {name:"Admin Activity Log",detail:"সাম্প্রতিক অ্যাডমিন কার্যক্রমের রেকর্ড",ok:true}
+    {name:"Admin Activity Log",detail:"সাম্প্রতিক অ্যাডমিন কার্যক্রমের রেকর্ড (Google Apps Script সংযোগ প্রয়োজন)",ok:Boolean(data?.checks?.find(x=>x.id==="googleScript")?.configured)}
   ];
   return <section className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-extrabold">Admin Security</h2><p className="mt-1 text-sm text-slate-500">অ্যাডমিন প্যানেলের নিরাপত্তা ফিচার ও কনফিগারেশন</p></div><button onClick={load} disabled={busy} className="inline-flex items-center gap-2 rounded-xl border bg-white px-4 py-3 text-sm font-bold"><RefreshCw size={16} className={busy?"animate-spin":""}/> Refresh</button></div>
