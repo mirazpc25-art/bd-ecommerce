@@ -8,13 +8,13 @@ const dateText = value => new Date(value || Date.now()).toLocaleString("en-BD", 
 function saveJpg(order, language, kind) {
   const rows = (order.orderedItems || []).map(item => ({ name:localized(item.name, language), type:(item.itemType || kind)==="service" ? "Service" : "Product", qty:Number(item.quantity || 0), price:Number(item.price || 0) }));
   const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-  const width = 1200, height = 1000 + Math.max(0, rows.length - 3) * 82;
+  const width = 1200, height = 1150 + Math.max(0, rows.length - 3) * 82;
   canvas.width = width; canvas.height = height;
   const round = (x,y,w,h,r,color) => { ctx.fillStyle=color; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill(); };
   const txt = (s,x,y,size=22,color="#172554",weight="400",align="left") => { ctx.font=weight+" "+size+"px Arial,sans-serif"; ctx.fillStyle=color; ctx.textAlign=align; ctx.fillText(String(s ?? ""),x,y); };
   const logo = new Image();
   const render = () => {
-    ctx.fillStyle="#f1f5f9"; ctx.fillRect(0,0,width,height); round(38,38,width-76,height-76,28,"#fff"); round(38,38,width-76,220,28,"#073b35"); round(38,200,width-76,58,0,"#073b35");
+    ctx.fillStyle="#f1f5f9"; ctx.fillRect(0,0,width,height); round(38,38,width-76,height-76,28,"#fff"); round(38,38,width-76,220,28,"#073b35"); round(38,200,width-76,58,0,"#073b35"); if(logo.complete && logo.naturalWidth) ctx.drawImage(logo,78,72,112,112);
     txt("DIGITAL POINT",220,112,40,"#fff","700"); txt("COMPUTER • ONLINE SERVICE",222,153,19,"#b8f3e5","600");
     txt("INVOICE",1110,108,36,"#fff","700","right"); txt("Order ID: "+(order.orderId || "—"),1110,150,19,"#fff","600","right"); txt("Date: "+dateText(order.invoiceDate),1110,184,17,"#d1fae5","400","right");
     txt("CUSTOMER DETAILS",82,310,18,"#0f766e","700"); txt(order.customer?.name || "Customer",82,352,26,"#0f172a","700");
@@ -33,7 +33,7 @@ function saveJpg(order, language, kind) {
     txt("Thank you for choosing Digital Point!",width/2,height-65,21,"#0f766e","700","center");
     const a=document.createElement("a"); a.download="Digital-Point-Invoice-"+String(order.orderId || "order").replace(/[^a-z0-9_-]/gi,"")+".jpg"; a.href=canvas.toDataURL("image/jpeg",0.94); a.click();
   };
-  logo.onload=()=>{ctx.drawImage(logo,78,72,112,112);render();};
+  logo.onload=render;
   logo.onerror=render; logo.src=window.location.origin+"/digital-point-logo.svg";
 }
 
