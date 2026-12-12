@@ -204,19 +204,19 @@ export default function Checkout({ kind }) {
   );
 
   return (
-    <section className="container-shell py-8 sm:py-10">
+    <section className="container-shell py-4 sm:py-6">
       <Link to={kind === "combined" ? "/cart" : kind === "product" ? "/cart/products" : "/cart/services"} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brand-700"><ArrowLeft size={16} /> {t("কার্টে ফিরে যান", "Back to cart")}</Link>
-      <div className="mt-5">
-        <h1 className="text-3xl font-extrabold text-slate-900">{t("Checkout", "Checkout")}</h1>
+      <div className="mt-3">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{t("Checkout", "Checkout")}</h1>
         <p className="mt-1 text-sm text-slate-500">{t("আপনার তথ্য দিয়ে অর্ডার সম্পন্ন করুন।", "Enter your details to place the order.")}</p>
       </div>
 
-      <form onSubmit={submitOrder} className="mt-7 grid items-start gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="grid gap-5">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+      <form onSubmit={submitOrder} className="mt-4 grid items-start gap-4 lg:grid-cols-[1fr_340px]">
+        <div className="grid gap-3">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-4">
             <h2 className="text-lg font-extrabold text-slate-900">{t("গ্রাহকের তথ্য", "Customer information")}</h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-semibold text-slate-700">{t("আপনার নাম *", "Full name *")}<input required name="name" value={form.name} onChange={update} autoComplete="name" className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder={t("সম্পূর্ণ নাম", "Your full name")} /></label>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">{t("আপনার নাম *", "Full name *")}<input required name="name" value={form.name} onChange={update} autoComplete="name" className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder={t("সম্পূর্ণ নাম", "Your full name")} /></label>
               <label className="text-sm font-semibold text-slate-700">{t("মোবাইল নম্বর *", "Mobile number *")}<input required name="phone" value={form.phone} onChange={update} inputMode="numeric" autoComplete="tel" maxLength={11} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="01XXXXXXXXX" /></label>
               <label className="text-sm font-semibold text-slate-700">{t("বিকল্প মোবাইল নম্বর (ঐচ্ছিক)", "Alternative mobile (optional)")}<input name="alternativePhone" value={form.alternativePhone} onChange={update} inputMode="numeric" maxLength={11} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder="01XXXXXXXXX" /></label>
               <label className="text-sm font-semibold text-slate-700">{t("ইমেইল (ঐচ্ছিক)", "Email (optional)")}<input type="email" name="email" value={form.email} onChange={update} autoComplete="email" className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="name@example.com" /></label>
@@ -225,8 +225,8 @@ export default function Checkout({ kind }) {
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900"><MapPin size={19} className="text-brand-600" /> {t("ডেলিভারি ঠিকানা", "Delivery address")}</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className={`cursor-pointer rounded-xl border p-4 ${form.deliveryArea === "insideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <label className={`cursor-pointer rounded-xl border p-3 ${form.deliveryArea === "insideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
                 <input type="radio" name="deliveryArea" value="insideDhaka" checked={form.deliveryArea === "insideDhaka"} onChange={() => setForm(current => ({ ...current, deliveryArea: "insideDhaka", district: "ঢাকা", area: "" }))} className="mr-2 accent-brand-600" />
                 <span className="text-sm font-bold text-slate-800">{t("ঢাকার ভিতরে", "Inside Dhaka")}</span>
               </label>
@@ -235,7 +235,7 @@ export default function Checkout({ kind }) {
                 <span className="text-sm font-bold text-slate-800">{t("ঢাকার বাইরে", "Outside Dhaka")}</span>
               </label>
             </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-semibold text-slate-700">
                 {t("জেলা *", "District *")}
                 <select
@@ -244,7 +244,7 @@ export default function Checkout({ kind }) {
                   value={form.deliveryArea === "insideDhaka" ? "ঢাকা" : form.district}
                   disabled={form.deliveryArea === "insideDhaka"}
                   onChange={(event) => setForm(current => ({ ...current, district: event.target.value, area: "" }))}
-                  className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 font-normal outline-none focus:border-brand-500 disabled:bg-slate-100 disabled:text-slate-600"
+                  className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 font-normal outline-none focus:border-brand-500 disabled:bg-slate-100 disabled:text-slate-600"
                 >
                   {form.deliveryArea === "insideDhaka" ? (
                     <option value="ঢাকা">{t("ঢাকা", "Dhaka")}</option>
@@ -274,18 +274,18 @@ export default function Checkout({ kind }) {
                   ))}
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("সম্পূর্ণ ঠিকানা *", "Full address *")}<textarea required name="address" value={form.address} onChange={update} rows={3} autoComplete="street-address" className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder={t("বাসা/রোড/ব্লক/ল্যান্ডমার্কসহ লিখুন", "House, road, block and nearby landmark")} /></label>
-              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("অতিরিক্ত নির্দেশনা (ঐচ্ছিক)", "Order note (optional)")}<textarea name="note" value={form.note} onChange={update} rows={2} className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder={t("ডেলিভারি সংক্রান্ত কোনো নির্দেশনা থাকলে লিখুন", "Any delivery instructions")} /></label>
+              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("সম্পূর্ণ ঠিকানা *", "Full address *")}<textarea required name="address" value={form.address} onChange={update} rows={2} autoComplete="street-address" className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder={t("বাসা/রোড/ব্লক/ল্যান্ডমার্কসহ লিখুন", "House, road, block and nearby landmark")} /></label>
+              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("অতিরিক্ত নির্দেশনা (ঐচ্ছিক)", "Order note (optional)")}<textarea name="note" value={form.note} onChange={update} rows={1} className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-brand-500" placeholder={t("ডেলিভারি সংক্রান্ত কোনো নির্দেশনা থাকলে লিখুন", "Any delivery instructions")} /></label>
             </div>
           </section>
         </div>
 
-        <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <h2 className="text-lg font-extrabold text-slate-900">{t("অর্ডার সারাংশ", "Order summary")}</h2>
-          <div className="mt-4 max-h-56 space-y-3 overflow-auto">
+          <div className="mt-3 max-h-44 space-y-2 overflow-auto">
             {items.map((item) => <div key={(item.itemType||kind)+item.id} className="flex justify-between gap-3 text-sm"><span className="min-w-0 flex-1 text-slate-600"><span className="mr-1 text-[10px] font-bold">{(item.itemType||kind)==="service"?t("সার্ভিস","Service"):t("পণ্য","Product")}</span>{localized(item.name, language)} <span className="text-slate-400">× {item.quantity}</span></span><strong className="shrink-0 text-slate-800">{money(Number(item.price || 0) * item.quantity)}</strong></div>)}
           </div>
-          <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">{kind==="combined"&&<><div className="flex justify-between"><span>{t("পণ্যের সাবটোটাল","Product subtotal")}</span><span>{money(productSubtotal)}</span></div><div className="flex justify-between"><span>{t("সার্ভিস সাবটোটাল","Service subtotal")}</span><span>{money(serviceSubtotal)}</span></div></>}
+          <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-sm">{kind==="combined"&&<><div className="flex justify-between"><span>{t("পণ্যের সাবটোটাল","Product subtotal")}</span><span>{money(productSubtotal)}</span></div><div className="flex justify-between"><span>{t("সার্ভিস সাবটোটাল","Service subtotal")}</span><span>{money(serviceSubtotal)}</span></div></>}
             <div className="flex justify-between text-slate-500"><span>{t("সাবটোটাল", "Subtotal")}</span><span>{money(subtotal)}</span></div>
             {discountTotal > 0 && <><div className="flex justify-between font-semibold text-emerald-700"><span>{t("পণ্যে ছাড়","Product discount")}</span><span>−{money(productDiscount)}</span></div><div className="flex justify-between font-semibold text-emerald-700"><span>{t("সার্ভিসে ছাড়","Service discount")}</span><span>−{money(serviceDiscount)}</span></div></>}
             <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{!hasProducts ? money(0) : deliveryFee === null ? t("নির্ধারণ করা হয়নি", "Not set") : money(deliveryFee)}</span></div>
@@ -295,23 +295,23 @@ export default function Checkout({ kind }) {
             <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>{t("সর্বমোট পরিশোধযোগ্য", "Total payable")}</span><span className="text-brand-700">{money(total)}</span></div>
           </div>
           {(hasProducts && deliveryFee === null) && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ লোড করা যাচ্ছে না। চার্জ নিশ্চিত না হওয়া পর্যন্ত অর্ডার নেওয়া হবে না।", "Delivery fee is unavailable. Orders cannot be submitted until it is loaded.")}</p>}
-          <section className="mt-4 rounded-xl border border-slate-200 p-4">
+          <section className="mt-3 rounded-xl border border-slate-200 p-3">
             <h3 className="text-sm font-extrabold text-slate-800">{t("পেমেন্ট পদ্ধতি","Payment method")}</h3>
-            <div className="mt-3 space-y-2">
+            <div className="mt-2 space-y-1.5">
               {paymentMethods.cod !== false && <label className="flex cursor-pointer items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm"><input type="radio" name="paymentMethod" checked={paymentMethod==="COD"} onChange={()=>setPaymentMethod("COD")}/>Cash on Delivery</label>}
               {paymentMethods.bkash && <label className="flex cursor-pointer items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm"><input type="radio" name="paymentMethod" checked={paymentMethod==="BKASH"} onChange={()=>setPaymentMethod("BKASH")}/>bKash (Manual)</label>}
               {paymentMethods.nagad && <label className="flex cursor-pointer items-center gap-2 rounded-lg bg-slate-50 p-3 text-sm"><input type="radio" name="paymentMethod" checked={paymentMethod==="NAGAD"} onChange={()=>setPaymentMethod("NAGAD")}/>Nagad (Manual)</label>}
               {paymentMethods.bkash && paymentMethod==="BKASH" && <p className="rounded-lg bg-pink-50 p-3 text-xs leading-5 text-slate-700">bKash নম্বর: <strong>{operations.paymentAccounts?.bkash || "দোকানের সাথে যোগাযোগ করুন"}</strong><br/>পেমেন্ট সম্পন্ন করে নিচে Transaction ID দিন।</p>}
               {paymentMethods.nagad && paymentMethod==="NAGAD" && <p className="rounded-lg bg-orange-50 p-3 text-xs leading-5 text-slate-700">Nagad নম্বর: <strong>{operations.paymentAccounts?.nagad || "দোকানের সাথে যোগাযোগ করুন"}</strong><br/>পেমেন্ট সম্পন্ন করে নিচে Transaction ID দিন।</p>}
-              {paymentMethod!=="COD" && <label className="block text-xs font-semibold text-slate-600">Transaction ID / Payment Reference *<input required value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-normal" placeholder="যেমন: TXN123456"/></label>}
+              {paymentMethod!=="COD" && <label className="block text-xs font-semibold text-slate-600">Transaction ID / Payment Reference *<input required value={paymentReference} onChange={e=>setPaymentReference(e.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal" placeholder="যেমন: TXN123456"/></label>}
               {!paymentMethods.cod && !paymentMethods.bkash && !paymentMethods.nagad && <p className="text-xs text-rose-600">কোনো পেমেন্ট পদ্ধতি চালু নেই। দোকানের সাথে যোগাযোগ করুন।</p>}
             </div>
           </section>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <button disabled={submitting || (hasProducts && deliveryFee === null) || (paymentMethods.cod === false && !paymentMethods.bkash && !paymentMethods.nagad)} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+          <button disabled={submitting || (hasProducts && deliveryFee === null) || (paymentMethods.cod === false && !paymentMethods.bkash && !paymentMethods.nagad)} type="submit" className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
             {submitting ? <><LoaderCircle size={18} className="animate-spin" />{t("অর্ডার পাঠানো হচ্ছে...", "Submitting...")}</> : t("অর্ডার জমা দিন", "Submit order")}
           </button>
-          <p className="mt-3 text-center text-[11px] leading-5 text-slate-400">{t("অর্ডার জমা দেওয়ার পর ফোনে নিশ্চিত করা হতে পারে।", "We may call to confirm your order.")}</p>
+          <p className="mt-2 text-center text-[11px] leading-4 text-slate-400">{t("অর্ডার জমা দেওয়ার পর ফোনে নিশ্চিত করা হতে পারে।", "We may call to confirm your order.")}</p>
         </aside>
       </form>
     </section>
