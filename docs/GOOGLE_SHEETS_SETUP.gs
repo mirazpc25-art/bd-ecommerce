@@ -57,7 +57,7 @@ function getOrderRequest(orderId, requestSignature) {
     var finder = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).createTextFinder(orderId).matchEntireCell(true).findNext();
     if (!finder) return output({ success: true, exists: false, matches: false });
     var stored = String(sheet.getRange(finder.getRow(), 26).getValue() || "");
-    return output({ success: true, exists: true, matches: Boolean(stored && stored === requestSignature) });
+    return output({ success: true, exists: true, matches: Boolean(stored && stored === requestSignature), legacy: !stored });
   } catch (err) {
     return output({ success: false, message: "Could not verify order request" });
   }
