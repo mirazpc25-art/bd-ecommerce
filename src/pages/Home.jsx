@@ -35,7 +35,7 @@ export default function Home() {
   const faqs=[
     [t("কীভাবে পণ্য অর্ডার করব?","How do I order a product?"),t("পণ্য নির্বাচন করে কার্টে যোগ করুন, এরপর Checkout থেকে আপনার তথ্য দিয়ে অর্ডার সম্পন্ন করুন।","Choose a product, add it to cart, then complete checkout with your contact and delivery details.")],
     [t("ঢাকার বাইরে কি ডেলিভারি হয়?","Do you deliver outside Dhaka?"),t("হ্যাঁ, বাংলাদেশের বিভিন্ন স্থানে কুরিয়ারের মাধ্যমে পণ্য পাঠানো হয়।","Yes, products can be delivered to many locations across Bangladesh by courier.")],
-    [t("সার্ভিস কীভাবে বুক করব?","How can I book a service?"),t("সার্ভিস পেজ থেকে প্রয়োজনীয় সার্ভিস নির্বাচন করে অর্ডার করতে পারবেন।","Choose the service you need from the Services page and place your order.")],
+    [t("সার্ভিস কীভাবে বুক করব?","How can I book a service?"),t("হোম পেইজ বা সার্ভিস পেইজ থেকে প্রয়োজনীয় সার্ভিস নির্বাচন করুন। এরপর সার্ভিস কার্ডের “যোগাযোগ” বাটনে ক্লিক করে WhatsApp-এ আমাদের সঙ্গে যোগাযোগ করুন। আমরা আপনাকে সার্ভিসের বিস্তারিত ও পরবর্তী করণীয় জানিয়ে দেব।","Choose the service you need from the Home or Services page. Then click the “Contact” button on the service card to reach us on WhatsApp. We will guide you through the service details and next steps.")],
     [t("অর্ডার সম্পর্কে কীভাবে যোগাযোগ করব?","How can I contact you about an order?"),t("ফুটারে দেওয়া ফোন বা WhatsApp নম্বরে যোগাযোগ করুন।","Contact us using the phone or WhatsApp details in the footer.")]
   ];
   return <div>
