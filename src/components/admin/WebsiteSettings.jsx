@@ -197,7 +197,7 @@ export default function WebsiteSettings() {
 
     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
       <h3 className="text-lg font-extrabold text-slate-900">Shipping Settings</h3>
-      <p className="mt-1 text-sm text-slate-500">ডেলিভারি চালু/বন্ধ, Free Delivery এবং আনুমানিক সময় নিয়ন্ত্রণ করুন। মূল ডেলিভারি চার্জ নিচের Delivery Charge Settings থেকে নির্ধারণ হবে।</p>
+      <p className="mt-1 text-sm text-slate-500">ডেলিভারি চালু/বন্ধ, Free Delivery এবং আনুমানিক সময় নিয়ন্ত্রণ করুন। ডেলিভারি চালু/বন্ধ, ফ্রি ডেলিভারি এবং আনুমানিক সময় নিয়ন্ত্রণ করুন।</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="flex items-center gap-2 text-sm font-semibold text-slate-700"><input type="checkbox" checked={form.operations?.shipping?.enabled !== false} onChange={e=>set("operations.shipping.enabled",e.target.checked)} className="h-4 w-4 accent-emerald-600"/>Delivery / Shipping চালু রাখুন</label>
         <Field label="Free Delivery Threshold (৳)" type="number" value={form.operations?.shipping?.freeShippingThreshold ?? 0} onChange={v=>set("operations.shipping.freeShippingThreshold",Math.max(0,Number(v)||0))} hint="০ রাখলে Free Delivery চালু হবে না। এই পরিমাণ বা বেশি অর্ডারে ডেলিভারি চার্জ ০ হবে।"/>
@@ -208,14 +208,7 @@ export default function WebsiteSettings() {
       </div>
     </section>
 
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <h3 className="text-lg font-extrabold text-slate-900">Delivery Charge Settings</h3>
-      <p className="mt-1 text-sm text-slate-500">ঢাকার ভিতরে ও ঢাকার বাইরে ডেলিভারি চার্জ এখানে নির্ধারণ করুন। চার্জ Website Settings-এ সংরক্ষিত হবে; Google Sheets/Apps Script-এর প্রয়োজন নেই।</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Field label="Inside Dhaka Delivery Charge (৳)" type="number" min="0" max="100000" step="1" required value={form.delivery?.insideDhaka ?? ""} onChange={v=>set("delivery.insideDhaka",v===""?null:Math.max(0,Math.min(100000,Math.floor(Number(v)||0))))} hint="ঢাকার ভিতরে ডেলিভারি চার্জ। ০ দিলে ফ্রি ডেলিভারি।"/>
-        <Field label="Outside Dhaka Delivery Charge (৳)" type="number" min="0" max="100000" step="1" required value={form.delivery?.outsideDhaka ?? ""} onChange={v=>set("delivery.outsideDhaka",v===""?null:Math.max(0,Math.min(100000,Math.floor(Number(v)||0))))} hint="ঢাকার বাইরে ডেলিভারি চার্জ। ০ দিলে ফ্রি ডেলিভারি।"/>
-      </div>
-    </section>
+
 
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
     {message && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{message}</p>}
