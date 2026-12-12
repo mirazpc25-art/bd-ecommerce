@@ -1,4 +1,46 @@
 import { getCustomerSession, normalizeBangladeshPhone } from "../_utils/customer.js";
+
+const CATALOG_PATH="src/data/products.json";
+const CATALOG_URL="https://api.github.com/repos/mirazpc25-art/bd-ecommerce/contents/"+CATALOG_PATH;
+function githubHeaders(env){return {Authorization:"Bearer "+env.GITHUB_TOKEN,"User-Agent":"Digital-Point-Shop/1.0",Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"};}
+async function appsScriptRequest(env,action,extra={}) {
+ const response=await fetch(env.GOOGLE_APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,apiKey:env.ORDER_API_SECRET,...extra})});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok||!data?.success)throw new Error(data?.message||"Google Sheets request failed");
+ return data;
+}
+async function adjustProductStock(env,items,direction,orderId){
+ const quantities=new Map();
+ for(const item of items.filter(x=>x.itemType==="product")){
+  const id=String(item.id||""),quantity=Number(item.quantity);
+  if(!id||!Number.isInteger(quantity)||quantity<1)throw new Error("পণ্যের স্টক তথ্য সঠিক নয়।");
+  quantities.set(id,(quantities.get(id)||0)+quantity);
+ }
+ if(!quantities.size)return [];
+ for(let attempt=0;attempt<4;attempt++){
+  const response=await fetch(CATALOG_URL,{headers:githubHeaders(env),cache:"no-store"});
+  const file=await response.json().catch(()=>null);
+  if(!response.ok||!file?.content)throw new Error("GitHub থেকে পণ্যের স্টক যাচাই করা যায়নি।");
+  const binary=atob(file.content.replace(/\\s/g,"")),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+  const products=JSON.parse(new TextDecoder().decode(bytes)),changes=[];
+  for(const [id,quantity] of quantities){
+   const product=products.find(p=>String(p.id)===id||String(p.slug)===id);
+   if(!product)throw new Error("পণ্যের তথ্য পাওয়া যায়নি: "+id);
+   const previous=Number(product.stock??0),next=previous+direction*quantity;
+   if(!Number.isInteger(previous)||previous<0||next<0)throw new Error("“"+String(product.name?.bn||product.name?.en||product.name||id)+"” পর্যাপ্ত স্টকে নেই। বর্তমান স্টক: "+Math.max(0,Number.isFinite(previous)?previous:0)+"টি।");
+   changes.push({productId:String(product.id??product.slug),productName:String(product.name?.bn||product.name?.en||product.name||id),quantity,previousStock:previous,newStock:next,direction});
+   product.stock=next;
+  }
+  const content=JSON.stringify(products,null,2),encoded=btoa(String.fromCharCode(...new TextEncoder().encode(content)));
+  const saved=await fetch(CATALOG_URL,{method:"PUT",headers:githubHeaders(env),body:JSON.stringify({message:(direction<0?"Reserve stock for order ":"Restore stock for order ")+orderId,content:encoded,sha:file.sha,branch:"main"})});
+  if(saved.ok)return changes;
+  if(saved.status===409&&attempt<3)continue;
+  const error=await saved.json().catch(()=>null);
+  throw new Error("পণ্যের স্টক আপডেট করা যায়নি: "+String(error?.message||"GitHub update failed").slice(0,180));
+ }
+ throw new Error("একই সময়ে স্টক পরিবর্তন হয়েছে। আবার চেষ্টা করুন।");
+}
+
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 export async function onRequestPost({request,env}){
  try{
@@ -50,8 +92,32 @@ export async function onRequestPost({request,env}){
   const paymentReference=String(body.paymentReference||"").trim().slice(0,100);if(pay!=="COD"&&!paymentReference)return json({success:false,message:"Transaction ID / Payment Reference প্রয়োজন।"},400);
   const times=normalized.filter(x=>x.itemType==="service").map(x=>x.deliveryTime).filter(Boolean),estimate=[hasProducts?String((selectedArea==="outsideDhaka"?shipping.estimatedDaysOutsideDhaka:shipping.estimatedDaysInsideDhaka)||""):"",...times].filter(Boolean).join(" · ");
   const order={customerId:validSession?session.customerId:"",orderId:`DP-${clientRequestId}`,createdAt:new Date().toISOString(),cartType,customer:{name:String(customer.name).trim().slice(0,120),phone:normalizeBangladeshPhone(customer.phone).slice(0,20),alternativePhone:normalizeBangladeshPhone(customer.alternativePhone||"").slice(0,20),email:String(customer.email||"").trim().slice(0,160),district:String(customer.district||"").trim().slice(0,100),area:String(customer.area).trim().slice(0,120),address:String(customer.address).trim().slice(0,500)},deliveryArea:hasProducts?selectedArea:"",deliveryMethod:hasProducts?(serviceRequested.length?"Courier + Service fulfillment":"Courier"):"Service fulfillment",deliveryEstimate:estimate,note:String(note||"").trim().slice(0,500),paymentMethod:pay,paymentReference,items:normalized,subtotal,productSubtotal,serviceSubtotal:subtotal-productSubtotal,discountTotal,deliveryFee,total:subtotal+deliveryFee,status:"Pending"};
-  const upstream=await fetch(env.GOOGLE_APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"createOrder",apiKey:env.ORDER_API_SECRET,order})}),result=await upstream.json().catch(()=>null);
-  if(!upstream.ok||!result?.success)return json({success:false,message:"অর্ডার সংরক্ষণ করা যায়নি। পরে আবার চেষ্টা করুন।"},502);
+  const signaturePayload={cartType:order.cartType,customer:order.customer,deliveryArea:order.deliveryArea,note:order.note,paymentMethod:order.paymentMethod,paymentReference:order.paymentReference,items:order.items.map(({id,itemType,price,quantity,lineTotal})=>({id,itemType,price,quantity,lineTotal})),subtotal:order.subtotal,deliveryFee:order.deliveryFee,total:order.total};
+  order.requestSignature=JSON.stringify(signaturePayload);
+  let existing;
+  try{existing=await appsScriptRequest(env,"getOrderRequest",{orderId:order.orderId,requestSignature:order.requestSignature});}
+  catch{return json({success:false,message:"অর্ডার সিস্টেম আপডেট প্রয়োজন। Google Apps Script-এর নতুন সংস্করণ Deploy করুন।"},503);}
+  if(existing.exists){
+   if(!existing.matches)return json({success:false,message:"এই অর্ডার অনুরোধের তথ্য পরিবর্তিত হয়েছে। পেজ রিফ্রেশ করে আবার অর্ডার দিন।"},409);
+   return json({success:true,orderId:order.orderId,message:"Order received.",order:{subtotal:order.subtotal,productSubtotal:order.productSubtotal,serviceSubtotal:order.serviceSubtotal,discountTotal:order.discountTotal,deliveryFee:order.deliveryFee,total:order.total,deliveryEstimate:order.deliveryEstimate,items:order.items.map(({id,itemType,name,price,quantity,lineTotal,deliveryTime})=>({id,itemType,name,price,quantity,lineTotal,deliveryTime}))}},200);
+  }
+  let stockChanges=[];
+  try{stockChanges=await adjustProductStock(env,order.items,-1,order.orderId);}
+  catch(error){return json({success:false,message:error?.message||"পণ্যের স্টক সংরক্ষণ করা যায়নি।"},409);}
+  let result=null,upstreamOk=false;
+  try{
+   const upstream=await fetch(env.GOOGLE_APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"createOrder",apiKey:env.ORDER_API_SECRET,order:{...order,stockReserved:stockChanges.length>0}})});
+   result=await upstream.json().catch(()=>null);upstreamOk=upstream.ok&&Boolean(result?.success);
+  }catch{}
+  if(!upstreamOk){
+   let savedOrder=false;
+   try{const check=await appsScriptRequest(env,"getOrderRequest",{orderId:order.orderId,requestSignature:order.requestSignature});savedOrder=check.exists&&check.matches;}catch{}
+   if(!savedOrder){
+    try{if(stockChanges.length)await adjustProductStock(env,order.items,1,order.orderId);}
+    catch(rollbackError){return json({success:false,message:"অর্ডার সংরক্ষণে সমস্যা হয়েছে এবং স্টক স্বয়ংক্রিয়ভাবে ফেরানো যায়নি। Admin Inventory-তে স্টক জরুরি ভিত্তিতে যাচাই করুন।"},502);}
+    return json({success:false,message:"অর্ডার Google Sheets-এ সংরক্ষণ করা যায়নি। পরে আবার চেষ্টা করুন।"},502);
+   }
+  }
   return json({success:true,orderId:order.orderId,message:"Order received.",order:{subtotal:order.subtotal,productSubtotal:order.productSubtotal,serviceSubtotal:order.serviceSubtotal,discountTotal:order.discountTotal,deliveryFee:order.deliveryFee,total:order.total,deliveryEstimate:order.deliveryEstimate,items:order.items.map(({id,itemType,name,price,quantity,lineTotal,deliveryTime})=>({id,itemType,name,price,quantity,lineTotal,deliveryTime}))}},201);
  }catch{return json({success:false,message:"অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।"},500);}
 }
