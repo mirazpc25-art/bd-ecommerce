@@ -9,7 +9,7 @@ import { useSiteSettings } from "../context/SiteSettingsContext";
 import { CategoryManager, InventoryManager, ReportsManager, CustomersManager } from "../components/admin/AdminExtraSections";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Bell, Box, CheckCircle2, Clock3, LayoutDashboard,
-  AlertTriangle, BadgeCheck, BriefcaseBusiness, CheckCircle2, CircleX, Layers, LogOut, Menu, Package, PackageX, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X
+  AlertTriangle, BadgeCheck, BriefcaseBusiness, CircleX, Layers, LogOut, Menu, Package, PackageX, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X
 } from "lucide-react";
 
 const STATUSES = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
