@@ -23,6 +23,7 @@ function doPost(e) {
   }
 
   if (payload.action === "createOrder") return createOrder(payload.order);
+  if (payload.action === "getOrderRequest") return getOrderRequest(payload.orderId, payload.requestSignature);
   if (payload.action === "listOrders") return listOrders();
   if (payload.action === "lookupPublicOrder") return lookupPublicOrder(payload.orderId, payload.phone);
   if (payload.action === "getDeliverySettings") return getDeliverySettings();
@@ -44,6 +45,24 @@ function doPost(e) {
   return output({ success: false, message: "Invalid action" });
 }
 
+
+function getOrderRequest(orderId, requestSignature) {
+  try {
+    orderId = String(orderId || "").trim();
+    requestSignature = String(requestSignature || "");
+    if (!orderId || !requestSignature) return output({ success: false, message: "Invalid order request" });
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss && ss.getSheetByName("Orders");
+    if (!sheet || sheet.getLastRow() < 2) return output({ success: true, exists: false, matches: false });
+    var finder = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).createTextFinder(orderId).matchEntireCell(true).findNext();
+    if (!finder) return output({ success: true, exists: false, matches: false });
+    var stored = String(sheet.getRange(finder.getRow(), 26).getValue() || "");
+    return output({ success: true, exists: true, matches: Boolean(stored && stored === requestSignature) });
+  } catch (err) {
+    return output({ success: false, message: "Could not verify order request" });
+  }
+}
+
 function createOrder(order) {
   var lock = LockService.getScriptLock();
   try {
@@ -56,7 +75,7 @@ function createOrder(order) {
 
     var orders = ss.getSheetByName("Orders") || ss.insertSheet("Orders");
     var orderItems = ss.getSheetByName("Order Items") || ss.insertSheet("Order Items");
-    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID", "Payment Reference", "Payment Status", "Admin Note", "Alternative Phone", "Discount Total", "Delivery Estimate", "Delivery Method"];
+    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID", "Payment Reference", "Payment Status", "Admin Note", "Alternative Phone", "Discount Total", "Delivery Estimate", "Delivery Method", "Stock Reserved", "Request Signature"];
     var itemHeaders = ["Order ID", "Item ID", "Item Name", "Unit Price", "Quantity", "Line Total", "Purchase Price", "Item Type"];
     if (orders.getLastRow() === 0) orders.appendRow(orderHeaders);
     else if (orders.getRange(1, 17).getValue() !== "Customer ID") orders.getRange(1, 17).setValue("Customer ID");
@@ -67,19 +86,25 @@ function createOrder(order) {
     if (orders.getRange(1, 22).getValue() !== "Discount Total") orders.getRange(1, 22).setValue("Discount Total");
     if (orders.getRange(1, 23).getValue() !== "Delivery Estimate") orders.getRange(1, 23).setValue("Delivery Estimate");
     if (orders.getRange(1, 24).getValue() !== "Delivery Method") orders.getRange(1, 24).setValue("Delivery Method");
+    if (orders.getRange(1, 25).getValue() !== "Stock Reserved") orders.getRange(1, 25).setValue("Stock Reserved");
+    if (orders.getRange(1, 26).getValue() !== "Request Signature") orders.getRange(1, 26).setValue("Request Signature");
     if (orderItems.getLastRow() === 0) orderItems.appendRow(itemHeaders);
     else if (orderItems.getRange(1, 7).getValue() !== "Purchase Price") orderItems.getRange(1, 7).setValue("Purchase Price");
     if (orderItems.getRange(1, 8).getValue() !== "Item Type") orderItems.getRange(1, 8).setValue("Item Type");
 
     var existing = orders.createTextFinder(String(order.orderId)).matchEntireCell(true).findNext();
-    if (existing) return output({ success: true, duplicate: true, orderId: order.orderId });
+    if (existing) {
+      var storedSignature = String(orders.getRange(existing.getRow(), 26).getValue() || "");
+      if (storedSignature && storedSignature === String(order.requestSignature || "")) return output({ success: true, duplicate: true, orderId: order.orderId });
+      return output({ success: false, message: "Duplicate order request does not match the original order." });
+    }
 
     orders.appendRow([
       order.orderId, order.createdAt, "Pending", order.cartType,
       order.customer.name, order.customer.phone, order.customer.email || "",
       order.customer.district || "", order.customer.area || "", order.customer.address,
       order.deliveryArea, order.paymentMethod || "COD", order.subtotal, Number(order.deliveryFee) || 0, order.total, order.note || "", order.customerId || "", order.paymentReference || "",
-      order.paymentMethod === "COD" ? "Unpaid" : "Pending Verification", "", order.customer.alternativePhone || "", Number(order.discountTotal) || 0, order.deliveryEstimate || "", order.deliveryMethod || (order.cartType === "product" ? "Courier" : "Service fulfillment")
+      order.paymentMethod === "COD" ? "Unpaid" : "Pending Verification", "", order.customer.alternativePhone || "", Number(order.discountTotal) || 0, order.deliveryEstimate || "", order.deliveryMethod || (order.cartType === "product" ? "Courier" : "Service fulfillment"), order.stockReserved === true, String(order.requestSignature || "")
     ]);
 
     var rows = order.items.map(function(item) {
@@ -131,7 +156,7 @@ function listOrders() {
     var ordersSheet = ss.getSheetByName("Orders");
     if (!ordersSheet || ordersSheet.getLastRow() < 2) return output({ success: true, orders: [] });
 
-    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 24).getValues();
+    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 26).getValues();
     var itemSheet = ss.getSheetByName("Order Items");
     var itemRows = itemSheet && itemSheet.getLastRow() > 1
       ? itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 8).getValues() : [];
@@ -172,7 +197,7 @@ function listOrders() {
         note: String(row[15] || ""),
         customerId: String(row[16] || ""),
         alternativePhone: String(row[20] || ""), discountTotal: Number(row[21]) || 0,
-        deliveryEstimate: String(row[22] || ""), deliveryMethod: String(row[23] || ""),
+        deliveryEstimate: String(row[22] || ""), deliveryMethod: String(row[23] || ""), stockReserved: row[24] === true || String(row[24]).toUpperCase() === "TRUE",
         items: itemsByOrder[id] || []
       };
     }).reverse();
@@ -216,6 +241,9 @@ function updateOrderStatus(orderId, status) {
       .createTextFinder(String(orderId)).matchEntireCell(true).findNext();
     if (!finder) return output({ success: false, message: "Order not found" });
     sheet.getRange(finder.getRow(), 3).setValue(status);
+    if (["Confirmed", "Processing", "Shipped", "Delivered"].indexOf(status) === -1 && sheet.getLastColumn() >= 25) {
+      sheet.getRange(finder.getRow(), 25).setValue(false);
+    }
     return output({ success: true, orderId: String(orderId), status: status });
   } catch (err) {
     return output({ success: false, message: "Could not update order" });
