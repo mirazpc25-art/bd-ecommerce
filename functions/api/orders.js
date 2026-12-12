@@ -28,9 +28,12 @@ export async function onRequestPost({request,env}){
    normalized.push({id:String(entry.id??entry.slug),itemType,name:entry.name,price,discountPerUnit,...(itemType==="service"?{deliveryTime:String(entry.deliveryTime||"")}:{purchasePrice}),quantity,lineTotal:price*quantity});
   }
   const subtotal=normalized.reduce((s,x)=>s+x.lineTotal,0),productSubtotal=normalized.filter(x=>x.itemType==="product").reduce((s,x)=>s+x.lineTotal,0),discountTotal=normalized.reduce((s,x)=>s+x.discountPerUnit*x.quantity,0),hasProducts=productRequested.length>0;
-  const settingsResponse=await fetch("https://raw.githubusercontent.com/mirazpc25-art/bd-ecommerce/main/src/data/settings.json",{headers:{"Cache-Control":"no-cache"}});
-  if(!settingsResponse.ok)return json({success:false,message:"দোকানের অর্ডার সেটিংস যাচাই করা যায়নি।"},502);
-  const site=await settingsResponse.json(),operations=site.operations||{},shipping=operations.shipping||{};
+  if(!env.GITHUB_TOKEN)return json({success:false,message:"অর্ডার সেটিংস সার্ভিস কনফিগার করা হয়নি।"},503);
+  const settingsResponse=await fetch("https://api.github.com/repos/mirazpc25-art/bd-ecommerce/contents/src/data/settings.json?ref=main",{headers:{Authorization:"Bearer "+env.GITHUB_TOKEN,"User-Agent":"Digital-Point-Shop/1.0",Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Cache-Control":"no-cache"},cache:"no-store"});
+  const settingsFile=await settingsResponse.json().catch(()=>null);
+  if(!settingsResponse.ok||!settingsFile?.content)return json({success:false,message:"দোকানের অর্ডার সেটিংস যাচাই করা যায়নি।"},502);
+  const settingsDecoded=atob(settingsFile.content.replace(/\\s/g,"")),settingsBytes=Uint8Array.from(settingsDecoded,ch=>ch.charCodeAt(0));
+  const site=JSON.parse(new TextDecoder().decode(settingsBytes)),operations=site.operations||{},shipping=operations.shipping||{};
   if(operations.maintenanceMode)return json({success:false,message:"ওয়েবসাইটে সাময়িক রক্ষণাবেক্ষণ চলছে। এখন নতুন অর্ডার নেওয়া হচ্ছে না।"},503);
   let deliveryFee=0,selectedArea=deliveryArea==="outsideDhaka"?"outsideDhaka":"insideDhaka";
   if(hasProducts){
