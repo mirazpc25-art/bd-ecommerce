@@ -21,7 +21,7 @@ async function adjustProductStock(env,items,direction,orderId){
   const response=await fetch(CATALOG_URL,{headers:githubHeaders(env),cache:"no-store"});
   const file=await response.json().catch(()=>null);
   if(!response.ok||!file?.content)throw new Error("GitHub থেকে পণ্যের স্টক যাচাই করা যায়নি।");
-  const binary=atob(file.content.replace(/\\s/g,"")),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+  const binary=atob(file.content.replace(/\s/g,"")),bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
   const products=JSON.parse(new TextDecoder().decode(bytes)),changes=[];
   for(const [id,quantity] of quantities){
    const product=products.find(p=>String(p.id)===id||String(p.slug)===id);
