@@ -105,7 +105,7 @@ function normalize(input) {
       youtube: url(socials.youtube),
       whatsapp: url(socials.whatsapp)
     },
-    homepageSections: { hero: sections.hero !== false, features: sections.features !== false },
+    homepageSections: Object.fromEntries(["hero","promo","productCategories","featuredProducts","latestProducts","bestSelling","specialOffers","serviceCategories","featuredServices","whyChooseUs","reviews","faq","newsletter","footer"].map(key => [key, key === "newsletter" ? Boolean(sections[key]) : sections[key] !== false])),
     footer: {
       description: bilingual(footer.description, 500),
       tagline: bilingual(footer.tagline, 160)
