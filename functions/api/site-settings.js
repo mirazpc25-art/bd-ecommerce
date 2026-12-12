@@ -20,7 +20,7 @@ export async function onRequestGet({ env }) {
     if (!response.ok || !file?.content) {
       throw new Error(file?.message || "GitHub settings could not be read.");
     }
-    const decoded = atob(file.content.replace(/\\s/g, ""));
+    const decoded = atob(file.content.replace(/\s/g, ""));
     const bytes = Uint8Array.from(decoded, character => character.charCodeAt(0));
     const settings = JSON.parse(new TextDecoder().decode(bytes));
     return json({ success: true, settings }, 200, { "Cache-Control": "no-store, max-age=0" });
