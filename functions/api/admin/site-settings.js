@@ -155,7 +155,7 @@ export async function onRequestGet({ request, env }) {
   if (!env.GITHUB_TOKEN) return json({ success: false, message: "Cloudflare-এ GITHUB_TOKEN Secret প্রয়োজন।" }, 503);
   try {
     const file = await github(env);
-    const decoded = atob(file.content.replace(/\\n/g, ""));
+    const decoded = atob(file.content.replace(/\s/g, ""));
     const bytes = Uint8Array.from(decoded, c => c.charCodeAt(0));
     const settings = JSON.parse(new TextDecoder().decode(bytes));
     return json({ success: true, settings, sha: file.sha });
