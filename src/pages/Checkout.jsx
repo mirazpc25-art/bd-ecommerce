@@ -68,13 +68,22 @@ export default function Checkout({ kind }) {
         if (!active || !data?.customer) return;
         const customer = data.customer;
         setCustomerLoggedIn(true);
+        const savedDistrict = bangladeshLocations.districts.find((district) =>
+          district.bnName === customer.district ||
+          district.name.toLowerCase() === String(customer.district || "").toLowerCase()
+        );
+        const savedArea = savedDistrict?.upazilas.find((area) =>
+          area.bnName === customer.area ||
+          area.name.toLowerCase() === String(customer.area || "").toLowerCase()
+        );
         setForm(current => ({
           ...current,
           name: customer.name || current.name,
           phone: customer.phone || current.phone,
           email: customer.email || current.email,
-          district: customer.district || current.district,
-          area: customer.area || current.area,
+          deliveryArea: savedDistrict?.bnName === "ঢাকা" ? "insideDhaka" : savedDistrict ? "outsideDhaka" : current.deliveryArea,
+          district: savedDistrict?.bnName || current.district,
+          area: savedArea?.bnName || "",
           address: customer.address || current.address
         }));
       })
