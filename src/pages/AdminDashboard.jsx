@@ -9,7 +9,7 @@ import { useSiteSettings } from "../context/SiteSettingsContext";
 import { CategoryManager, InventoryManager, ReportsManager, CustomersManager } from "../components/admin/AdminExtraSections";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Bell, Box, CheckCircle2, Clock3, LayoutDashboard,
-  LogOut, Menu, Package, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X
+  AlertTriangle, BadgeCheck, BriefcaseBusiness, CheckCircle2, CircleX, Layers, LogOut, Menu, Package, PackageX, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X
 } from "lucide-react";
 
 const STATUSES = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
@@ -305,7 +305,16 @@ export default function AdminDashboard() {
 <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-semibold text-emerald-600">স্বাগতম</p><h2 className="mt-1 text-2xl font-extrabold text-slate-900">আপনার ব্যবসার সারাংশ</h2><p className="mt-1 text-sm text-slate-500">অর্ডার ও বিক্রির সর্বশেষ তথ্য এক জায়গায়</p></div><span className="rounded-full bg-white px-3 py-2 text-xs font-semibold text-slate-500 shadow-sm"><Activity size={14} className="mr-1 inline"/> Live data from Google Sheets</span></div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[{label:"মোট পণ্য",value:catalogCounts.products},{label:"মোট সার্ভিস",value:catalogCounts.services},{label:"মোট ক্যাটাগরি",value:catalogCounts.categories},{label:"Confirmed",value:stats.confirmed},{label:"Delivered",value:stats.delivered},{label:"Cancelled",value:stats.cancelled},{label:"Low Stock",value:catalogCounts.lowStock},{label:"Out of Stock",value:catalogCounts.outOfStock}].map(card=><div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-slate-500">{card.label}</p><p className="mt-3 text-2xl font-extrabold text-slate-900">{card.value}</p></div>)}
+          {[
+            {label:"মোট পণ্য",value:catalogCounts.products,icon:Package,tint:"bg-sky-50 text-sky-600"},
+            {label:"মোট সার্ভিস",value:catalogCounts.services,icon:BriefcaseBusiness,tint:"bg-violet-50 text-violet-600"},
+            {label:"মোট ক্যাটাগরি",value:catalogCounts.categories,icon:Layers,tint:"bg-indigo-50 text-indigo-600"},
+            {label:"Confirmed",value:stats.confirmed,icon:BadgeCheck,tint:"bg-blue-50 text-blue-600"},
+            {label:"Delivered",value:stats.delivered,icon:CheckCircle2,tint:"bg-emerald-50 text-emerald-600"},
+            {label:"Cancelled",value:stats.cancelled,icon:CircleX,tint:"bg-rose-50 text-rose-600"},
+            {label:"Low Stock",value:catalogCounts.lowStock,icon:AlertTriangle,tint:"bg-amber-50 text-amber-600"},
+            {label:"Out of Stock",value:catalogCounts.outOfStock,icon:PackageX,tint:"bg-orange-50 text-orange-600"}
+          ].map(card=><div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center justify-between gap-3"><span className="text-sm font-semibold text-slate-500">{card.label}</span><span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.tint}`}><card.icon size={20}/></span></div><p className="mt-4 text-2xl font-extrabold text-slate-900">{card.value}</p></div>)}
         </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[
