@@ -217,20 +217,20 @@ export default function Checkout({ kind }) {
             <h2 className="text-lg font-extrabold text-slate-900">{t("গ্রাহকের তথ্য", "Customer information")}</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-semibold text-slate-700">{t("আপনার নাম *", "Full name *")}<input required name="name" value={form.name} onChange={update} autoComplete="name" className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder={t("সম্পূর্ণ নাম", "Your full name")} /></label>
-              <label className="text-sm font-semibold text-slate-700">{t("মোবাইল নম্বর *", "Mobile number *")}<input required name="phone" value={form.phone} onChange={update} inputMode="numeric" autoComplete="tel" maxLength={11} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="01XXXXXXXXX" /></label>
-              <label className="text-sm font-semibold text-slate-700">{t("বিকল্প মোবাইল নম্বর (ঐচ্ছিক)", "Alternative mobile (optional)")}<input name="alternativePhone" value={form.alternativePhone} onChange={update} inputMode="numeric" maxLength={11} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder="01XXXXXXXXX" /></label>
-              <label className="text-sm font-semibold text-slate-700">{t("ইমেইল (ঐচ্ছিক)", "Email (optional)")}<input type="email" name="email" value={form.email} onChange={update} autoComplete="email" className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="name@example.com" /></label>
+              <label className="text-sm font-semibold text-slate-700">{t("মোবাইল নম্বর *", "Mobile number *")}<input required name="phone" value={form.phone} onChange={update} inputMode="numeric" autoComplete="tel" maxLength={11} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="01XXXXXXXXX" /></label>
+              <label className="text-sm font-semibold text-slate-700">{t("বিকল্প মোবাইল নম্বর (ঐচ্ছিক)", "Alternative mobile (optional)")}<input name="alternativePhone" value={form.alternativePhone} onChange={update} inputMode="numeric" maxLength={11} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-brand-500" placeholder="01XXXXXXXXX" /></label>
+              <label className="text-sm font-semibold text-slate-700">{t("ইমেইল (ঐচ্ছিক)", "Email (optional)")}<input type="email" name="email" value={form.email} onChange={update} autoComplete="email" className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" placeholder="name@example.com" /></label>
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4">
             <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900"><MapPin size={19} className="text-brand-600" /> {t("ডেলিভারি ঠিকানা", "Delivery address")}</h2>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <label className={`cursor-pointer rounded-xl border p-3 ${form.deliveryArea === "insideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
                 <input type="radio" name="deliveryArea" value="insideDhaka" checked={form.deliveryArea === "insideDhaka"} onChange={() => setForm(current => ({ ...current, deliveryArea: "insideDhaka", district: "ঢাকা", area: "" }))} className="mr-2 accent-brand-600" />
                 <span className="text-sm font-bold text-slate-800">{t("ঢাকার ভিতরে", "Inside Dhaka")}</span>
               </label>
-              <label className={`cursor-pointer rounded-xl border p-4 ${form.deliveryArea === "outsideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
+              <label className={`cursor-pointer rounded-xl border p-3 ${form.deliveryArea === "outsideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
                 <input type="radio" name="deliveryArea" value="outsideDhaka" checked={form.deliveryArea === "outsideDhaka"} onChange={() => setForm(current => ({ ...current, deliveryArea: "outsideDhaka", district: "", area: "" }))} className="mr-2 accent-brand-600" />
                 <span className="text-sm font-bold text-slate-800">{t("ঢাকার বাইরে", "Outside Dhaka")}</span>
               </label>
@@ -266,7 +266,7 @@ export default function Checkout({ kind }) {
                   value={form.area}
                   disabled={!selectedDistrict || !availableAreas.length}
                   onChange={update}
-                  className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 font-normal outline-none focus:border-brand-500 disabled:bg-slate-100 disabled:text-slate-400"
+                  className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 font-normal outline-none focus:border-brand-500 disabled:bg-slate-100 disabled:text-slate-400"
                 >
                   <option value="">{t("এলাকা/থানা নির্বাচন করুন", "Select area / thana")}</option>
                   {availableAreas.map((area) => (
@@ -274,7 +274,7 @@ export default function Checkout({ kind }) {
                   ))}
                 </select>
               </label>
-              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("সম্পূর্ণ ঠিকানা *", "Full address *")}<textarea required name="address" value={form.address} onChange={update} rows={2} autoComplete="street-address" className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder={t("বাসা/রোড/ব্লক/ল্যান্ডমার্কসহ লিখুন", "House, road, block and nearby landmark")} /></label>
+              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("সম্পূর্ণ ঠিকানা *", "Full address *")}<textarea required name="address" value={form.address} onChange={update} rows={2} autoComplete="street-address" className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-brand-500" placeholder={t("বাসা/রোড/ব্লক/ল্যান্ডমার্কসহ লিখুন", "House, road, block and nearby landmark")} /></label>
               <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("অতিরিক্ত নির্দেশনা (ঐচ্ছিক)", "Order note (optional)")}<textarea name="note" value={form.note} onChange={update} rows={1} className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 px-3 py-2.5 font-normal outline-none focus:border-brand-500" placeholder={t("ডেলিভারি সংক্রান্ত কোনো নির্দেশনা থাকলে লিখুন", "Any delivery instructions")} /></label>
             </div>
           </section>
