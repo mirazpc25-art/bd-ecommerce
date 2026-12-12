@@ -17,15 +17,18 @@ async function writeActivity(env, action, details, reference = "") {
 }
 
 function githubHeaders(env) {
-  return { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" };
+  return { Authorization: "Bearer " + env.GITHUB_TOKEN, "User-Agent": "Digital-Point-Shop/1.0",
+    Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json" };
 }
 
 async function readProducts(env) {
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN is required for automatic stock movement");
-  const response = await fetch(GITHUB_URL, { headers: githubHeaders(env) });
+  const response = await fetch(GITHUB_URL, { headers: githubHeaders(env), cache: "no-store" });
   const file = await response.json().catch(() => null);
-  if (!response.ok || !file?.content) throw new Error("Could not load product catalog");
+  if (!response.ok || !file?.content) {
+    throw new Error("GitHub থেকে পণ্যের স্টক পড়া যায়নি (HTTP " + response.status + "): " + String(file?.message || "Catalog unavailable").slice(0, 160));
+  }
   const binary = atob(file.content.replace(/\s/g, ""));
   const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
   return { file, products: JSON.parse(new TextDecoder().decode(bytes)) };
