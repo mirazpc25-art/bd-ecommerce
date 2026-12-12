@@ -115,8 +115,10 @@ export async function onRequestPost({request,env}){
    return json({success:true,orderId:order.orderId,message:"Order received.",order:{subtotal:order.subtotal,productSubtotal:order.productSubtotal,serviceSubtotal:order.serviceSubtotal,discountTotal:order.discountTotal,deliveryFee:order.deliveryFee,total:order.total,deliveryEstimate:order.deliveryEstimate,items:order.items.map(({id,itemType,name,price,quantity,lineTotal,deliveryTime})=>({id,itemType,name,price,quantity,lineTotal,deliveryTime}))}},200);
   }
   if(!upstreamOk){
-   let savedOrder=false;
-   try{const check=await appsScriptRequest(env,"getOrderRequest",{orderId:order.orderId,requestSignature:order.requestSignature});savedOrder=check.exists&&check.matches;}catch{}
+   let check;
+   try{check=await appsScriptRequest(env,"getOrderRequest",{orderId:order.orderId,requestSignature:order.requestSignature});}
+   catch{return json({success:false,message:"অর্ডারটি সংরক্ষিত হয়েছে কি না নিশ্চিত হওয়া যায়নি। অনুগ্রহ করে পুনরায় অর্ডার না দিয়ে দোকানের সাথে যোগাযোগ করুন; স্টক নিরাপত্তার জন্য সংরক্ষিত রাখা হয়েছে।"},502);}
+   const savedOrder=check.exists&&check.matches;
    if(!savedOrder){
     try{if(stockChanges.length)await adjustProductStock(env,order.items,1,order.orderId);}
     catch(rollbackError){return json({success:false,message:"অর্ডার সংরক্ষণে সমস্যা হয়েছে এবং স্টক স্বয়ংক্রিয়ভাবে ফেরানো যায়নি। Admin Inventory-তে স্টক জরুরি ভিত্তিতে যাচাই করুন।"},502);}
