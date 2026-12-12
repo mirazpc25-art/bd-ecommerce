@@ -27,7 +27,19 @@
   },
   "homepageSections": {
     "hero": true,
-    "features": true
+    "promo": true,
+    "productCategories": true,
+    "featuredProducts": false,
+    "latestProducts": true,
+    "bestSelling": false,
+    "specialOffers": false,
+    "serviceCategories": true,
+    "featuredServices": true,
+    "whyChooseUs": true,
+    "reviews": true,
+    "faq": true,
+    "newsletter": false,
+    "footer": true
   },
   "footer": {
     "description": {
