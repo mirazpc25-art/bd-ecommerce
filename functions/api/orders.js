@@ -109,6 +109,11 @@ export async function onRequestPost({request,env}){
    const upstream=await fetch(env.GOOGLE_APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"createOrder",apiKey:env.ORDER_API_SECRET,order:{...order,stockReserved:stockChanges.length>0}})});
    result=await upstream.json().catch(()=>null);upstreamOk=upstream.ok&&Boolean(result?.success);
   }catch{}
+  if(upstreamOk&&result?.duplicate){
+   try{if(stockChanges.length)await adjustProductStock(env,order.items,1,order.orderId);}
+   catch{return json({success:false,message:"একই অর্ডার পুনরায় জমা হয়েছে, তবে অতিরিক্ত স্টক ফেরানো যায়নি। Admin Inventory জরুরি ভিত্তিতে যাচাই করুন।"},502);}
+   return json({success:true,orderId:order.orderId,message:"Order received.",order:{subtotal:order.subtotal,productSubtotal:order.productSubtotal,serviceSubtotal:order.serviceSubtotal,discountTotal:order.discountTotal,deliveryFee:order.deliveryFee,total:order.total,deliveryEstimate:order.deliveryEstimate,items:order.items.map(({id,itemType,name,price,quantity,lineTotal,deliveryTime})=>({id,itemType,name,price,quantity,lineTotal,deliveryTime}))}},200);
+  }
   if(!upstreamOk){
    let savedOrder=false;
    try{const check=await appsScriptRequest(env,"getOrderRequest",{orderId:order.orderId,requestSignature:order.requestSignature});savedOrder=check.exists&&check.matches;}catch{}
