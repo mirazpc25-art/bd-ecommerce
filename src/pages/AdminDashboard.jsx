@@ -88,6 +88,7 @@ export default function AdminDashboard() {
   const [filter, setFilter] = useState("All");
   const [selected, setSelected] = useState(null);
   const [updating, setUpdating] = useState("");
+  const [orderUpdateError, setOrderUpdateError] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
   const [logoutBusy, setLogoutBusy] = useState(false);
   const [logoutError, setLogoutError] = useState("");
@@ -224,6 +225,7 @@ export default function AdminDashboard() {
 
   const updateStatus = async (order, status) => {
     setUpdating(order.orderId);
+    setOrderUpdateError("");
     try {
       const response = await fetch("/api/admin/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -231,12 +233,13 @@ export default function AdminDashboard() {
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.message || "Status পরিবর্তন হয়নি।");
-      setError(data.warning || "");
-      const updated = { ...order, status };
+      const updated = { ...order, ...(data.order || {}), status };
       setOrders(current => current.map(item => item.orderId === order.orderId ? updated : item));
       setSelected(current => current?.orderId === order.orderId ? updated : current);
-    } catch (err) { setError(err.message); }
-    finally { setUpdating(""); }
+      setOrderUpdateError(data.warning || "");
+    } catch (err) {
+      setOrderUpdateError(err.message || "অর্ডারের Status পরিবর্তন করা যায়নি।");
+    } finally { setUpdating(""); }
   };
 
   const logout = async () => {
@@ -388,7 +391,7 @@ export default function AdminDashboard() {
           {selected.note && <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800"><strong>কাস্টমারের নোট:</strong> {selected.note}</div>}
           <label className="block text-sm font-extrabold text-slate-800">Admin Note<textarea value={selected.adminNote || ""} onChange={e=>setSelected(current=>({...current,adminNote:e.target.value}))} rows="3" className="mt-2 w-full rounded-xl border p-3 text-sm font-normal" placeholder="শুধু অ্যাডমিনের জন্য নোট লিখুন"/><button type="button" onClick={()=>updateOrderMeta(selected,{adminNote:selected.adminNote||""})} className="mt-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white">নোট সংরক্ষণ</button></label>
           <button type="button" onClick={()=>window.print()} className="w-full rounded-xl border border-slate-300 py-3 font-bold text-slate-700">Print / Save Invoice as PDF</button>
-          <div><label className="mb-2 block text-sm font-extrabold text-slate-800">অর্ডারের Status পরিবর্তন</label><select disabled={updating === selected.orderId} value={selected.status} onChange={e => updateStatus(selected, e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold outline-none focus:border-emerald-500">{STATUSES.map(status => <option key={status} value={status}>{statusText[status]}</option>)}</select>{updating === selected.orderId && <p className="mt-2 text-xs text-slate-500">আপডেট হচ্ছে...</p>}</div>
+          <div><label className="mb-2 block text-sm font-extrabold text-slate-800">অর্ডারের Status পরিবর্তন</label><select disabled={updating === selected.orderId} value={selected.status} onChange={e => updateStatus(selected, e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold outline-none focus:border-emerald-500">{STATUSES.map(status => <option key={status} value={status}>{statusText[status]}</option>)}</select>{updating === selected.orderId && <p className="mt-2 text-xs text-slate-500">আপডেট হচ্ছে...</p>}{orderUpdateError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{orderUpdateError}</p>}</div>
           <button onClick={() => setSelected(null)} className="w-full rounded-xl bg-slate-900 py-3 font-bold text-white">বন্ধ করুন</button>
         </div>
       </section>
