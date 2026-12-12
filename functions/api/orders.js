@@ -32,7 +32,7 @@ export async function onRequestPost({request,env}){
   const settingsResponse=await fetch("https://api.github.com/repos/mirazpc25-art/bd-ecommerce/contents/src/data/settings.json?ref=main",{headers:{Authorization:"Bearer "+env.GITHUB_TOKEN,"User-Agent":"Digital-Point-Shop/1.0",Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Cache-Control":"no-cache"},cache:"no-store"});
   const settingsFile=await settingsResponse.json().catch(()=>null);
   if(!settingsResponse.ok||!settingsFile?.content)return json({success:false,message:"দোকানের অর্ডার সেটিংস যাচাই করা যায়নি।"},502);
-  const settingsDecoded=atob(settingsFile.content.replace(/\\s/g,"")),settingsBytes=Uint8Array.from(settingsDecoded,ch=>ch.charCodeAt(0));
+  const settingsDecoded=atob(settingsFile.content.replace(/\s/g,"")),settingsBytes=Uint8Array.from(settingsDecoded,ch=>ch.charCodeAt(0));
   const site=JSON.parse(new TextDecoder().decode(settingsBytes)),operations=site.operations||{},shipping=operations.shipping||{};
   if(operations.maintenanceMode)return json({success:false,message:"ওয়েবসাইটে সাময়িক রক্ষণাবেক্ষণ চলছে। এখন নতুন অর্ডার নেওয়া হচ্ছে না।"},503);
   let deliveryFee=0,selectedArea=deliveryArea==="outsideDhaka"?"outsideDhaka":"insideDhaka";
