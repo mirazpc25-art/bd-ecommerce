@@ -32,6 +32,10 @@ export default function Checkout({ kind }) {
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [paymentReference, setPaymentReference] = useState("");
   const [customerLoggedIn, setCustomerLoggedIn] = useState(false);
+  const [requestId, setRequestId] = useState(() => {
+    try { const key = "dp-pending-checkout-request"; let value = sessionStorage.getItem(key); if (!value) { value = crypto.randomUUID(); sessionStorage.setItem(key, value); } return value; }
+    catch { return crypto.randomUUID(); }
+  });
 
   useLayoutEffect(() => {
     if (success) window.scrollTo(0, 0);
@@ -118,12 +122,16 @@ export default function Checkout({ kind }) {
           note: form.note.trim(),
           paymentMethod,
           paymentReference: paymentReference.trim(),
-          items: items.map(({ id, quantity, itemType }) => ({ id: String(id), quantity: Number(quantity), itemType: itemType || kind }))
+          clientRequestId: requestId,
+          items: items.map(({ id, quantity, itemType, price }) => ({ id: String(id), quantity: Number(quantity), itemType: itemType || kind, expectedPrice: Number(price) }))
         })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) throw new Error(data.message || t("অর্ডার পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", "Could not submit the order. Please try again."));
-      setSuccess({ ...data, customer: { ...form }, orderedItems: items.map(item => ({ ...item })), subtotal, discountTotal, deliveryFee, total, paymentMethod, estimatedDelivery: [hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "", ...serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean)].filter(Boolean).join(" · ") });
+      const confirmedOrder = data.order || {};
+      setSuccess({ ...data, customer: { ...form }, orderedItems: confirmedOrder.items || items.map(item => ({ ...item })), subtotal: confirmedOrder.subtotal ?? subtotal, discountTotal: confirmedOrder.discountTotal ?? discountTotal, deliveryFee: confirmedOrder.deliveryFee ?? deliveryFee, total: confirmedOrder.total ?? total, paymentMethod, estimatedDelivery: confirmedOrder.deliveryEstimate || [hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "", ...serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean)].filter(Boolean).join(" · ") });
+      try { sessionStorage.removeItem("dp-pending-checkout-request"); } catch {}
+      setRequestId(crypto.randomUUID());
       clearCart(kind === "combined" ? "combined" : kind);
     } catch (err) {
       setError(err.message || t("সার্ভারের সাথে সংযোগ করা যায়নি।", "Could not connect to the server."));
@@ -195,11 +203,11 @@ export default function Checkout({ kind }) {
             <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900"><MapPin size={19} className="text-brand-600" /> {t("ডেলিভারি ঠিকানা", "Delivery address")}</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <label className={`cursor-pointer rounded-xl border p-4 ${form.deliveryArea === "insideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
-                <input type="radio" name="deliveryArea" value="insideDhaka" checked={form.deliveryArea === "insideDhaka"} onChange={update} className="mr-2 accent-brand-600" />
+                <input type="radio" name="deliveryArea" value="insideDhaka" checked={form.deliveryArea === "insideDhaka"} onChange={() => setForm(current => ({ ...current, deliveryArea: "insideDhaka", district: current.district || "ঢাকা" }))} className="mr-2 accent-brand-600" />
                 <span className="text-sm font-bold text-slate-800">{t("ঢাকার ভিতরে", "Inside Dhaka")}</span>
               </label>
               <label className={`cursor-pointer rounded-xl border p-4 ${form.deliveryArea === "outsideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
-                <input type="radio" name="deliveryArea" value="outsideDhaka" checked={form.deliveryArea === "outsideDhaka"} onChange={update} className="mr-2 accent-brand-600" />
+                <input type="radio" name="deliveryArea" value="outsideDhaka" checked={form.deliveryArea === "outsideDhaka"} onChange={() => setForm(current => ({ ...current, deliveryArea: "outsideDhaka", district: current.district === "ঢাকা" ? "" : current.district }))} className="mr-2 accent-brand-600" />
                 <span className="text-sm font-bold text-slate-800">{t("ঢাকার বাইরে", "Outside Dhaka")}</span>
               </label>
             </div>
@@ -241,7 +249,7 @@ export default function Checkout({ kind }) {
           </section>
           {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           <button disabled={submitting || (hasProducts && deliveryFee === null) || (paymentMethods.cod === false && !paymentMethods.bkash && !paymentMethods.nagad)} type="submit" className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3.5 font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
-            {submitting ? <><LoaderCircle size={18} className="animate-spin" />{t("অর্ডার পাঠানো হচ্ছে...", "Submitting...")}</> : t("অর্ডার কনফার্ম করুন", "Place order")}
+            {submitting ? <><LoaderCircle size={18} className="animate-spin" />{t("অর্ডার পাঠানো হচ্ছে...", "Submitting...")}</> : t("অর্ডার জমা দিন", "Submit order")}
           </button>
           <p className="mt-3 text-center text-[11px] leading-5 text-slate-400">{t("অর্ডার জমা দেওয়ার পর ফোনে নিশ্চিত করা হতে পারে।", "We may call to confirm your order.")}</p>
         </aside>
