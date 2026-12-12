@@ -20,7 +20,7 @@ async function readSettings(env) {
   if (!response.ok || !file?.content || !file?.sha) {
     throw new Error(file?.message || "GitHub থেকে Website Settings পড়া যায়নি।");
   }
-  const decoded = atob(file.content.replace(/\\s/g, ""));
+  const decoded = atob(file.content.replace(/\s/g, ""));
   const bytes = Uint8Array.from(decoded, ch => ch.charCodeAt(0));
   return { file, settings: JSON.parse(new TextDecoder().decode(bytes)) };
 }
