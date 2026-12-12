@@ -93,7 +93,7 @@
     },
     "customerAccess": {
       "guestCheckout": true,
-      "customerAccounts": true
+      "customerAccounts": false
     },
     "shipping": {
       "enabled": true,
