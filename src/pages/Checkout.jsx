@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import bangladeshLocations from "../data/bangladesh-locations.json";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, LoaderCircle, MapPin, PackageCheck, ShieldCheck } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
@@ -31,6 +32,13 @@ export default function Checkout({ kind }) {
   const [success, setSuccess] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [paymentReference, setPaymentReference] = useState("");
+  const dhakaDistrict = bangladeshLocations.districts.find((district) => district.bnName === "ঢাকা");
+  const outsideDistricts = bangladeshLocations.districts.filter((district) => district.bnName !== "ঢাকা");
+  const selectedDistrict = form.deliveryArea === "insideDhaka"
+    ? dhakaDistrict
+    : outsideDistricts.find((district) => district.bnName === form.district);
+  const availableAreas = selectedDistrict?.upazilas || [];
+
   const [customerLoggedIn, setCustomerLoggedIn] = useState(false);
   const requestStorageKey = "dp-pending-checkout-request:" + kind + ":" + items.map(item => `${item.itemType || kind}:${item.id}:${item.quantity}`).sort().join("|");
   const [requestId, setRequestId] = useState(() => {
@@ -93,6 +101,12 @@ export default function Checkout({ kind }) {
     : freeShippingThreshold > 0 && productSubtotal >= freeShippingThreshold ? 0 : baseDeliveryFee;
   const total = subtotal + (deliveryFee ?? 0);
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  useEffect(() => {
+    if (form.area && !availableAreas.some((area) => area.bnName === form.area)) {
+      setForm((current) => ({ ...current, area: "" }));
+    }
+  }, [form.area, form.deliveryArea, form.district]);
+
 
   const submitOrder = async (event) => {
     event.preventDefault();
@@ -204,17 +218,53 @@ export default function Checkout({ kind }) {
             <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900"><MapPin size={19} className="text-brand-600" /> {t("ডেলিভারি ঠিকানা", "Delivery address")}</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <label className={`cursor-pointer rounded-xl border p-4 ${form.deliveryArea === "insideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
-                <input type="radio" name="deliveryArea" value="insideDhaka" checked={form.deliveryArea === "insideDhaka"} onChange={() => setForm(current => ({ ...current, deliveryArea: "insideDhaka", district: current.deliveryArea !== "insideDhaka" ? "ঢাকা" : current.district || "ঢাকা" }))} className="mr-2 accent-brand-600" />
+                <input type="radio" name="deliveryArea" value="insideDhaka" checked={form.deliveryArea === "insideDhaka"} onChange={() => setForm(current => ({ ...current, deliveryArea: "insideDhaka", district: "ঢাকা", area: "" }))} className="mr-2 accent-brand-600" />
                 <span className="text-sm font-bold text-slate-800">{t("ঢাকার ভিতরে", "Inside Dhaka")}</span>
               </label>
               <label className={`cursor-pointer rounded-xl border p-4 ${form.deliveryArea === "outsideDhaka" ? "border-brand-500 bg-brand-50" : "border-slate-200"}`}>
-                <input type="radio" name="deliveryArea" value="outsideDhaka" checked={form.deliveryArea === "outsideDhaka"} onChange={() => setForm(current => ({ ...current, deliveryArea: "outsideDhaka", district: current.district === "ঢাকা" ? "" : current.district }))} className="mr-2 accent-brand-600" />
+                <input type="radio" name="deliveryArea" value="outsideDhaka" checked={form.deliveryArea === "outsideDhaka"} onChange={() => setForm(current => ({ ...current, deliveryArea: "outsideDhaka", district: "", area: "" }))} className="mr-2 accent-brand-600" />
                 <span className="text-sm font-bold text-slate-800">{t("ঢাকার বাইরে", "Outside Dhaka")}</span>
               </label>
             </div>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-semibold text-slate-700">{t("জেলা *", "District *")}<input required name="district" value={form.district} onChange={update} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" /></label>
-              <label className="text-sm font-semibold text-slate-700">{t("এলাকা/থানা *", "Area / Thana *")}<input required name="area" value={form.area} onChange={update} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder={t("এলাকার নাম", "Area name")} /></label>
+              <label className="text-sm font-semibold text-slate-700">
+                {t("জেলা *", "District *")}
+                <select
+                  required
+                  name="district"
+                  value={form.deliveryArea === "insideDhaka" ? "ঢাকা" : form.district}
+                  disabled={form.deliveryArea === "insideDhaka"}
+                  onChange={(event) => setForm(current => ({ ...current, district: event.target.value, area: "" }))}
+                  className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 font-normal outline-none focus:border-brand-500 disabled:bg-slate-100 disabled:text-slate-600"
+                >
+                  {form.deliveryArea === "insideDhaka" ? (
+                    <option value="ঢাকা">{t("ঢাকা", "Dhaka")}</option>
+                  ) : (
+                    <>
+                      <option value="">{t("জেলা নির্বাচন করুন", "Select district")}</option>
+                      {outsideDistricts.map((district) => (
+                        <option key={district.name} value={district.bnName}>{district.bnName}</option>
+                      ))}
+                    </>
+                  )}
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-slate-700">
+                {t("এলাকা/থানা *", "Area / Thana *")}
+                <select
+                  required
+                  name="area"
+                  value={form.area}
+                  disabled={!selectedDistrict || !availableAreas.length}
+                  onChange={update}
+                  className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 font-normal outline-none focus:border-brand-500 disabled:bg-slate-100 disabled:text-slate-400"
+                >
+                  <option value="">{t("এলাকা/থানা নির্বাচন করুন", "Select area / thana")}</option>
+                  {availableAreas.map((area) => (
+                    <option key={area.name} value={area.bnName}>{area.bnName}</option>
+                  ))}
+                </select>
+              </label>
               <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("সম্পূর্ণ ঠিকানা *", "Full address *")}<textarea required name="address" value={form.address} onChange={update} rows={3} autoComplete="street-address" className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder={t("বাসা/রোড/ব্লক/ল্যান্ডমার্কসহ লিখুন", "House, road, block and nearby landmark")} /></label>
               <label className="text-sm font-semibold text-slate-700 sm:col-span-2">{t("অতিরিক্ত নির্দেশনা (ঐচ্ছিক)", "Order note (optional)")}<textarea name="note" value={form.note} onChange={update} rows={2} className="mt-2 w-full resize-y rounded-xl border border-slate-200 px-3.5 py-3 font-normal outline-none focus:border-brand-500" placeholder={t("ডেলিভারি সংক্রান্ত কোনো নির্দেশনা থাকলে লিখুন", "Any delivery instructions")} /></label>
             </div>
