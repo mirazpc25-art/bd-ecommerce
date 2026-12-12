@@ -13,7 +13,8 @@ const localized = (value, language) => typeof value === "object" && value !== nu
 export default function Checkout({ kind }) {
   const { language, t } = useLanguage();
   const { productCart, serviceCart, combinedCart, clearCart } = useCommerce();
-  const { settings } = useSiteSettings();
+  const { settings, refresh } = useSiteSettings();
+  useEffect(() => { refresh(); }, [refresh]);
   const operations = settings.operations || {};
   const paymentMethods = operations.paymentMethods || { cod: true };
   const customerAccess = operations.customerAccess || { guestCheckout: true };
