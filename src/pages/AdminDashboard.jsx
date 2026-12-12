@@ -37,6 +37,7 @@ function Login({ onLogin }) {
   const { settings } = useSiteSettings();
   const storeName = settings.storeName?.[language] || settings.storeName?.bn || "Digital Point";
   const [password, setPassword] = useState("");
+  const [passwordEntryEnabled, setPasswordEntryEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submit = async e => {
@@ -48,18 +49,19 @@ function Login({ onLogin }) {
       });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.message || "লগইন করা যায়নি।");
+      setPassword("");
       onLogin();
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   };
   return <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10">
-    <form onSubmit={submit} className="w-full max-w-md rounded-xl border border-white/10 bg-white p-7 shadow-2xl sm:p-9">
+    <form onSubmit={submit} autoComplete="off" className="w-full max-w-md rounded-xl border border-white/10 bg-white p-7 shadow-2xl sm:p-9">
       <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 p-2"><img src={settings.logo || "/digital-point-original.webp?v=2"} alt={`${storeName} logo`} className="h-full w-full object-contain"/></div>
       <div className="mt-6 flex items-center justify-between gap-3"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-emerald-600">{storeName}</p><button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600">{language === "bn" ? "EN" : "বাংলা"}</button></div>
       <h1 className="mt-2 text-2xl font-extrabold text-slate-900">Admin Dashboard</h1>
       <p className="mt-2 text-sm text-slate-500">অ্যাডমিন প্যানেলে প্রবেশ করতে পাসওয়ার্ড দিন।</p>
       <label className="mt-7 block text-sm font-bold text-slate-700">Admin Password
-        <input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50" placeholder="আপনার অ্যাডমিন পাসওয়ার্ড"/>
+        <input type="password" name="admin-login-password" autoComplete="new-password" readOnly={!passwordEntryEnabled} onFocus={() => setPasswordEntryEnabled(true)} autoCapitalize="none" spellCheck={false} required value={password} onChange={e => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-50" placeholder="আপনার অ্যাডমিন পাসওয়ার্ড"/>
       </label>
       {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       <button disabled={busy} className="mt-6 w-full rounded-xl bg-slate-900 px-4 py-3.5 font-bold text-white transition hover:bg-emerald-600 disabled:opacity-60">{busy ? "যাচাই হচ্ছে..." : "নিরাপদে প্রবেশ করুন"}</button>
