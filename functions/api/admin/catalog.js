@@ -32,7 +32,7 @@ async function githubRequest(env, path, options = {}) {
   let data = null;
   try { data = raw ? JSON.parse(raw) : null; } catch { /* Keep a short response preview for diagnosis. */ }
   if (!response.ok) {
-    const detail = data?.message || raw?.replace(/\\s+/g, " ").slice(0, 140) || "কোনো বিস্তারিত বার্তা পাওয়া যায়নি";
+    const detail = data?.message || raw?.replace(/\s+/g, " ").slice(0, 140) || "কোনো বিস্তারিত বার্তা পাওয়া যায়নি";
     throw new Error(`GitHub API HTTP ${response.status}: ${detail}`);
   }
   if (!data) throw new Error(`GitHub API HTTP ${response.status}: JSON response পাওয়া যায়নি`);
@@ -45,7 +45,7 @@ export async function onRequestGet({ request, env }) {
   try {
     const entries = await Promise.all(Object.entries(FILES).map(async ([key, path]) => {
       const file = await githubRequest(env, path);
-      const content = atob(file.content.replace(/\\n/g, ""));
+      const content = atob(file.content.replace(/\s/g, ""));
       const bytes = Uint8Array.from(content, c => c.charCodeAt(0));
       return [key, JSON.parse(new TextDecoder().decode(bytes))];
     }));
