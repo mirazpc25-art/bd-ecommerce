@@ -12,7 +12,7 @@ const activeServices=services.filter(item=>item.active!==false&&item.available!=
 const serviceCategoryIcon = category => { const s=String(category||"").toLowerCase(); if (/cv|resume/.test(s)) return FileText; if (/document|ডকুমেন্ট/.test(s)) return FileSignature; if (/online|অনলাইন/.test(s)) return Globe; if (/application|আবেদন/.test(s)) return ClipboardList; if (/print|প্রিন্ট/.test(s)) return Printer; if (/graphic|design|ডিজাইন|গ্রাফিক/.test(s)) return ImageIcon; if (/scan|স্ক্যান/.test(s)) return ScanLine; if (/photo|ছবি/.test(s)) return Camera; if (/id|card|কার্ড/.test(s)) return IdCard; if (/typing|টাইপিং/.test(s)) return Keyboard; if (/computer|software|কম্পিউটার/.test(s)) return MonitorCog; if (/mobile|মোবাইল/.test(s)) return Smartphone; return Wrench; };
 
 const ProductGrid=({items})=><div className="grid grid-cols-2 gap-3 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">{items.slice(0,4).map(item=><ItemCard key={item.id} item={item} kind="product"/>)}</div>;
-const ServiceGrid=({items})=><div className="grid grid-cols-2 gap-2 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.slice(0,3).map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div>;
+const ServiceGrid=({items})=><div className="grid grid-cols-2 gap-2 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.slice(0,4).map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div>;
 
 export default function Home() {
   const { t, language } = useLanguage();
