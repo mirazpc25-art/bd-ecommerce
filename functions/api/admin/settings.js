@@ -2,7 +2,7 @@ import { isAdmin, json } from "../../_utils/admin.js";
 
 const REPO = "mirazpc25-art/bd-ecommerce";
 const SETTINGS_PATH = "src/data/settings.json";
-const SETTINGS_URL = `https://api.github.com/repos/${REPO}/contents/${SETTINGS_PATH}`;
+const SETTINGS_URL = \`https://api.github.com/repos/\${REPO}/contents/\${SETTINGS_PATH}\`;
 
 function githubHeaders(env) {
   return {
@@ -20,7 +20,7 @@ async function readSettings(env) {
   if (!response.ok || !file?.content || !file?.sha) {
     throw new Error(file?.message || "GitHub থেকে Website Settings পড়া যায়নি।");
   }
-  const decoded = atob(file.content.replace(/\\s/g, ""));
+  const decoded = atob(file.content.replace(/\s/g, ""));
   const bytes = Uint8Array.from(decoded, ch => ch.charCodeAt(0));
   return { file, settings: JSON.parse(new TextDecoder().decode(bytes)) };
 }
@@ -36,7 +36,7 @@ async function writeActivity(env, inside, outside) {
         apiKey: env.ORDER_API_SECRET,
         entry: {
           action: "Delivery settings updated",
-          details: `Inside Dhaka: ${inside} BDT; Outside Dhaka: ${outside} BDT`,
+          details: \`Inside Dhaka: \${inside} BDT; Outside Dhaka: \${outside} BDT\`,
           reference: "",
           createdAt: new Date().toISOString()
         }
