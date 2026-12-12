@@ -145,8 +145,8 @@ export async function onRequestPost({ request, env }) {
     order = (list.orders || []).find(item => String(item.orderId) === String(body.orderId));
     if (!order) return json({ success: false, message: "অর্ডার পাওয়া যায়নি।" }, 404);
     if (order.status === targetStatus) return json({ success: true, order, stockChanged: false, unchanged: true });
-    const wasApplied = STOCK_STATUSES.includes(order.status);
-    const shouldApply = STOCK_STATUSES.includes(targetStatus);
+    const wasApplied = order.stockReserved === true || STOCK_STATUSES.includes(order.status);
+    const shouldApply = targetStatus !== "Cancelled" && STOCK_STATUSES.includes(targetStatus);
     if ((Array.isArray(order.items) ? order.items : []).some(item => item.itemType === "product" || (!item.itemType && (order.cartType === "product" || order.cartType === "mixed")) ) && wasApplied !== shouldApply) {
       stockChanges = await updateProductStock(env, order, shouldApply ? -1 : 1);
     }
