@@ -59,9 +59,8 @@ export default function Header() {
               <ShoppingCart size={20} />
               {cartCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{cartCount}</span>}
             </Link>
-            <Link to="/blog" onClick={closeMenu} aria-label={t("ব্লগ", "Blog")} title={t("ব্লগ", "Blog")} className="inline-flex h-10 items-center justify-center gap-1 rounded-xl px-2 text-xs font-bold text-slate-600 transition hover:bg-brand-50 hover:text-brand-700 md:hidden">
-              <BookOpen size={19}/>
-              <span>{t("ব্লগ", "Blog")}</span>
+            <Link to="/blog" onClick={closeMenu} aria-label={t("ব্লগ", "Blog")} title={t("ব্লগ", "Blog")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700 md:hidden">
+              <BookOpen size={20}/>
             </Link>
             <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="hidden rounded-xl border border-brand-100 bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 transition hover:border-brand-300 hover:bg-brand-100 md:inline-flex" aria-label={t("ভাষা পরিবর্তন করুন", "Change language")}>{language === "bn" ? "EN" : "বাংলা"}</button>
             <button type="button" onClick={() => setMenuOpen((open) => !open)} className={`grid h-10 w-10 place-items-center rounded-xl border transition focus:outline-none focus:ring-2 focus:ring-brand-300 md:hidden ${menuOpen ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"}`} aria-label={menuOpen ? t("মেনু বন্ধ করুন", "Close menu") : t("মেনু খুলুন", "Open menu")} aria-expanded={menuOpen} aria-controls="mobile-navigation">
