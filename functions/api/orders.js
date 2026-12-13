@@ -110,6 +110,7 @@ export async function onRequestPost({request,env}){
    couponDiscount=Math.max(0,Math.min(productSubtotal-bundleDiscount,couponDiscount));
    if(!couponDiscount)return json({success:false,message:"এই অর্ডারে কুপনের ছাড় প্রযোজ্য নয়।"},400);
   }
+  if(hasProducts&&Number(shipping.freeShippingThreshold||0)>0){const afterDiscount=productSubtotal-bundleDiscount-couponDiscount;deliveryFee=afterDiscount>=Number(shipping.freeShippingThreshold)?0:Number(site.delivery?.[selectedArea]);}
   const session=await getCustomerSession(request,env),validSession=session&&session.phone===normalizeBangladeshPhone(customer.phone);
   if(operations.customerAccess?.guestCheckout===false&&!validSession)return json({success:false,message:"অর্ডার করতে Customer Account-এ লগইন করুন।"},403);
   const pay=String(paymentMethod||"COD").toUpperCase(),enabled=operations.paymentMethods||{cod:true},allowed=pay==="COD"?enabled.cod!==false:pay==="BKASH"?Boolean(enabled.bkash):pay==="NAGAD"?Boolean(enabled.nagad):false;
