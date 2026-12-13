@@ -35,6 +35,7 @@ export default function Footer() {
             <Link to="/about" className="text-slate-400 transition hover:text-brand-300">{t("আমাদের সম্পর্কে", "About Us")}</Link>
             <Link to="/contact" className="text-slate-400 transition hover:text-brand-300">{t("যোগাযোগ", "Contact")}</Link>
             <Link to="/policies" className="text-slate-400 transition hover:text-brand-300">{t("নীতিমালা", "Policies")}</Link>
+            <Link to="/blog" className="text-slate-400 transition hover:text-brand-300">{t("ব্লগ", "Blog")}</Link>
           </nav>
         </div>
 
