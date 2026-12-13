@@ -16,8 +16,6 @@ function clean(input) {
     value: Math.max(0, Math.min(1000000, Number(x.value) || 0)),
     minOrder: Math.max(0, Math.min(10000000, Number(x.minOrder) || 0)),
     maxDiscount: x.maxDiscount === "" || x.maxDiscount == null ? null : Math.max(0, Math.min(10000000, Number(x.maxDiscount) || 0)),
-    usageLimit: x.usageLimit === "" || x.usageLimit == null ? null : Math.max(1, Math.floor(Number(x.usageLimit) || 1)),
-    usedCount: Math.max(0, Math.floor(Number(x.usedCount) || 0)),
     startsAt: x.startsAt ? new Date(x.startsAt).toISOString() : "",
     endsAt: x.endsAt ? new Date(x.endsAt).toISOString() : "",
     active: x.active !== false
