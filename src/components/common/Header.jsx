@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { Menu, X, ChevronRight, ShoppingCart, UserRound, Heart, Search, GitCompareArrows, Home, Package, BriefcaseBusiness, FileText, Languages, BookOpen } from "lucide-react";
+import { Menu, X, ChevronRight, ShoppingCart, UserRound, Heart, Search, GitCompareArrows, Home, Package, BriefcaseBusiness, FileText, Languages, BookOpen, MessageCircle } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useCommerce } from "../../context/CommerceContext";
 import { useSiteSettings } from "../../context/SiteSettingsContext";
