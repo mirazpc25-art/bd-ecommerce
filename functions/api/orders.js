@@ -103,7 +103,6 @@ export async function onRequestPost({request,env}){
    const now=Date.now();
    if(!coupon)return json({success:false,message:"কুপন কোডটি সঠিক নয় অথবা বর্তমানে চালু নেই।"},400);
    if(coupon.startsAt&&Date.parse(coupon.startsAt)>now||coupon.endsAt&&Date.parse(coupon.endsAt)<now)return json({success:false,message:"এই কুপনের মেয়াদ শেষ অথবা এখনো শুরু হয়নি।"},400);
-   if(coupon.usageLimit&&Number(coupon.usedCount||0)>=Number(coupon.usageLimit))return json({success:false,message:"এই কুপনের ব্যবহারের সীমা শেষ হয়েছে।"},400);
    if(productSubtotal-bundleDiscount<Number(coupon.minOrder||0))return json({success:false,message:"কুপন ব্যবহারে ন্যূনতম পণ্যের মূল্য "+Number(coupon.minOrder||0)+" টাকা হতে হবে।"},400);
    couponDiscount=coupon.type==="percent"?Math.floor((productSubtotal-bundleDiscount)*Number(coupon.value||0)/100):Number(coupon.value||0);
    if(coupon.maxDiscount!==null&&coupon.maxDiscount!==undefined&&coupon.maxDiscount!=="")couponDiscount=Math.min(couponDiscount,Number(coupon.maxDiscount)||0);
@@ -138,7 +137,7 @@ export async function onRequestPost({request,env}){
   if(upstreamOk&&result?.duplicate){
    try{if(stockChanges.length)await adjustProductStock(env,order.items,1,order.orderId);}
    catch{return json({success:false,message:"একই অর্ডার পুনরায় জমা হয়েছে, তবে অতিরিক্ত স্টক ফেরানো যায়নি। Admin Inventory জরুরি ভিত্তিতে যাচাই করুন।"},502);}
-   return json({success:true,orderId:order.orderId,message:"Order received.",order:{subtotal:order.subtotal,productSubtotal:order.productSubtotal,serviceSubtotal:order.serviceSubtotal,discountTotal:order.discountTotal,deliveryFee:order.deliveryFee,total:order.total,deliveryEstimate:order.deliveryEstimate,items:order.items.map(({id,itemType,name,price,quantity,lineTotal,deliveryTime})=>({id,itemType,name,price,quantity,lineTotal,deliveryTime}))}},200);
+   return json({success:true,orderId:order.orderId,message:"Order received.",order:{subtotal:order.subtotal,productSubtotal:order.productSubtotal,serviceSubtotal:order.serviceSubtotal,discountTotal:order.discountTotal,deliveryFee:order.deliveryFee,total:order.total,couponCode:order.couponCode,couponDiscount:order.couponDiscount,bundleDiscount:order.bundleDiscount,deliveryEstimate:order.deliveryEstimate,items:order.items.map(({id,itemType,name,price,quantity,lineTotal,deliveryTime})=>({id,itemType,name,price,quantity,lineTotal,deliveryTime}))}},200);
   }
   if(!upstreamOk){
    let check;
