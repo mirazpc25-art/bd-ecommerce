@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ShieldCheck, FileText, RotateCcw, Wallet, Ban, Truck, Headset, BadgeCheck, Phone, Mail, MapPin, MessageCircle, ArrowRight, Home, Info, LockKeyhole } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useSiteSettings } from "../context/SiteSettingsContext";
 
@@ -42,85 +42,95 @@ const pages = {
   }
 };
 
+const policyLinks = [
+  ["privacy-policy", "গোপনীয়তা নীতিমালা", "Privacy Policy", LockKeyhole],
+  ["terms-conditions", "শর্তাবলি", "Terms & Conditions", FileText],
+  ["return-policy", "রিটার্ন নীতিমালা", "Return Policy", RotateCcw],
+  ["refund-policy", "রিফান্ড নীতিমালা", "Refund Policy", Wallet],
+  ["cancellation-policy", "অর্ডার বাতিল নীতিমালা", "Cancellation Policy", Ban],
+  ["shipping-delivery-policy", "শিপিং ও ডেলিভারি", "Shipping & Delivery Policy", Truck],
+  ["service-policy", "সার্ভিস নীতিমালা", "Service Policy", Headset],
+  ["warranty-policy", "ওয়ারেন্টি নীতিমালা", "Warranty Policy", BadgeCheck]
+];
+
+function PageIntro({eyebrow, title, description, icon: Icon = Info}) {
+  return <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-700 via-teal-700 to-slate-800 px-5 py-6 text-white shadow-sm sm:px-7 sm:py-7">
+    <div className="pointer-events-none absolute -right-8 -top-12 h-44 w-44 rounded-full border-[24px] border-white/5"/>
+    <div className="relative flex items-start gap-3">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15"><Icon size={23}/></span>
+      <div className="min-w-0">
+        <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-emerald-100">{eyebrow}</p>
+        <h1 className="mt-1 text-2xl font-black leading-tight sm:text-3xl">{title}</h1>
+        {description && <p className="mt-2 max-w-2xl text-xs leading-6 text-white/80 sm:text-sm">{description}</p>}
+      </div>
+    </div>
+  </div>;
+}
+
 export default function InformationPages({ slug: pageSlug }) {
   const params = useParams();
   const slug = pageSlug || params.slug;
   const { language, t } = useLanguage();
   const { settings } = useSiteSettings();
+
   if (slug === "policies") {
-    const policyLinks = [
-      ["privacy-policy", "গোপনীয়তা নীতিমালা", "Privacy Policy"],
-      ["terms-conditions", "শর্তাবলি", "Terms & Conditions"],
-      ["return-policy", "রিটার্ন নীতিমালা", "Return Policy"],
-      ["refund-policy", "রিফান্ড নীতিমালা", "Refund Policy"],
-      ["cancellation-policy", "অর্ডার বাতিল নীতিমালা", "Cancellation Policy"],
-      ["shipping-delivery-policy", "শিপিং ও ডেলিভারি", "Shipping & Delivery Policy"],
-      ["service-policy", "সার্ভিস নীতিমালা", "Service Policy"],
-      ["warranty-policy", "ওয়ারেন্টি নীতিমালা", "Warranty Policy"]
-    ];
-    return <main className="container-shell max-w-4xl py-8 sm:py-12">
-      <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Digital Point</p>
-        <h1 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">{t("নীতিমালা ও তথ্য", "Policies & Information")}</h1>
-        <p className="mt-3 text-sm leading-7 text-slate-600">{t("প্রতিটি বিষয়ের ওপর ক্লিক করে বিস্তারিত নীতিমালা পড়ুন।", "Select a section below to read its details.")}</p>
-        <div className="mt-6 space-y-3">
-          {policyLinks.map(([policySlug, bn, en]) => {
-            const policy = pages[policySlug];
-            const [heading, paragraphs] = policy[language] || policy.bn;
-            return <details key={policySlug} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white open:border-brand-200 open:bg-brand-50/30">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-sm font-bold text-slate-800 marker:hidden sm:px-5">
-                <span>{t(bn, en)}</span>
-                <ChevronDown size={19} className="shrink-0 text-brand-600 transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="border-t border-slate-100 px-4 py-4 text-sm leading-7 text-slate-600 sm:px-5">
-                <h2 className="mb-2 font-bold text-slate-800">{heading}</h2>
-                <div className="space-y-3">{paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
-              </div>
-            </details>;
-          })}
-        </div>
+    return <main className="container-shell max-w-5xl py-4 md:py-6">
+      <PageIntro eyebrow="DIGITAL POINT • CUSTOMER GUIDE" title={t("নীতিমালা ও তথ্য", "Policies & Information")} description={t("অর্ডার, পেমেন্ট, ডেলিভারি, রিটার্ন ও সার্ভিস সম্পর্কে প্রয়োজনীয় তথ্য এক জায়গায়। বিস্তারিত জানতে প্রতিটি বিভাগ খুলুন।", "Important information about orders, payments, delivery, returns and services. Open any section to read the details.")} icon={ShieldCheck}/>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {policyLinks.map(([policySlug, bn, en, Icon], index) => {
+          const policy = pages[policySlug];
+          const [heading, paragraphs] = policy[language] || policy.bn;
+          return <details key={policySlug} className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition open:border-emerald-200 open:shadow-md">
+            <summary className="flex cursor-pointer list-none items-center gap-3 p-3.5 marker:hidden sm:p-4">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Icon size={19}/></span>
+              <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold text-slate-400">{String(index + 1).padStart(2,"0")} / 08</span><span className="mt-0.5 block text-sm font-extrabold text-slate-800">{t(bn, en)}</span></span>
+              <ChevronDown size={18} className="shrink-0 text-emerald-700 transition-transform group-open:rotate-180"/>
+            </summary>
+            <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-4 sm:px-5">
+              <h2 className="mb-2 text-sm font-extrabold text-slate-800">{heading}</h2>
+              <div className="space-y-2.5 text-xs leading-6 text-slate-600 sm:text-sm">{paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}</div>
+            </div>
+          </details>;
+        })}
+      </div>
+      <div className="mt-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 sm:flex-row sm:items-center">
+        <div><p className="text-sm font-extrabold text-slate-800">{t("আরও কিছু জানতে চান?", "Need more help?")}</p><p className="mt-0.5 text-xs text-slate-600">{t("নীতিমালা সম্পর্কে প্রশ্ন থাকলে আমাদের সঙ্গে যোগাযোগ করুন।", "Contact us if you have questions about these policies.")}</p></div>
+        <Link to="/contact" className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-800">{t("যোগাযোগ করুন", "Contact Us")}<ArrowRight size={14}/></Link>
       </div>
     </main>;
   }
+
   if (slug === "contact") {
     const phone = settings.contact.phone || "";
     const phoneDigits = phone.replace(/\D/g, "");
     const whatsappDigits = (settings.contact.whatsapp || phone).replace(/\D/g, "");
     const whatsappNumber = whatsappDigits.startsWith("0") ? `88${whatsappDigits}` : whatsappDigits;
     const email = settings.contact.email || "";
-    return <main className="container-shell max-w-4xl py-10 sm:py-14">
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Digital Point</p>
-        <h1 className="mt-2 text-3xl font-black text-slate-900">{t("যোগাযোগ করুন", "Contact Us")}</h1>
-        <p className="mt-3 leading-7 text-slate-600">{t("অর্ডার, পণ্য বা সার্ভিস সম্পর্কে জানতে নিচের যেকোনো মাধ্যমে আমাদের সঙ্গে যোগাযোগ করুন।", "Contact us through any of the options below for help with orders, products or services.")}</p>
-        <div className="mt-7 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="text-sm font-semibold text-slate-500">{t("মোবাইল", "Phone")}</p>
-            {phone ? <a href={`tel:${phoneDigits}`} className="mt-2 inline-block font-bold text-brand-700 hover:underline">{phone}</a> : <p className="mt-2 font-bold text-slate-900">{t("যোগাযোগ নম্বর শীঘ্রই যুক্ত করা হবে", "Phone number will be added soon")}</p>}
-          </div>
-          <div className="rounded-2xl border border-slate-200 p-5">
-            <p className="text-sm font-semibold text-slate-500">{t("ইমেইল", "Email")}</p>
-            {email ? <a href={`mailto:${email}`} className="mt-2 inline-block break-all font-bold text-brand-700 hover:underline">{email}</a> : <p className="mt-2 font-bold text-slate-900">{t("ইমেইল শীঘ্রই যুক্ত করা হবে", "Email will be added soon")}</p>}
-          </div>
-          <div className="rounded-2xl border border-slate-200 p-5 sm:col-span-2">
-            <p className="text-sm font-semibold text-slate-500">{t("ঠিকানা", "Address")}</p>
-            <p className="mt-2 font-bold text-slate-900">{settings.contact.address || t("ঠিকানা শীঘ্রই যুক্ত করা হবে", "Address will be added soon")}</p>
-          </div>
-        </div>
-        {whatsappNumber && <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-green-600 px-5 py-3 font-bold text-white transition hover:bg-green-700 sm:w-auto">{t("WhatsApp-এ মেসেজ দিন", "Message us on WhatsApp")}</a>}
+    return <main className="container-shell max-w-5xl py-4 md:py-6">
+      <PageIntro eyebrow="WE ARE HERE TO HELP" title={t("যোগাযোগ করুন", "Contact Us")} description={t("অর্ডার, পণ্য বা সার্ভিস সম্পর্কে যেকোনো প্রয়োজনে Digital Point-এর সঙ্গে যোগাযোগ করুন।", "Reach Digital Point for help with orders, products or services.")} icon={MessageCircle}/>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><Phone size={19}/></span><div className="min-w-0"><p className="text-xs font-semibold text-slate-500">{t("মোবাইল", "Phone")}</p>{phone ? <a href={`tel:${phoneDigits}`} className="mt-1 block break-all text-sm font-extrabold text-slate-900 hover:text-emerald-700">{phone}</a> : <p className="mt-1 text-sm font-bold text-slate-700">{t("যোগাযোগ নম্বর শীঘ্রই যুক্ত করা হবে", "Phone number will be added soon")}</p>}</div></div>
+        <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700"><Mail size={19}/></span><div className="min-w-0"><p className="text-xs font-semibold text-slate-500">{t("ইমেইল", "Email")}</p>{email ? <a href={`mailto:${email}`} className="mt-1 block break-all text-sm font-extrabold text-slate-900 hover:text-emerald-700">{email}</a> : <p className="mt-1 text-sm font-bold text-slate-700">{t("ইমেইল শীঘ্রই যুক্ত করা হবে", "Email will be added soon")}</p>}</div></div>
+        <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:col-span-2"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700"><MapPin size={19}/></span><div className="min-w-0"><p className="text-xs font-semibold text-slate-500">{t("ঠিকানা", "Address")}</p><p className="mt-1 text-sm font-extrabold text-slate-900">{settings.contact.address || t("ঠিকানা শীঘ্রই যুক্ত করা হবে", "Address will be added soon")}</p></div></div>
+      </div>
+      <div className="mt-4 flex flex-col items-start justify-between gap-3 rounded-xl bg-slate-900 p-4 text-white sm:flex-row sm:items-center sm:p-5">
+        <div><p className="text-sm font-extrabold">{t("সরাসরি কথা বলতে চান?", "Prefer to chat directly?")}</p><p className="mt-1 text-xs text-slate-300">{t("WhatsApp-এ আমাদের মেসেজ পাঠান।", "Send us a message on WhatsApp.")}</p></div>
+        {whatsappNumber ? <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"><MessageCircle size={15}/>{t("WhatsApp-এ মেসেজ দিন", "Message on WhatsApp")}</a> : <Link to="/products" className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-bold text-slate-900">{t("পণ্য দেখুন", "Browse Products")}<ArrowRight size={14}/></Link>}
       </div>
     </main>;
   }
+
   const page = pages[slug] || pages.about;
   const [heading, paragraphs] = page[language] || page.bn;
-  return <main className="container-shell max-w-4xl py-10 sm:py-14">
-    <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700">Digital Point</p>
-      <h1 className="mt-2 text-3xl font-black text-slate-900">{heading}</h1>
-      <div className="mt-6 space-y-4 text-sm leading-8 text-slate-600 sm:text-base">
-        {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+  const isAbout = slug === "about";
+  return <main className="container-shell max-w-5xl py-4 md:py-6">
+    <PageIntro eyebrow={isAbout ? "GET TO KNOW US" : "DIGITAL POINT • INFORMATION"} title={heading} description={isAbout ? t("প্রয়োজনীয় পণ্য ও দৈনন্দিন ডিজিটাল সেবার সহজ সমাধান—এক ঠিকানায়।", "A convenient destination for useful products and everyday digital services.") : t("Digital Point-এর প্রাসঙ্গিক তথ্য ও নিয়মাবলি নিচে দেওয়া হলো।", "Please review the information and guidelines below.")} icon={isAbout ? Info : FileText}/>
+    <article className="mt-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="space-y-3 text-sm leading-7 text-slate-600 sm:text-base sm:leading-8">{paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+      <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+        <Link to="/" className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-800"><Home size={14}/>{t("হোমে ফিরে যান", "Back to Home")}</Link>
+        <Link to="/contact" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:border-emerald-300 hover:text-emerald-700"><MessageCircle size={14}/>{t("যোগাযোগ করুন", "Contact Us")}</Link>
       </div>
-      <Link to="/" className="mt-8 inline-flex rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-700">{t("হোমে ফিরে যান", "Back to Home")}</Link>
-    </div>
+    </article>
   </main>;
 }
