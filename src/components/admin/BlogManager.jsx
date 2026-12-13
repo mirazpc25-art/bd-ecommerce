@@ -4,7 +4,7 @@ const fresh=()=>({id:crypto.randomUUID(),title:"",slug:"",category:"টেকন
 const makeSlug=s=>s.toLowerCase().trim().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"");
 const BLOG_CATEGORIES=["কম্পিউটার টিপস","প্রিন্টার গাইড","Windows সমস্যা সমাধান","ইন্টারনেট ও Wi-Fi","ল্যাপটপ ও ডেস্কটপ","প্রোডাক্ট গাইড","অনলাইন সার্ভিস","টেকনোলজি সংবাদ"];
 export default function BlogManager(){
- const [posts,setPosts]=useState([]),[form,setForm]=useState(fresh()),[editing,setEditing]=useState(false),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
+ const [posts,setPosts]=useState([]),[form,setForm]=useState(fresh()),[editing,setEditing]=useState(false),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[uploading,setUploading]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const load=async()=>{setLoading(true);setError("");try{const r=await fetch("/api/admin/blog");const d=await r.json();if(r.status===401)throw new Error("Admin session শেষ হয়েছে। আবার লগইন করুন।");if(!r.ok||!d.success)throw new Error(d.message||"ব্লগ লোড হয়নি");setPosts(d.posts||[]);}catch(e){setError(e.message);}finally{setLoading(false);}};
  useEffect(()=>{load();},[]);
  const set=(k,v)=>setForm(x=>({...x,[k]:v}));
