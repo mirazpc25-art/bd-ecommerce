@@ -23,31 +23,31 @@ export default function Services() {
   });
 
   return (
-    <section className="container-shell py-10">
+    <section className="container-shell py-5 md:py-7">
       <p className="text-sm font-bold text-brand-600">{t("আমাদের সেবাসমূহ", "WHAT WE OFFER")}</p>
-      <h1 className="mt-2 text-3xl font-extrabold text-slate-900">{t("সকল সার্ভিস", "All Services")}</h1>
-      <p className="mt-2 text-sm text-slate-500">{t("আপনার প্রয়োজনীয় সার্ভিস বেছে নিন।", "Choose the service you need.")}</p>
-      <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+      <h1 className="mt-1 text-2xl font-extrabold text-slate-900 md:text-3xl">{t("সকল সার্ভিস", "All Services")}</h1>
+      <p className="mt-1 text-xs text-slate-500 md:text-sm">{t("আপনার প্রয়োজনীয় সার্ভিস বেছে নিন।", "Choose the service you need.")}</p>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row md:mt-5">
         <label className="relative flex-1">
           <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("সার্ভিস খুঁজুন...", "Search services...")} className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("সার্ভিস খুঁজুন...", "Search services...")} className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
         </label>
         <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm text-slate-500">
           <SlidersHorizontal size={16} className="text-brand-600" />
-          <select value={category} onChange={(e) => setCategory(e.target.value)} className="min-w-28 bg-transparent py-3 font-semibold text-slate-700 outline-none">
+          <select value={category} onChange={(e) => setCategory(e.target.value)} className="min-w-28 bg-transparent py-2.5 font-semibold text-slate-700 outline-none">
             <option value="all">{t("সব ক্যাটাগরি", "All categories")}</option>
             {categories.filter((item) => item !== "all").map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
       </div>
-      {query === "" && category === "all" && featured.length > 0 && <section className="mt-9"><h2 className="mb-4 text-xl font-extrabold">{t("বিশেষ সার্ভিস","Featured services")}</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{featured.map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div></section>}
+      {query === "" && category === "all" && featured.length > 0 && <section className="mt-5 md:mt-6"><h2 className="mb-3 text-lg font-extrabold md:text-xl">{t("বিশেষ সার্ভিস","Featured services")}</h2><div className="grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">{featured.map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div></section>}
       {query === "" && category === "all" && popular.length > 0 && <section className="mt-9"><h2 className="mb-4 text-xl font-extrabold">{t("জনপ্রিয় সার্ভিস","Popular services")}</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{popular.map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div></section>}
       {activeServices.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-dashed border-slate-300 p-12 text-center text-slate-500">{t("শিগগিরই সার্ভিস যোগ করা হবে।", "Services will be added soon.")}</div>
+        <div className="mt-5 rounded-2xl border border-dashed border-slate-300 p-7 text-center text-slate-500">{t("শিগগিরই সার্ভিস যোগ করা হবে।", "Services will be added soon.")}</div>
       ) : filtered.length === 0 ? (
-        <div className="mt-8 rounded-2xl bg-slate-50 p-10 text-center text-slate-500">{t("কোনো সার্ভিস পাওয়া যায়নি। অন্যভাবে খুঁজুন।", "No services found. Try another search.")}</div>
+        <div className="mt-5 rounded-2xl bg-slate-50 p-7 text-center text-slate-500">{t("কোনো সার্ভিস পাওয়া যায়নি। অন্যভাবে খুঁজুন।", "No services found. Try another search.")}</div>
       ) : (
-        <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((item) => <ItemCard key={item.id} item={item} kind="service" />)}</div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">{filtered.map((item) => <ItemCard key={item.id} item={item} kind="service" />)}</div>
       )}
     </section>
   );
