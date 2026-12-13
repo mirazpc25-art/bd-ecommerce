@@ -171,6 +171,7 @@ export default function Checkout({ kind }) {
           note: form.note.trim(),
           paymentMethod,
           paymentReference: paymentReference.trim(),
+          couponCode: appliedCoupon?.code || "",
           clientRequestId: requestId,
           items: items.map(({ id, quantity, itemType, price, bundleId }) => ({ id: String(id), quantity: Number(quantity), itemType: itemType || kind, expectedPrice: Number(price), ...(bundleId ? { bundleId } : {}) }))
         })
@@ -323,6 +324,8 @@ export default function Checkout({ kind }) {
           <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-sm">{kind==="combined"&&<><div className="flex justify-between"><span>{t("পণ্যের সাবটোটাল","Product subtotal")}</span><span>{money(productSubtotal)}</span></div><div className="flex justify-between"><span>{t("সার্ভিস সাবটোটাল","Service subtotal")}</span><span>{money(serviceSubtotal)}</span></div></>}
             <div className="flex justify-between text-slate-500"><span>{t("সাবটোটাল", "Subtotal")}</span><span>{money(subtotal)}</span></div>
             {discountTotal > 0 && <><div className="flex justify-between font-semibold text-emerald-700"><span>{t("পণ্যে ছাড়","Product discount")}</span><span>−{money(productDiscount)}</span></div><div className="flex justify-between font-semibold text-emerald-700"><span>{t("সার্ভিসে ছাড়","Service discount")}</span><span>−{money(serviceDiscount)}</span></div></>}
+            {bundleDiscount > 0 && <div className="flex justify-between font-semibold text-emerald-700"><span>Bundle ছাড়</span><span>−{money(bundleDiscount)}</span></div>}
+            {couponDiscount > 0 && <div className="flex justify-between font-semibold text-emerald-700"><span>Coupon ({appliedCoupon?.code})</span><span>−{money(couponDiscount)}</span></div>}
             <div className="flex justify-between text-slate-500"><span>{t("ডেলিভারি চার্জ", "Delivery charge")}</span><span>{!hasProducts ? money(0) : deliveryFee === null ? t("নির্ধারণ করা হয়নি", "Not set") : money(deliveryFee)}</span></div>
             {hasProducts && shippingSettings.enabled !== false && <p className="text-xs leading-5 text-slate-500">{(form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) || ""} {localized(shippingSettings.note,language)}</p>}
             {hasProducts && shippingSettings.enabled === false && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{t("ডেলিভারি সাময়িকভাবে বন্ধ রয়েছে।","Delivery is temporarily unavailable.")}</p>}
