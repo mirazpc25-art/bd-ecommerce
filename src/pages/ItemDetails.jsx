@@ -57,6 +57,7 @@ export default function ItemDetails({ kind }) {
         </div>
       </div>
     </div>
-    {kind==="product"&&<ProductReviews productId={item.id}/>}\n    {related.length>0&&<section className="mt-14 border-t pt-8"><h2 className="mb-5 text-2xl font-extrabold">{t("সম্পর্কিত পণ্য","Related Products")}</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{related.map(product=><Link key={product.id} to={`/products/${encodeURIComponent(product.slug||product.id)}`} className="rounded-xl border p-3 hover:border-brand-300"><img src={product.image||""} alt={localized(product.name,language)} className="h-32 w-full object-contain"/><p className="mt-2 font-bold">{localized(product.name,language)}</p><p className="mt-1 text-sm font-bold text-brand-700">৳{Number(product.price||0).toLocaleString("en-BD")}</p></Link>)}</div></section>}
+    {kind==="product"&&<ProductReviews productId={item.id}/>}
+    {related.length>0&&<section className="mt-14 border-t pt-8"><h2 className="mb-5 text-2xl font-extrabold">{t("সম্পর্কিত পণ্য","Related Products")}</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{related.map(product=><Link key={product.id} to={`/products/${encodeURIComponent(product.slug||product.id)}`} className="rounded-xl border p-3 hover:border-brand-300"><img src={product.image||""} alt={localized(product.name,language)} className="h-32 w-full object-contain"/><p className="mt-2 font-bold">{localized(product.name,language)}</p><p className="mt-1 text-sm font-bold text-brand-700">৳{Number(product.price||0).toLocaleString("en-BD")}</p></Link>)}</div></section>}
   </section>;
 }
