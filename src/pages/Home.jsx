@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Package, Wrench, ShieldCheck, Truck, Headphones, ChevronDown, Tag, Sparkles, FileText, Printer, ScanLine, IdCard, Camera, FileSignature, Globe, Keyboard, MonitorCog, Smartphone, ClipboardList, Image as ImageIcon, Speaker, Plug, Cable, Monitor, Mouse, Gamepad2, Laptop, BatteryCharging, HardDrive, Cpu, Watch, Tablet, Box, Bluetooth, MessageCircle } from "lucide-react";
+import { ArrowRight, ChevronRight, Package, Wrench, ShieldCheck, Truck, Headphones, ChevronDown, Tag, Sparkles, FileText, Printer, ScanLine, IdCard, Camera, FileSignature, Globe, Keyboard, MonitorCog, Smartphone, ClipboardList, Image as ImageIcon, Speaker, Plug, Cable, Monitor, Mouse, Gamepad2, Laptop, BatteryCharging, HardDrive, Cpu, Watch, Tablet, Box, Bluetooth, MessageCircle } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useSiteSettings } from "../context/SiteSettingsContext";
 import ItemCard from "../components/common/ItemCard";
