@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal, ChevronDown, RotateCcw, PackageSearch } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import ItemCard from "../components/common/ItemCard";
+import BundlesSection from "../components/BundlesSection";
 import products from "../data/products.json";
 import { useCommerce } from "../context/CommerceContext";
 
@@ -64,6 +65,8 @@ export default function Products() {
       </div>
       <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700">{activeProducts.length} {t("টি পণ্য", "products")}</span>
     </div>
+
+    <BundlesSection />
 
     {categories.length > 1 && <nav aria-label={t("পণ্যের ক্যাটাগরি", "Product categories")} className="mb-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {categories.map(value => <button key={value} type="button" onClick={() => setCategory(value)} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${category === value ? "border-brand-600 bg-brand-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700"}`}>{value === "all" ? t("সব পণ্য", "All") : value}</button>)}
