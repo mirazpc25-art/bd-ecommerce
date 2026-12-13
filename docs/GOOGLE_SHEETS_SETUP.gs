@@ -75,8 +75,9 @@ function createOrder(order) {
 
     var orders = ss.getSheetByName("Orders") || ss.insertSheet("Orders");
     var orderItems = ss.getSheetByName("Order Items") || ss.insertSheet("Order Items");
-    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID", "Payment Reference", "Payment Status", "Admin Note", "Alternative Phone", "Discount Total", "Delivery Estimate", "Delivery Method", "Stock Reserved", "Request Signature"];
+    var orderHeaders = ["Order ID", "Created At", "Status", "Cart Type", "Customer Name", "Phone", "Email", "District", "Area", "Address", "Delivery Area", "Payment Method", "Subtotal", "Delivery Fee", "Total", "Note", "Customer ID", "Payment Reference", "Payment Status", "Admin Note", "Alternative Phone", "Discount Total", "Delivery Estimate", "Delivery Method", "Stock Reserved", "Request Signature", "Coupon Code", "Coupon Discount", "Bundle Discount"];
     var itemHeaders = ["Order ID", "Item ID", "Item Name", "Unit Price", "Quantity", "Line Total", "Purchase Price", "Item Type"];
+    if (orders.getMaxColumns() < orderHeaders.length) orders.insertColumnsAfter(orders.getMaxColumns(), orderHeaders.length - orders.getMaxColumns());
     if (orders.getLastRow() === 0) orders.appendRow(orderHeaders);
     else if (orders.getRange(1, 17).getValue() !== "Customer ID") orders.getRange(1, 17).setValue("Customer ID");
     if (orders.getRange(1, 18).getValue() !== "Payment Reference") orders.getRange(1, 18).setValue("Payment Reference");
@@ -88,6 +89,9 @@ function createOrder(order) {
     if (orders.getRange(1, 24).getValue() !== "Delivery Method") orders.getRange(1, 24).setValue("Delivery Method");
     if (orders.getRange(1, 25).getValue() !== "Stock Reserved") orders.getRange(1, 25).setValue("Stock Reserved");
     if (orders.getRange(1, 26).getValue() !== "Request Signature") orders.getRange(1, 26).setValue("Request Signature");
+    if (orders.getRange(1, 27).getValue() !== "Coupon Code") orders.getRange(1, 27).setValue("Coupon Code");
+    if (orders.getRange(1, 28).getValue() !== "Coupon Discount") orders.getRange(1, 28).setValue("Coupon Discount");
+    if (orders.getRange(1, 29).getValue() !== "Bundle Discount") orders.getRange(1, 29).setValue("Bundle Discount");
     if (orderItems.getLastRow() === 0) orderItems.appendRow(itemHeaders);
     else if (orderItems.getRange(1, 7).getValue() !== "Purchase Price") orderItems.getRange(1, 7).setValue("Purchase Price");
     if (orderItems.getRange(1, 8).getValue() !== "Item Type") orderItems.getRange(1, 8).setValue("Item Type");
@@ -156,7 +160,8 @@ function listOrders() {
     var ordersSheet = ss.getSheetByName("Orders");
     if (!ordersSheet || ordersSheet.getLastRow() < 2) return output({ success: true, orders: [] });
 
-    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 26).getValues();
+    if (ordersSheet.getMaxColumns() < 29) ordersSheet.insertColumnsAfter(ordersSheet.getMaxColumns(), 29 - ordersSheet.getMaxColumns());
+    var orderRows = ordersSheet.getRange(2, 1, ordersSheet.getLastRow() - 1, 29).getValues();
     var itemSheet = ss.getSheetByName("Order Items");
     var itemRows = itemSheet && itemSheet.getLastRow() > 1
       ? itemSheet.getRange(2, 1, itemSheet.getLastRow() - 1, 8).getValues() : [];
@@ -198,6 +203,7 @@ function listOrders() {
         customerId: String(row[16] || ""),
         alternativePhone: String(row[20] || ""), discountTotal: Number(row[21]) || 0,
         deliveryEstimate: String(row[22] || ""), deliveryMethod: String(row[23] || ""), stockReserved: row[24] === true || String(row[24]).toUpperCase() === "TRUE",
+        couponCode: String(row[26] || ""), couponDiscount: Number(row[27]) || 0, bundleDiscount: Number(row[28]) || 0,
         items: itemsByOrder[id] || []
       };
     }).reverse();
