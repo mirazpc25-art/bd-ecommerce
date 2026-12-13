@@ -327,6 +327,12 @@ export default function Checkout({ kind }) {
             <div className="flex justify-between border-t border-slate-100 pt-3 text-base font-extrabold text-slate-900"><span>{t("সর্বমোট পরিশোধযোগ্য", "Total payable")}</span><span className="text-brand-700">{money(total)}</span></div>
           </div>
           {(hasProducts && deliveryFee === null) && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">{t("ডেলিভারি চার্জ লোড করা যাচ্ছে না। চার্জ নিশ্চিত না হওয়া পর্যন্ত অর্ডার নেওয়া হবে না।", "Delivery fee is unavailable. Orders cannot be submitted until it is loaded.")}</p>}
+          {hasProducts && <section className="mt-3 rounded-xl border border-slate-200 p-3">
+            <h3 className="text-sm font-extrabold text-slate-800">কুপন কোড</h3>
+            <div className="mt-2 flex gap-2"><input value={couponCode} onChange={e=>{setCouponCode(e.target.value.toUpperCase());setAppliedCoupon(null);setCouponMessage("");}} placeholder="কুপন কোড লিখুন" className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-sm uppercase"/><button type="button" onClick={applyCoupon} disabled={couponBusy} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{couponBusy?"যাচাই...":"Apply"}</button></div>
+            {couponMessage && <p className={`mt-2 text-xs ${appliedCoupon?"text-emerald-700":"text-rose-600"}`}>{couponMessage}</p>}
+            {appliedCoupon && <button type="button" onClick={()=>{setAppliedCoupon(null);setCouponCode("");setCouponMessage("কুপন সরানো হয়েছে।");}} className="mt-1 text-xs font-semibold text-rose-600">কুপন সরান</button>}
+          </section>}
           <section className="mt-3 rounded-xl border border-slate-200 p-3">
             <h3 className="text-sm font-extrabold text-slate-800">{t("পেমেন্ট পদ্ধতি","Payment method")}</h3>
             <div className="mt-2 space-y-1.5">
