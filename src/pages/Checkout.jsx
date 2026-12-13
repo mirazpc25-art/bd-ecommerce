@@ -33,6 +33,10 @@ export default function Checkout({ kind }) {
   const [success, setSuccess] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [paymentReference, setPaymentReference] = useState("");
+  const [couponCode, setCouponCode] = useState("");
+  const [couponMessage, setCouponMessage] = useState("");
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const dhakaDistrict = bangladeshLocations.districts.find((district) => district.bnName === "ঢাকা");
   const outsideDistricts = bangladeshLocations.districts.filter((district) => district.bnName !== "ঢাকা");
   const selectedDistrict = form.deliveryArea === "insideDhaka"
@@ -109,7 +113,26 @@ export default function Checkout({ kind }) {
   const deliveryFee = !hasProducts ? 0 : shippingSettings.enabled === false ? null
     : baseDeliveryFee === null ? null
     : freeShippingThreshold > 0 && productSubtotal >= freeShippingThreshold ? 0 : baseDeliveryFee;
-  const total = subtotal + (deliveryFee ?? 0);
+  const couponDiscount = appliedCoupon ? Math.min(productSubtotal, appliedCoupon.discount || 0) : 0;
+  const total = subtotal - couponDiscount + (deliveryFee ?? 0);
+  const applyCoupon = async () => {
+    const code = couponCode.trim().toUpperCase();
+    if (!code) { setAppliedCoupon(null); setCouponMessage("কুপন কোড লিখুন।"); return; }
+    setCouponBusy(true); setCouponMessage("");
+    try {
+      const response = await fetch("/api/promotions"); const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.message || "কুপন যাচাই করা যায়নি।");
+      const coupon = (data.coupons || []).find(x => String(x.code).toUpperCase() === code);
+      if (!coupon) throw new Error("কুপন কোডটি সঠিক নয় অথবা বর্তমানে চালু নেই।");
+      if (productSubtotal < Number(coupon.minOrder || 0)) throw new Error("এই কুপনে ন্যূনতম পণ্যের মূল্য " + money(coupon.minOrder) + " হতে হবে।");
+      let discount = coupon.type === "percent" ? Math.floor(productSubtotal * Number(coupon.value || 0) / 100) : Number(coupon.value || 0);
+      if (coupon.maxDiscount !== null && coupon.maxDiscount !== undefined) discount = Math.min(discount, Number(coupon.maxDiscount) || 0);
+      discount = Math.max(0, Math.min(productSubtotal, discount));
+      if (!discount) throw new Error("এই অর্ডারে কুপনের ছাড় প্রযোজ্য নয়।");
+      setAppliedCoupon({ code, discount }); setCouponMessage("কুপন প্রয়োগ হয়েছে। ছাড় " + money(discount));
+    } catch (e) { setAppliedCoupon(null); setCouponMessage(e.message); }
+    finally { setCouponBusy(false); }
+  };
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   useEffect(() => {
     if (form.area && !availableAreas.some((area) => area.bnName === form.area)) {
@@ -161,7 +184,7 @@ export default function Checkout({ kind }) {
         throw new Error(data.message || t("অর্ডার পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", "Could not submit the order. Please try again."));
       }
       const confirmedOrder = data.order || {};
-      setSuccess({ ...data, customer: { ...form }, orderedItems: confirmedOrder.items || items.map(item => ({ ...item })), subtotal: confirmedOrder.subtotal ?? subtotal, discountTotal: confirmedOrder.discountTotal ?? discountTotal, deliveryFee: confirmedOrder.deliveryFee ?? deliveryFee, total: confirmedOrder.total ?? total, paymentMethod, invoiceDate: new Date().toISOString(), estimatedDelivery: confirmedOrder.deliveryEstimate || [hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "", ...serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean)].filter(Boolean).join(" · ") });
+      setSuccess({ ...data, customer: { ...form }, orderedItems: confirmedOrder.items || items.map(item => ({ ...item })), subtotal: confirmedOrder.subtotal ?? subtotal, discountTotal: confirmedOrder.discountTotal ?? discountTotal, couponDiscount: confirmedOrder.couponDiscount ?? couponDiscount, couponCode: confirmedOrder.couponCode || appliedCoupon?.code || "", deliveryFee: confirmedOrder.deliveryFee ?? deliveryFee, total: confirmedOrder.total ?? total, paymentMethod, invoiceDate: new Date().toISOString(), estimatedDelivery: confirmedOrder.deliveryEstimate || [hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "", ...serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean)].filter(Boolean).join(" · ") });
       try { sessionStorage.removeItem(requestStorageKey); } catch {}
       setRequestId(crypto.randomUUID());
       clearCart(kind === "combined" ? "combined" : kind);
