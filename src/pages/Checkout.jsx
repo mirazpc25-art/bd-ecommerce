@@ -125,10 +125,10 @@ export default function Checkout({ kind }) {
       if (!response.ok || !data.success) throw new Error(data.message || "কুপন যাচাই করা যায়নি।");
       const coupon = (data.coupons || []).find(x => String(x.code).toUpperCase() === code);
       if (!coupon) throw new Error("কুপন কোডটি সঠিক নয় অথবা বর্তমানে চালু নেই।");
-      if (productSubtotal < Number(coupon.minOrder || 0)) throw new Error("এই কুপনে ন্যূনতম পণ্যের মূল্য " + money(coupon.minOrder) + " হতে হবে।");
-      let discount = coupon.type === "percent" ? Math.floor(productSubtotal * Number(coupon.value || 0) / 100) : Number(coupon.value || 0);
+      if (productSubtotal - bundleDiscount < Number(coupon.minOrder || 0)) throw new Error("এই কুপনে ন্যূনতম পণ্যের মূল্য " + money(coupon.minOrder) + " হতে হবে।");
+      let discount = coupon.type === "percent" ? Math.floor((productSubtotal - bundleDiscount) * Number(coupon.value || 0) / 100) : Number(coupon.value || 0);
       if (coupon.maxDiscount !== null && coupon.maxDiscount !== undefined) discount = Math.min(discount, Number(coupon.maxDiscount) || 0);
-      discount = Math.max(0, Math.min(productSubtotal, discount));
+      discount = Math.max(0, Math.min(productSubtotal - bundleDiscount, discount));
       if (!discount) throw new Error("এই অর্ডারে কুপনের ছাড় প্রযোজ্য নয়।");
       setAppliedCoupon({ code, discount }); setCouponMessage("কুপন প্রয়োগ হয়েছে। ছাড় " + money(discount));
     } catch (e) { setAppliedCoupon(null); setCouponMessage(e.message); }
