@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { Menu, X, ChevronRight, ShoppingCart, UserRound, Heart, Search, GitCompareArrows, Home, Package, BriefcaseBusiness, FileText, Languages } from "lucide-react";
+import { Menu, X, ChevronRight, ShoppingCart, UserRound, Heart, Search, GitCompareArrows, Home, Package, BriefcaseBusiness, FileText, Languages, BookOpen } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useCommerce } from "../../context/CommerceContext";
 import { useSiteSettings } from "../../context/SiteSettingsContext";
@@ -21,6 +21,7 @@ export default function Header() {
     { to: "/", label: t("হোম", "Home"), icon: Home },
     { to: "/products", label: t("পণ্য", "Products"), icon: Package },
     { to: "/services", label: t("সার্ভিস", "Services"), icon: BriefcaseBusiness },
+    { to: "/blog", label: t("ব্লগ", "Blog"), icon: BookOpen },
     { to: "/policies", label: t("নীতিমালা ও তথ্য", "Policies & Information"), icon: FileText },
   ];
   const quickLinks = [
@@ -43,6 +44,7 @@ export default function Header() {
             <NavLink to="/" end className={navClass}>{t("হোম", "Home")}</NavLink>
             <NavLink to="/products" className={navClass}>{t("পণ্য", "Products")}</NavLink>
             <NavLink to="/services" className={navClass}>{t("সার্ভিস", "Services")}</NavLink>
+            <NavLink to="/blog" className={navClass}>{t("ব্লগ", "Blog")}</NavLink>
             <NavLink to="/account" className={navClass}>{t("অ্যাকাউন্ট", "Account")}</NavLink>
             <NavLink to="/policies" className={navClass}>{t("নীতিমালা ও তথ্য", "Policies & Information")}</NavLink>
           </nav>
