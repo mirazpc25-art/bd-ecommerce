@@ -110,11 +110,11 @@ export default function Checkout({ kind }) {
   const shippingSettings = operations.shipping || {};
   const baseDeliveryFee = configuredFee !== null && configuredFee !== undefined && configuredFee !== "" && Number.isFinite(Number(configuredFee)) ? Number(configuredFee) : null;
   const freeShippingThreshold = Number(shippingSettings.freeShippingThreshold || 0);
-  const deliveryFee = !hasProducts ? 0 : shippingSettings.enabled === false ? null
-    : baseDeliveryFee === null ? null
-    : freeShippingThreshold > 0 && productSubtotal >= freeShippingThreshold ? 0 : baseDeliveryFee;
   const bundleDiscount = items.filter(item=>item.bundleId).reduce((sum,item)=>{const group=items.filter(x=>x.bundleId===item.bundleId);if(group[0]!==item)return sum;const bundlePrice=Number(settings.bundles?.find(x=>String(x.id)===String(item.bundleId))?.price||0);return sum+Math.max(0,group.reduce((n,x)=>n+Number(x.price||0)*Number(x.quantity||0),0)-bundlePrice);},0);
   const couponDiscount = appliedCoupon ? Math.min(Math.max(0,productSubtotal-bundleDiscount), appliedCoupon.discount || 0) : 0;
+  const deliveryFee = !hasProducts ? 0 : shippingSettings.enabled === false ? null
+    : baseDeliveryFee === null ? null
+    : freeShippingThreshold > 0 && productSubtotal - bundleDiscount - couponDiscount >= freeShippingThreshold ? 0 : baseDeliveryFee;
   const total = subtotal - bundleDiscount - couponDiscount + (deliveryFee ?? 0);
   const applyCoupon = async () => {
     const code = couponCode.trim().toUpperCase();
