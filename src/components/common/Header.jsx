@@ -22,6 +22,9 @@ export default function Header() {
     { to: "/products", label: t("পণ্য", "Products"), icon: Package },
     { to: "/services", label: t("সার্ভিস", "Services"), icon: BriefcaseBusiness },
     { to: "/blog", label: t("ব্লগ", "Blog"), icon: BookOpen },
+    { to: "/order-lookup", label: t("অর্ডার ট্র্যাকিং", "Order Tracking"), icon: Search },
+    { to: "/about", label: t("আমাদের সম্পর্কে", "About Us"), icon: UserRound },
+    { to: "/contact", label: t("যোগাযোগ", "Contact Us"), icon: MessageCircle },
     { to: "/policies", label: t("নীতিমালা ও তথ্য", "Policies & Information"), icon: FileText },
   ];
   const quickLinks = [
@@ -45,6 +48,9 @@ export default function Header() {
             <NavLink to="/products" className={navClass}>{t("পণ্য", "Products")}</NavLink>
             <NavLink to="/services" className={navClass}>{t("সার্ভিস", "Services")}</NavLink>
             <NavLink to="/blog" className={navClass}>{t("ব্লগ", "Blog")}</NavLink>
+            <NavLink to="/order-lookup" className={navClass}>{t("অর্ডার ট্র্যাকিং", "Track Order")}</NavLink>
+            <NavLink to="/about" className={navClass}>{t("আমাদের সম্পর্কে", "About Us")}</NavLink>
+            <NavLink to="/contact" className={navClass}>{t("যোগাযোগ", "Contact")}</NavLink>
             <NavLink to="/account" className={navClass}>{t("অ্যাকাউন্ট", "Account")}</NavLink>
             <NavLink to="/policies" className={navClass}>{t("নীতিমালা ও তথ্য", "Policies & Information")}</NavLink>
           </nav>
