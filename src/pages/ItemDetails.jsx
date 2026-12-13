@@ -5,6 +5,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useCommerce } from "../context/CommerceContext";
 import products from "../data/products.json";
 import services from "../data/services.json";
+import ProductReviews from "../components/ProductReviews";
 
 const localized = (value, language) => Array.isArray(value) ? value : typeof value === "object" && value !== null ? value[language] || value.bn || value.en || "" : value || "";
 const listLines = value => (Array.isArray(value) ? value : String(value || "").split(/\n|,/)).map(x=>String(x).trim()).filter(Boolean);
@@ -56,6 +57,6 @@ export default function ItemDetails({ kind }) {
         </div>
       </div>
     </div>
-    {related.length>0&&<section className="mt-14 border-t pt-8"><h2 className="mb-5 text-2xl font-extrabold">{t("সম্পর্কিত পণ্য","Related Products")}</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{related.map(product=><Link key={product.id} to={`/products/${encodeURIComponent(product.slug||product.id)}`} className="rounded-xl border p-3 hover:border-brand-300"><img src={product.image||""} alt={localized(product.name,language)} className="h-32 w-full object-contain"/><p className="mt-2 font-bold">{localized(product.name,language)}</p><p className="mt-1 text-sm font-bold text-brand-700">৳{Number(product.price||0).toLocaleString("en-BD")}</p></Link>)}</div></section>}
+    {kind==="product"&&<ProductReviews productId={item.id}/>}\n    {related.length>0&&<section className="mt-14 border-t pt-8"><h2 className="mb-5 text-2xl font-extrabold">{t("সম্পর্কিত পণ্য","Related Products")}</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{related.map(product=><Link key={product.id} to={`/products/${encodeURIComponent(product.slug||product.id)}`} className="rounded-xl border p-3 hover:border-brand-300"><img src={product.image||""} alt={localized(product.name,language)} className="h-32 w-full object-contain"/><p className="mt-2 font-bold">{localized(product.name,language)}</p><p className="mt-1 text-sm font-bold text-brand-700">৳{Number(product.price||0).toLocaleString("en-BD")}</p></Link>)}</div></section>}
   </section>;
 }
