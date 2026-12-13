@@ -1,0 +1,3 @@
+const URL="https://raw.githubusercontent.com/mirazpc25-art/bd-ecommerce/main/src/data/blog.json";
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=60, s-maxage=60"}});
+export async function onRequestGet(){try{const r=await fetch(URL,{cf:{cacheTtl:60,cacheEverything:true}});if(!r.ok)throw new Error("Blog unavailable");const d=await r.json();return json({success:true,posts:(d.posts||[]).filter(p=>p.status==="published").sort((a,b)=>Date.parse(b.publishedAt||0)-Date.parse(a.publishedAt||0))});}catch{return json({success:false,message:"ব্লগ লোড করা যায়নি।"},502);}}
