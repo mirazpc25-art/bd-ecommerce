@@ -113,8 +113,9 @@ export default function Checkout({ kind }) {
   const deliveryFee = !hasProducts ? 0 : shippingSettings.enabled === false ? null
     : baseDeliveryFee === null ? null
     : freeShippingThreshold > 0 && productSubtotal >= freeShippingThreshold ? 0 : baseDeliveryFee;
-  const couponDiscount = appliedCoupon ? Math.min(productSubtotal, appliedCoupon.discount || 0) : 0;
-  const total = subtotal - couponDiscount + (deliveryFee ?? 0);
+  const bundleDiscount = items.filter(item=>item.bundleId).reduce((sum,item)=>{const group=items.filter(x=>x.bundleId===item.bundleId);if(group[0]!==item)return sum;const bundlePrice=Number(settings.bundles?.find(x=>String(x.id)===String(item.bundleId))?.price||0);return sum+Math.max(0,group.reduce((n,x)=>n+Number(x.price||0)*Number(x.quantity||0),0)-bundlePrice);},0);
+  const couponDiscount = appliedCoupon ? Math.min(Math.max(0,productSubtotal-bundleDiscount), appliedCoupon.discount || 0) : 0;
+  const total = subtotal - bundleDiscount - couponDiscount + (deliveryFee ?? 0);
   const applyCoupon = async () => {
     const code = couponCode.trim().toUpperCase();
     if (!code) { setAppliedCoupon(null); setCouponMessage("কুপন কোড লিখুন।"); return; }
@@ -171,7 +172,7 @@ export default function Checkout({ kind }) {
           paymentMethod,
           paymentReference: paymentReference.trim(),
           clientRequestId: requestId,
-          items: items.map(({ id, quantity, itemType, price }) => ({ id: String(id), quantity: Number(quantity), itemType: itemType || kind, expectedPrice: Number(price) }))
+          items: items.map(({ id, quantity, itemType, price, bundleId }) => ({ id: String(id), quantity: Number(quantity), itemType: itemType || kind, expectedPrice: Number(price), ...(bundleId ? { bundleId } : {}) }))
         })
       });
       const data = await response.json().catch(() => ({}));
@@ -184,7 +185,7 @@ export default function Checkout({ kind }) {
         throw new Error(data.message || t("অর্ডার পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", "Could not submit the order. Please try again."));
       }
       const confirmedOrder = data.order || {};
-      setSuccess({ ...data, customer: { ...form }, orderedItems: confirmedOrder.items || items.map(item => ({ ...item })), subtotal: confirmedOrder.subtotal ?? subtotal, discountTotal: confirmedOrder.discountTotal ?? discountTotal, couponDiscount: confirmedOrder.couponDiscount ?? couponDiscount, couponCode: confirmedOrder.couponCode || appliedCoupon?.code || "", deliveryFee: confirmedOrder.deliveryFee ?? deliveryFee, total: confirmedOrder.total ?? total, paymentMethod, invoiceDate: new Date().toISOString(), estimatedDelivery: confirmedOrder.deliveryEstimate || [hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "", ...serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean)].filter(Boolean).join(" · ") });
+      setSuccess({ ...data, customer: { ...form }, orderedItems: confirmedOrder.items || items.map(item => ({ ...item })), subtotal: confirmedOrder.subtotal ?? subtotal, discountTotal: confirmedOrder.discountTotal ?? discountTotal, couponDiscount: confirmedOrder.couponDiscount ?? couponDiscount, bundleDiscount: confirmedOrder.bundleDiscount ?? bundleDiscount, couponCode: confirmedOrder.couponCode || appliedCoupon?.code || "", deliveryFee: confirmedOrder.deliveryFee ?? deliveryFee, total: confirmedOrder.total ?? total, paymentMethod, invoiceDate: new Date().toISOString(), estimatedDelivery: confirmedOrder.deliveryEstimate || [hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "", ...serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean)].filter(Boolean).join(" · ") });
       try { sessionStorage.removeItem(requestStorageKey); } catch {}
       setRequestId(crypto.randomUUID());
       clearCart(kind === "combined" ? "combined" : kind);
