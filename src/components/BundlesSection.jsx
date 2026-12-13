@@ -16,7 +16,7 @@ export default function BundlesSection() {
   const available = bundles.map(bundle => {
     const entries = bundle.productIds.map(id => products.find(p => String(p.id) === String(id) || String(p.slug) === String(id))).filter(Boolean);
     return { ...bundle, entries, regular: entries.reduce((sum, p) => sum + Number(p.price || 0), 0) };
-  }).filter(bundle => bundle.entries.length >= 2 && bundle.entries.every(p => p.active !== false && Number(p.stock || 0) > 0));
+  }).filter(bundle => bundle.entries.length >= 2 && bundle.entries.length === bundle.productIds.length && Number(bundle.price) > 0 && Number(bundle.price) < bundle.regular && bundle.entries.every(p => p.active !== false && Number(p.stock || 0) > 0));
   if (loading || !available.length) return null;
   return <section className="mb-5 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3 sm:p-4">
     <div className="mb-3 flex items-center gap-2"><Package className="text-emerald-700" size={19}/><div><h2 className="font-extrabold text-slate-900">কম্বো অফার</h2><p className="text-xs text-slate-500">একসঙ্গে কিনলে বিশেষ মূল্য</p></div></div>
