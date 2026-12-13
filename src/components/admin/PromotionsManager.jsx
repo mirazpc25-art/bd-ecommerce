@@ -67,10 +67,9 @@ export default function PromotionsManager() {
         <label className="text-xs font-bold text-slate-600">ন্যূনতম অর্ডার<input type="number" min="0" value={x.minOrder} onChange={e=>updateCoupon(i,"minOrder",e.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"/></label>
         <div className="flex items-end justify-between gap-2"><label className="flex items-center gap-2 pb-2 text-xs font-bold"><input type="checkbox" checked={x.active!==false} onChange={e=>updateCoupon(i,"active",e.target.checked)}/> চালু</label><button onClick={()=>setCoupons(list=>list.filter((_,n)=>n!==i))} className="mb-1 rounded-lg p-2 text-rose-600 hover:bg-rose-50"><Trash2 size={16}/></button></div>
         <label className="text-xs font-bold text-slate-600">সর্বোচ্চ ছাড়<input type="number" min="0" value={x.maxDiscount??""} onChange={e=>updateCoupon(i,"maxDiscount",e.target.value)} placeholder="ঐচ্ছিক" className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"/></label>
-        <label className="text-xs font-bold text-slate-600">ব্যবহার সীমা<input type="number" min="1" value={x.usageLimit??""} onChange={e=>updateCoupon(i,"usageLimit",e.target.value)} placeholder="সীমাহীন" className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"/></label>
         <label className="text-xs font-bold text-slate-600 sm:col-span-2">শুরুর সময়<input type="datetime-local" value={x.startsAt?new Date(x.startsAt).toISOString().slice(0,16):""} onChange={e=>updateCoupon(i,"startsAt",e.target.value?new Date(e.target.value).toISOString():"")} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"/></label>
         <label className="text-xs font-bold text-slate-600 sm:col-span-2">শেষ সময়<input type="datetime-local" value={x.endsAt?new Date(x.endsAt).toISOString().slice(0,16):""} onChange={e=>updateCoupon(i,"endsAt",e.target.value?new Date(e.target.value).toISOString():"")} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"/></label>
-        <p className="text-xs text-slate-400 sm:col-span-6">ব্যবহার হয়েছে: {x.usedCount||0} বার</p>
+        <p className="text-xs text-slate-400 sm:col-span-6">কুপনটি সক্রিয় থাকলে নির্ধারিত সময় পর্যন্ত ব্যবহার করা যাবে</p>
       </div>)}</div>
       <p className="mt-3 text-xs text-slate-400">কুপনের ছাড় শুধু পণ্যের সাবটোটালে প্রযোজ্য হবে; সার্ভিস ও ডেলিভারি চার্জে নয়।</p>
     </section>}
