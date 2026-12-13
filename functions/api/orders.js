@@ -85,21 +85,35 @@ export async function onRequestPost({request,env}){
    deliveryFee=Number(site.delivery?.[selectedArea]);if(!Number.isInteger(deliveryFee)||deliveryFee<0)return json({success:false,message:"Website Settings-এ ডেলিভারি চার্জ সঠিকভাবে সেট করা নেই।"},503);
    const threshold=Number(shipping.freeShippingThreshold||0);if(threshold>0&&productSubtotal>=threshold)deliveryFee=0;
   }
+  const couponCode=String(body.couponCode||"").trim().toUpperCase().slice(0,24);
+  let couponDiscount=0,coupon=null;
+  if(couponCode){
+   coupon=(Array.isArray(site.coupons)?site.coupons:[]).find(x=>String(x.code||"").toUpperCase()===couponCode&&x.active!==false);
+   const now=Date.now();
+   if(!coupon)return json({success:false,message:"কুপন কোডটি সঠিক নয় অথবা বর্তমানে চালু নেই।"},400);
+   if(coupon.startsAt&&Date.parse(coupon.startsAt)>now||coupon.endsAt&&Date.parse(coupon.endsAt)<now)return json({success:false,message:"এই কুপনের মেয়াদ শেষ অথবা এখনো শুরু হয়নি।"},400);
+   if(coupon.usageLimit&&Number(coupon.usedCount||0)>=Number(coupon.usageLimit))return json({success:false,message:"এই কুপনের ব্যবহারের সীমা শেষ হয়েছে।"},400);
+   if(productSubtotal<Number(coupon.minOrder||0))return json({success:false,message:"কুপন ব্যবহারে ন্যূনতম পণ্যের মূল্য "+Number(coupon.minOrder||0)+" টাকা হতে হবে।"},400);
+   couponDiscount=coupon.type==="percent"?Math.floor(productSubtotal*Number(coupon.value||0)/100):Number(coupon.value||0);
+   if(coupon.maxDiscount!==null&&coupon.maxDiscount!==undefined&&coupon.maxDiscount!=="")couponDiscount=Math.min(couponDiscount,Number(coupon.maxDiscount)||0);
+   couponDiscount=Math.max(0,Math.min(productSubtotal,couponDiscount));
+   if(!couponDiscount)return json({success:false,message:"এই অর্ডারে কুপনের ছাড় প্রযোজ্য নয়।"},400);
+  }
   const session=await getCustomerSession(request,env),validSession=session&&session.phone===normalizeBangladeshPhone(customer.phone);
   if(operations.customerAccess?.guestCheckout===false&&!validSession)return json({success:false,message:"অর্ডার করতে Customer Account-এ লগইন করুন।"},403);
   const pay=String(paymentMethod||"COD").toUpperCase(),enabled=operations.paymentMethods||{cod:true},allowed=pay==="COD"?enabled.cod!==false:pay==="BKASH"?Boolean(enabled.bkash):pay==="NAGAD"?Boolean(enabled.nagad):false;
   if(!allowed)return json({success:false,message:"নির্বাচিত পেমেন্ট পদ্ধতি চালু নেই।"},400);
   const paymentReference=String(body.paymentReference||"").trim().slice(0,100);if(pay!=="COD"&&!paymentReference)return json({success:false,message:"Transaction ID / Payment Reference প্রয়োজন।"},400);
   const times=normalized.filter(x=>x.itemType==="service").map(x=>x.deliveryTime).filter(Boolean),estimate=[hasProducts?String((selectedArea==="outsideDhaka"?shipping.estimatedDaysOutsideDhaka:shipping.estimatedDaysInsideDhaka)||""):"",...times].filter(Boolean).join(" · ");
-  const order={customerId:validSession?session.customerId:"",orderId:`DP-${clientRequestId}`,createdAt:new Date().toISOString(),cartType,customer:{name:String(customer.name).trim().slice(0,120),phone:normalizeBangladeshPhone(customer.phone).slice(0,20),alternativePhone:normalizeBangladeshPhone(customer.alternativePhone||"").slice(0,20),email:String(customer.email||"").trim().slice(0,160),district:String(customer.district||"").trim().slice(0,100),area:String(customer.area).trim().slice(0,120),address:String(customer.address).trim().slice(0,500)},deliveryArea:hasProducts?selectedArea:"",deliveryMethod:hasProducts?(serviceRequested.length?"Courier + Service fulfillment":"Courier"):"Service fulfillment",deliveryEstimate:estimate,note:String(note||"").trim().slice(0,500),paymentMethod:pay,paymentReference,items:normalized,subtotal,productSubtotal,serviceSubtotal:subtotal-productSubtotal,discountTotal,deliveryFee,total:subtotal+deliveryFee,status:"Pending"};
-  const signaturePayload={cartType:order.cartType,customer:order.customer,deliveryArea:order.deliveryArea,note:order.note,paymentMethod:order.paymentMethod,paymentReference:order.paymentReference,items:order.items.map(({id,itemType,price,quantity,lineTotal})=>({id,itemType,price,quantity,lineTotal})),subtotal:order.subtotal,deliveryFee:order.deliveryFee,total:order.total};
+  const order={customerId:validSession?session.customerId:"",orderId:`DP-${clientRequestId}`,createdAt:new Date().toISOString(),cartType,customer:{name:String(customer.name).trim().slice(0,120),phone:normalizeBangladeshPhone(customer.phone).slice(0,20),alternativePhone:normalizeBangladeshPhone(customer.alternativePhone||"").slice(0,20),email:String(customer.email||"").trim().slice(0,160),district:String(customer.district||"").trim().slice(0,100),area:String(customer.area).trim().slice(0,120),address:String(customer.address).trim().slice(0,500)},deliveryArea:hasProducts?selectedArea:"",deliveryMethod:hasProducts?(serviceRequested.length?"Courier + Service fulfillment":"Courier"):"Service fulfillment",deliveryEstimate:estimate,note:String(note||"").trim().slice(0,500),paymentMethod:pay,paymentReference,items:normalized,subtotal,productSubtotal,serviceSubtotal:subtotal-productSubtotal,discountTotal:discountTotal+couponDiscount,couponCode,couponDiscount,deliveryFee,total:subtotal-couponDiscount+deliveryFee,status:"Pending"};
+  const signaturePayload={cartType:order.cartType,customer:order.customer,deliveryArea:order.deliveryArea,note:order.note,paymentMethod:order.paymentMethod,paymentReference:order.paymentReference,couponCode:order.couponCode,couponDiscount:order.couponDiscount,items:order.items.map(({id,itemType,price,quantity,lineTotal})=>({id,itemType,price,quantity,lineTotal})),subtotal:order.subtotal,deliveryFee:order.deliveryFee,total:order.total};
   order.requestSignature=JSON.stringify(signaturePayload);
   let existing;
   try{existing=await appsScriptRequest(env,"getOrderRequest",{orderId:order.orderId,requestSignature:order.requestSignature});}
   catch{return json({success:false,message:"অর্ডার সিস্টেম আপডেট প্রয়োজন। Google Apps Script-এর নতুন সংস্করণ Deploy করুন।"},503);}
   if(existing.exists){
    if(!existing.matches)return json({success:false,code:existing.legacy?"LEGACY_ORDER_EXISTS":"REQUEST_CONFLICT",message:existing.legacy?"এই Order ID-তে আগের একটি অর্ডার রয়েছে। নতুন অর্ডার দেওয়ার আগে Order Lookup দিয়ে আগের অর্ডারটি যাচাই করুন।":"অর্ডারের তথ্য পরিবর্তিত হয়েছে। নতুন অনুরোধ তৈরি করে আবার চেষ্টা করুন।"},409);
-   return json({success:true,orderId:order.orderId,message:"Order received.",order:{subtotal:order.subtotal,productSubtotal:order.productSubtotal,serviceSubtotal:order.serviceSubtotal,discountTotal:order.discountTotal,deliveryFee:order.deliveryFee,total:order.total,deliveryEstimate:order.deliveryEstimate,items:order.items.map(({id,itemType,name,price,quantity,lineTotal,deliveryTime})=>({id,itemType,name,price,quantity,lineTotal,deliveryTime}))}},200);
+   return json({success:true,orderId:order.orderId,message:"Order received.",order:{subtotal:order.subtotal,productSubtotal:order.productSubtotal,serviceSubtotal:order.serviceSubtotal,discountTotal:order.discountTotal,deliveryFee:order.deliveryFee,total:order.total,couponCode:order.couponCode,couponDiscount:order.couponDiscount,deliveryEstimate:order.deliveryEstimate,items:order.items.map(({id,itemType,name,price,quantity,lineTotal,deliveryTime})=>({id,itemType,name,price,quantity,lineTotal,deliveryTime}))}},200);
   }
   let stockChanges=[];
   try{stockChanges=await adjustProductStock(env,order.items,-1,order.orderId);}
