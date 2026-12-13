@@ -214,7 +214,9 @@ export default function Checkout({ kind }) {
           {(success.orderedItems || []).map(item => <div key={(item.itemType||kind)+item.id} className="mt-2 flex justify-between gap-3"><span>{(item.itemType||kind)==="service"?t("সার্ভিস","Service"):t("পণ্য","Product")} · {localized(item.name, language)} × {item.quantity}</span><strong>{money(Number(item.price || 0) * item.quantity)}</strong></div>)}
           <div className="mt-3 space-y-2 border-t pt-3">
             <div className="flex justify-between"><span>{t("সাবটোটাল","Subtotal")}</span><span>{money(success.subtotal)}</span></div>
-            {success.discountTotal > 0 && <div className="flex justify-between text-emerald-700"><span>{t("ছাড়","Discount")}</span><span>−{money(success.discountTotal)}</span></div>}
+            {success.bundleDiscount > 0 && <div className="flex justify-between text-emerald-700"><span>Bundle ছাড়</span><span>−{money(success.bundleDiscount)}</span></div>}
+            {success.couponDiscount > 0 && <div className="flex justify-between text-emerald-700"><span>Coupon ({success.couponCode})</span><span>−{money(success.couponDiscount)}</span></div>}
+            {success.discountTotal > 0 && <div className="flex justify-between text-emerald-700"><span>{t("মূল্য ছাড়","Price discount")}</span><span>{money(Math.max(0,success.discountTotal-(success.bundleDiscount||0)-(success.couponDiscount||0)))}</span></div>}
             <div className="flex justify-between"><span>{t("ডেলিভারি চার্জ","Delivery charge")}</span><span>{money(success.deliveryFee)}</span></div>
             <div className="flex justify-between font-extrabold"><span>{t("সর্বমোট","Total payable")}</span><span>{money(success.total)}</span></div>
           </div>
