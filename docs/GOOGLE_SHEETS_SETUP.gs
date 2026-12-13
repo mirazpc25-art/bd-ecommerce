@@ -38,6 +38,10 @@ function doPost(e) {
   if (payload.action === "listCustomers") return listCustomers();
   if (payload.action === "logAdminActivity") return logAdminActivity(payload.entry);
   if (payload.action === "listAdminActivity") return listAdminActivity();
+  if (payload.action === "createReview") return createReview(payload.review);
+  if (payload.action === "listReviews") return listReviews(false);
+  if (payload.action === "listApprovedReviews") return listReviews(true);
+  if (payload.action === "moderateReview") return moderateReview(payload.reviewId, payload.status);
   if (payload.action === "logInventoryMovement") return logInventoryMovement(payload.entry);
   if (payload.action === "listInventoryMovements") return listInventoryMovements();
   if (payload.action === "addExpense") return addExpense(payload.expense);
@@ -121,6 +125,61 @@ function createOrder(order) {
   } finally {
     try { lock.releaseLock(); } catch (ignored) {}
   }
+}
+
+
+function reviewsSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("Reviews") || ss.insertSheet("Reviews");
+  var headers = ["Review ID", "Product ID", "Customer Name", "Rating", "Review", "Status", "Created At", "Moderated At"];
+  if (sheet.getLastRow() === 0) sheet.appendRow(headers);
+  return sheet;
+}
+
+function createReview(review) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!review) return output({ success: false, message: "Review data required" });
+    var name = String(review.name || "").trim().slice(0, 60);
+    var productId = String(review.productId || "").trim().slice(0, 100);
+    var text = String(review.text || "").trim().slice(0, 800);
+    var rating = Number(review.rating);
+    if (!name || !productId || text.length < 5 || !Number.isInteger(rating) || rating < 1 || rating > 5) return output({ success: false, message: "Invalid review details" });
+    lock.waitLock(20000);
+    var sheet = reviewsSheet();
+    var id = Utilities.getUuid();
+    sheet.appendRow([id, productId, name, rating, text, "pending", new Date(), ""]);
+    return output({ success: true, message: "রিভিউ জমা হয়েছে। অনুমোদনের পর প্রকাশিত হবে।" });
+  } catch (err) { return output({ success: false, message: "রিভিউ জমা করা যায়নি।" }); }
+  finally { try { lock.releaseLock(); } catch (ignored) {} }
+}
+
+function listReviews(approvedOnly) {
+  try {
+    var sheet = reviewsSheet();
+    if (sheet.getLastRow() < 2) return output({ success: true, reviews: [] });
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 8).getValues();
+    var reviews = rows.map(function(row) {
+      return { id: String(row[0]), productId: String(row[1]), name: String(row[2]), rating: Number(row[3]) || 0,
+        text: String(row[4]), status: String(row[5] || "pending"), createdAt: dateValue(row[6]), moderatedAt: dateValue(row[7]) };
+    }).filter(function(review) { return !approvedOnly || review.status === "approved"; });
+    return output({ success: true, reviews: reviews.slice(-500).reverse() });
+  } catch (err) { return output({ success: false, message: "রিভিউ লোড করা যায়নি।" }); }
+}
+
+function moderateReview(reviewId, status) {
+  var lock = LockService.getScriptLock();
+  try {
+    if (!reviewId || ["approved", "rejected"].indexOf(status) === -1) return output({ success: false, message: "Invalid review status" });
+    lock.waitLock(20000);
+    var sheet = reviewsSheet();
+    if (sheet.getLastRow() < 2) return output({ success: false, message: "Review not found" });
+    var finder = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).createTextFinder(String(reviewId)).matchEntireCell(true).findNext();
+    if (!finder) return output({ success: false, message: "Review not found" });
+    sheet.getRange(finder.getRow(), 6, 1, 2).setValues([[status, new Date()]]);
+    return listReviews(false);
+  } catch (err) { return output({ success: false, message: "Review status update failed" }); }
+  finally { try { lock.releaseLock(); } catch (ignored) {} }
 }
 
 function getDeliverySettings() {
