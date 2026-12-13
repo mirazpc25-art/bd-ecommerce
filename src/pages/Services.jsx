@@ -40,14 +40,14 @@ export default function Services() {
           </select>
         </label>
       </div>
-      {query === "" && category === "all" && featured.length > 0 && <section className="mt-5 md:mt-6"><h2 className="mb-3 text-lg font-extrabold md:text-xl">{t("বিশেষ সার্ভিস","Featured services")}</h2><div className="grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">{featured.map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div></section>}
+      {query === "" && category === "all" && featured.length > 0 && <section className="mt-5 md:mt-6"><h2 className="mb-3 text-lg font-extrabold md:text-xl">{t("বিশেষ সার্ভিস","Featured services")}</h2><div className="grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 lg:grid-cols-3">{featured.map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div></section>}
       {query === "" && category === "all" && popular.length > 0 && <section className="mt-9"><h2 className="mb-4 text-xl font-extrabold">{t("জনপ্রিয় সার্ভিস","Popular services")}</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{popular.map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div></section>}
       {activeServices.length === 0 ? (
         <div className="mt-5 rounded-2xl border border-dashed border-slate-300 p-7 text-center text-slate-500">{t("শিগগিরই সার্ভিস যোগ করা হবে।", "Services will be added soon.")}</div>
       ) : filtered.length === 0 ? (
         <div className="mt-5 rounded-2xl bg-slate-50 p-7 text-center text-slate-500">{t("কোনো সার্ভিস পাওয়া যায়নি। অন্যভাবে খুঁজুন।", "No services found. Try another search.")}</div>
       ) : (
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">{filtered.map((item) => <ItemCard key={item.id} item={item} kind="service" />)}</div>
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 lg:grid-cols-3">{filtered.map((item) => <ItemCard key={item.id} item={item} kind="service" />)}</div>
       )}
     </section>
   );
