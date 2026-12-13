@@ -69,7 +69,7 @@ export async function onRequestPost({request,env}){
    if(itemType==="product"){const stock=Number(entry.stock??0);if(!Number.isInteger(stock)||stock<quantity)return json({success:false,message:"“"+String(entry.name?.bn||entry.name?.en||entry.name||"পণ্য")+"” পর্যাপ্ত স্টকে নেই। বর্তমান স্টক: "+Math.max(0,Number.isFinite(stock)?stock:0)+"টি।"},409);}
    const oldPrice=Number(entry.oldPrice||0),discountPerUnit=Number.isFinite(oldPrice)&&oldPrice>price?oldPrice-price:0,purchasePrice=itemType==="product"&&entry.purchasePrice!==""&&entry.purchasePrice!==null&&entry.purchasePrice!==undefined?Number(entry.purchasePrice):null;
    if(itemType==="product"&&purchasePrice!==null&&(!Number.isFinite(purchasePrice)||purchasePrice<0))return json({success:false,message:"পণ্যের ক্রয়মূল্য সঠিক নয়। Admin Panel থেকে ক্রয়মূল্য যাচাই করুন।"},400);
-   normalized.push({id:String(entry.id??entry.slug),itemType,name:entry.name,price,discountPerUnit,...(itemType==="service"?{deliveryTime:String(entry.deliveryTime||"")}:{purchasePrice}),quantity,lineTotal:price*quantity});
+   normalized.push({id:String(entry.id??entry.slug),itemType,name:entry.name,price,discountPerUnit,...(itemType==="service"?{deliveryTime:String(entry.deliveryTime||"")}:{purchasePrice}),...(itemType==="product"&&req.bundleId?{bundleId:String(req.bundleId)}:{}),quantity,lineTotal:price*quantity});
   }
   const subtotal=normalized.reduce((s,x)=>s+x.lineTotal,0),productSubtotal=normalized.filter(x=>x.itemType==="product").reduce((s,x)=>s+x.lineTotal,0),discountTotal=normalized.reduce((s,x)=>s+x.discountPerUnit*x.quantity,0),hasProducts=productRequested.length>0;
   if(!env.GITHUB_TOKEN)return json({success:false,message:"অর্ডার সেটিংস সার্ভিস কনফিগার করা হয়নি।"},503);
@@ -85,6 +85,17 @@ export async function onRequestPost({request,env}){
    deliveryFee=Number(site.delivery?.[selectedArea]);if(!Number.isInteger(deliveryFee)||deliveryFee<0)return json({success:false,message:"Website Settings-এ ডেলিভারি চার্জ সঠিকভাবে সেট করা নেই।"},503);
    const threshold=Number(shipping.freeShippingThreshold||0);if(threshold>0&&productSubtotal>=threshold)deliveryFee=0;
   }
+  const bundleGroups=new Map();
+  for(const item of normalized.filter(x=>x.bundleId)){if(item.itemType!=="product")return json({success:false,message:"Bundle-এ শুধু পণ্য রাখা যাবে।"},400);const list=bundleGroups.get(item.bundleId)||[];list.push(item);bundleGroups.set(item.bundleId,list);}
+  let bundleDiscount=0;
+  for(const [bundleId,group] of bundleGroups){
+   const bundle=(Array.isArray(site.bundles)?site.bundles:[]).find(x=>String(x.id)===bundleId&&x.active!==false);
+   const expected=[...(bundle?.productIds||[])].map(String).sort(),actual=group.map(x=>String(x.id)).sort();
+   if(!bundle||expected.length<2||expected.length!==actual.length||expected.some((id,i)=>id!==actual[i])||group.some(x=>x.quantity!==1))return json({success:false,message:"Bundle-এর পণ্যের তালিকা পরিবর্তিত হয়েছে। কার্ট থেকে Bundle সরিয়ে আবার যোগ করুন।"},409);
+   const regular=group.reduce((sum,x)=>sum+x.lineTotal,0),bundlePrice=Number(bundle.price);
+   if(!Number.isFinite(bundlePrice)||bundlePrice<=0||bundlePrice>regular)return json({success:false,message:"Bundle-এর মূল্য সঠিক নয়।"},409);
+   bundleDiscount+=regular-bundlePrice;
+  }
   const couponCode=String(body.couponCode||"").trim().toUpperCase().slice(0,24);
   let couponDiscount=0,coupon=null;
   if(couponCode){
@@ -93,10 +104,10 @@ export async function onRequestPost({request,env}){
    if(!coupon)return json({success:false,message:"কুপন কোডটি সঠিক নয় অথবা বর্তমানে চালু নেই।"},400);
    if(coupon.startsAt&&Date.parse(coupon.startsAt)>now||coupon.endsAt&&Date.parse(coupon.endsAt)<now)return json({success:false,message:"এই কুপনের মেয়াদ শেষ অথবা এখনো শুরু হয়নি।"},400);
    if(coupon.usageLimit&&Number(coupon.usedCount||0)>=Number(coupon.usageLimit))return json({success:false,message:"এই কুপনের ব্যবহারের সীমা শেষ হয়েছে।"},400);
-   if(productSubtotal<Number(coupon.minOrder||0))return json({success:false,message:"কুপন ব্যবহারে ন্যূনতম পণ্যের মূল্য "+Number(coupon.minOrder||0)+" টাকা হতে হবে।"},400);
+   if(productSubtotal-bundleDiscount<Number(coupon.minOrder||0))return json({success:false,message:"কুপন ব্যবহারে ন্যূনতম পণ্যের মূল্য "+Number(coupon.minOrder||0)+" টাকা হতে হবে।"},400);
    couponDiscount=coupon.type==="percent"?Math.floor(productSubtotal*Number(coupon.value||0)/100):Number(coupon.value||0);
    if(coupon.maxDiscount!==null&&coupon.maxDiscount!==undefined&&coupon.maxDiscount!=="")couponDiscount=Math.min(couponDiscount,Number(coupon.maxDiscount)||0);
-   couponDiscount=Math.max(0,Math.min(productSubtotal,couponDiscount));
+   couponDiscount=Math.max(0,Math.min(productSubtotal-bundleDiscount,couponDiscount));
    if(!couponDiscount)return json({success:false,message:"এই অর্ডারে কুপনের ছাড় প্রযোজ্য নয়।"},400);
   }
   const session=await getCustomerSession(request,env),validSession=session&&session.phone===normalizeBangladeshPhone(customer.phone);
@@ -105,15 +116,15 @@ export async function onRequestPost({request,env}){
   if(!allowed)return json({success:false,message:"নির্বাচিত পেমেন্ট পদ্ধতি চালু নেই।"},400);
   const paymentReference=String(body.paymentReference||"").trim().slice(0,100);if(pay!=="COD"&&!paymentReference)return json({success:false,message:"Transaction ID / Payment Reference প্রয়োজন।"},400);
   const times=normalized.filter(x=>x.itemType==="service").map(x=>x.deliveryTime).filter(Boolean),estimate=[hasProducts?String((selectedArea==="outsideDhaka"?shipping.estimatedDaysOutsideDhaka:shipping.estimatedDaysInsideDhaka)||""):"",...times].filter(Boolean).join(" · ");
-  const order={customerId:validSession?session.customerId:"",orderId:`DP-${clientRequestId}`,createdAt:new Date().toISOString(),cartType,customer:{name:String(customer.name).trim().slice(0,120),phone:normalizeBangladeshPhone(customer.phone).slice(0,20),alternativePhone:normalizeBangladeshPhone(customer.alternativePhone||"").slice(0,20),email:String(customer.email||"").trim().slice(0,160),district:String(customer.district||"").trim().slice(0,100),area:String(customer.area).trim().slice(0,120),address:String(customer.address).trim().slice(0,500)},deliveryArea:hasProducts?selectedArea:"",deliveryMethod:hasProducts?(serviceRequested.length?"Courier + Service fulfillment":"Courier"):"Service fulfillment",deliveryEstimate:estimate,note:String(note||"").trim().slice(0,500),paymentMethod:pay,paymentReference,items:normalized,subtotal,productSubtotal,serviceSubtotal:subtotal-productSubtotal,discountTotal:discountTotal+couponDiscount,couponCode,couponDiscount,deliveryFee,total:subtotal-couponDiscount+deliveryFee,status:"Pending"};
-  const signaturePayload={cartType:order.cartType,customer:order.customer,deliveryArea:order.deliveryArea,note:order.note,paymentMethod:order.paymentMethod,paymentReference:order.paymentReference,couponCode:order.couponCode,couponDiscount:order.couponDiscount,items:order.items.map(({id,itemType,price,quantity,lineTotal})=>({id,itemType,price,quantity,lineTotal})),subtotal:order.subtotal,deliveryFee:order.deliveryFee,total:order.total};
+  const order={customerId:validSession?session.customerId:"",orderId:`DP-${clientRequestId}`,createdAt:new Date().toISOString(),cartType,customer:{name:String(customer.name).trim().slice(0,120),phone:normalizeBangladeshPhone(customer.phone).slice(0,20),alternativePhone:normalizeBangladeshPhone(customer.alternativePhone||"").slice(0,20),email:String(customer.email||"").trim().slice(0,160),district:String(customer.district||"").trim().slice(0,100),area:String(customer.area).trim().slice(0,120),address:String(customer.address).trim().slice(0,500)},deliveryArea:hasProducts?selectedArea:"",deliveryMethod:hasProducts?(serviceRequested.length?"Courier + Service fulfillment":"Courier"):"Service fulfillment",deliveryEstimate:estimate,note:String(note||"").trim().slice(0,500),paymentMethod:pay,paymentReference,items:normalized,subtotal,productSubtotal,serviceSubtotal:subtotal-productSubtotal,discountTotal:discountTotal+bundleDiscount+couponDiscount,bundleDiscount,couponCode,couponDiscount,deliveryFee,total:subtotal-bundleDiscount-couponDiscount+deliveryFee,status:"Pending"};
+  const signaturePayload={cartType:order.cartType,customer:order.customer,deliveryArea:order.deliveryArea,note:order.note,paymentMethod:order.paymentMethod,paymentReference:order.paymentReference,couponCode:order.couponCode,couponDiscount:order.couponDiscount,bundleDiscount:order.bundleDiscount,items:order.items.map(({id,itemType,price,quantity,lineTotal})=>({id,itemType,price,quantity,lineTotal})),subtotal:order.subtotal,deliveryFee:order.deliveryFee,total:order.total};
   order.requestSignature=JSON.stringify(signaturePayload);
   let existing;
   try{existing=await appsScriptRequest(env,"getOrderRequest",{orderId:order.orderId,requestSignature:order.requestSignature});}
   catch{return json({success:false,message:"অর্ডার সিস্টেম আপডেট প্রয়োজন। Google Apps Script-এর নতুন সংস্করণ Deploy করুন।"},503);}
   if(existing.exists){
    if(!existing.matches)return json({success:false,code:existing.legacy?"LEGACY_ORDER_EXISTS":"REQUEST_CONFLICT",message:existing.legacy?"এই Order ID-তে আগের একটি অর্ডার রয়েছে। নতুন অর্ডার দেওয়ার আগে Order Lookup দিয়ে আগের অর্ডারটি যাচাই করুন।":"অর্ডারের তথ্য পরিবর্তিত হয়েছে। নতুন অনুরোধ তৈরি করে আবার চেষ্টা করুন।"},409);
-   return json({success:true,orderId:order.orderId,message:"Order received.",order:{subtotal:order.subtotal,productSubtotal:order.productSubtotal,serviceSubtotal:order.serviceSubtotal,discountTotal:order.discountTotal,deliveryFee:order.deliveryFee,total:order.total,couponCode:order.couponCode,couponDiscount:order.couponDiscount,deliveryEstimate:order.deliveryEstimate,items:order.items.map(({id,itemType,name,price,quantity,lineTotal,deliveryTime})=>({id,itemType,name,price,quantity,lineTotal,deliveryTime}))}},200);
+   return json({success:true,orderId:order.orderId,message:"Order received.",order:{subtotal:order.subtotal,productSubtotal:order.productSubtotal,serviceSubtotal:order.serviceSubtotal,discountTotal:order.discountTotal,deliveryFee:order.deliveryFee,total:order.total,couponCode:order.couponCode,couponDiscount:order.couponDiscount,bundleDiscount:order.bundleDiscount,deliveryEstimate:order.deliveryEstimate,items:order.items.map(({id,itemType,name,price,quantity,lineTotal,deliveryTime})=>({id,itemType,name,price,quantity,lineTotal,deliveryTime}))}},200);
   }
   let stockChanges=[];
   try{stockChanges=await adjustProductStock(env,order.items,-1,order.orderId);}
