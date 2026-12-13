@@ -274,7 +274,7 @@ export default function AdminDashboard() {
       <button onClick={() => setMobileNav(false)} className="ml-auto text-slate-400 lg:hidden"><X/></button>
     </div>
     <div className="px-4 pt-6 text-[10px] font-extrabold uppercase tracking-[.2em] text-slate-500">Management</div>
-    <div className="mt-3 space-y-1 px-3">
+    <div className="mt-3 min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 pb-4">
       <button onClick={() => { setMobileNav(false); navigate("/admin"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "overview" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><LayoutDashboard size={18}/> Overview</button>
       <button onClick={() => { setFilter("All"); setMobileNav(false); navigate("/admin/orders"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "orders" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Package size={18}/> Orders <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-xs">{orders.length}</span></button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/products"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "products" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Package size={18}/> Products</button>
