@@ -1,5 +1,6 @@
 import { lazy, Suspense, useLayoutEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
+import AnalyticsTracker from "./components/AnalyticsTracker";
 const SiteLayout = lazy(() => import("./layouts/SiteLayout"));
 const Home = lazy(() => import("./pages/Home"));
 const Products = lazy(() => import("./pages/Products"));
@@ -24,7 +25,7 @@ function ScrollToTop() {
  return null;
 }
 export default function App() {
- return <><ScrollToTop/><Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-50"><div className="flex items-center gap-3 text-sm font-semibold text-slate-500"><span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600"/><span>লোড হচ্ছে...</span></div></main>}>
+ return <><AnalyticsTracker/><ScrollToTop/><Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-50"><div className="flex items-center gap-3 text-sm font-semibold text-slate-500"><span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600"/><span>লোড হচ্ছে...</span></div></main>}>
   <Routes>
    <Route path="/admin" element={<AdminDashboard/>}/><Route path="/admin/orders" element={<AdminDashboard/>}/><Route path="/admin/settings" element={<AdminDashboard/>}/><Route path="/admin/products" element={<AdminDashboard/>}/><Route path="/admin/services" element={<AdminDashboard/>}/><Route path="/admin/categories" element={<AdminDashboard/>}/><Route path="/admin/inventory" element={<AdminDashboard/>}/><Route path="/admin/customers" element={<AdminDashboard/>}/><Route path="/admin/reports" element={<AdminDashboard/>}/><Route path="/admin/activity" element={<AdminDashboard/>}/><Route path="/admin/security" element={<AdminDashboard/>}/><Route path="/admin/promotions" element={<AdminDashboard/>}/><Route path="/admin/blog" element={<AdminDashboard/>}/>
    <Route element={<SiteLayout/>}>
