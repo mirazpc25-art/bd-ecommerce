@@ -196,6 +196,14 @@ export default function Checkout({ kind }) {
         throw new Error(data.message || t("অর্ডার পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।", "Could not submit the order. Please try again."));
       }
       const confirmedOrder = data.order || {};
+      trackEvent("purchase", {
+        transaction_id: String(confirmedOrder.orderId || confirmedOrder.id || data.orderId || data.id || requestId),
+        currency: "BDT",
+        value: Number(confirmedOrder.total ?? total),
+        shipping: Number(confirmedOrder.deliveryFee ?? deliveryFee ?? 0),
+        coupon: confirmedOrder.couponCode || appliedCoupon?.code || undefined,
+        items: items.map(item => toAnalyticsItem(item, item.itemType || kind))
+      });
       setSuccess({ ...data, customer: { ...form }, orderedItems: confirmedOrder.items || items.map(item => ({ ...item })), subtotal: confirmedOrder.subtotal ?? subtotal, discountTotal: confirmedOrder.discountTotal ?? discountTotal, couponDiscount: confirmedOrder.couponDiscount ?? couponDiscount, bundleDiscount: confirmedOrder.bundleDiscount ?? bundleDiscount, couponCode: confirmedOrder.couponCode || appliedCoupon?.code || "", deliveryFee: confirmedOrder.deliveryFee ?? deliveryFee, total: confirmedOrder.total ?? total, paymentMethod, invoiceDate: new Date().toISOString(), estimatedDelivery: confirmedOrder.deliveryEstimate || [hasProducts ? (form.deliveryArea === "insideDhaka" ? shippingSettings.estimatedDaysInsideDhaka : shippingSettings.estimatedDaysOutsideDhaka) : "", ...serviceItems.map(item => localized(item.deliveryTime, language)).filter(Boolean)].filter(Boolean).join(" · ") });
       try { sessionStorage.removeItem(requestStorageKey); } catch {}
       setRequestId(crypto.randomUUID());
