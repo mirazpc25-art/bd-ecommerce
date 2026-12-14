@@ -6,6 +6,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useCommerce } from "../context/CommerceContext";
 import { useSiteSettings } from "../context/SiteSettingsContext";
 import InvoiceDownloads from "../components/InvoiceDownloads";
+import { trackEvent, toAnalyticsItem } from "../utils/analytics";
 
 const money = (value) => `৳${Number(value || 0).toLocaleString("en-BD")}`;
 const localized = (value, language) => typeof value === "object" && value !== null
@@ -33,6 +34,7 @@ export default function Checkout({ kind }) {
   const [success, setSuccess] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [paymentReference, setPaymentReference] = useState("");
+  const checkoutTracked = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [couponMessage, setCouponMessage] = useState("");
   const [couponBusy, setCouponBusy] = useState(false);
@@ -96,7 +98,7 @@ export default function Checkout({ kind }) {
     return () => { active = false; };
   }, []);
 
-  const subtotal = useMemo(
+  useEffect(() => {\n    if (items.length && !checkoutTracked[0]) {\n      checkoutTracked[1](true);\n      trackEvent("begin_checkout", { currency: "BDT", value: subtotalForTracking(items), items: items.map(item => toAnalyticsItem(item, item.itemType || kind)) });\n    }\n  }, [items.length]);\n\n  const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0),
     [items]
   );
