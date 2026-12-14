@@ -106,7 +106,8 @@ export default function Checkout({ kind }) {
     }
   }, [items.length]);
 
-\n  const subtotal = useMemo(
+
+  const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0), 0),
     [items]
   );
