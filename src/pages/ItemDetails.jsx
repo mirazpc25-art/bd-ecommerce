@@ -6,6 +6,7 @@ import { useCommerce } from "../context/CommerceContext";
 import products from "../data/products.json";
 import services from "../data/services.json";
 import ProductReviews from "../components/ProductReviews";
+import { trackEvent, toAnalyticsItem } from "../utils/analytics";
 
 const localized = (value, language) => Array.isArray(value) ? value : typeof value === "object" && value !== null ? value[language] || value.bn || value.en || "" : value || "";
 const listLines = value => (Array.isArray(value) ? value : String(value || "").split(/\n|,/)).map(x=>String(x).trim()).filter(Boolean);
@@ -22,7 +23,7 @@ export default function ItemDetails({ kind }) {
   const item = items.find(entry => String(entry.id) === id || String(entry.slug) === id);
   const [quantity,setQuantity]=useState(1),[activeImage,setActiveImage]=useState(0),[imageFailed,setImageFailed]=useState(false);
   const Icon = kind === "product" ? Package : item ? serviceIconFor(item) : Wrench;
-  useEffect(() => { if (kind === "product" && item) recordView(item); }, [kind, item?.id]);
+  useEffect(() => { if (kind === "product" && item) { recordView(item); trackEvent("view_item", { currency: "BDT", value: Number(item.price || 0), items: [toAnalyticsItem(item)] }); } }, [kind, item?.id]);
   if (!item) return <section className="container-shell py-16 text-center"><h1 className="text-2xl font-extrabold text-slate-900">{t("আইটেমটি পাওয়া যায়নি", "Item not found")}</h1><Link to={kind === "product" ? "/products" : "/services"} className="mt-5 inline-flex rounded-xl bg-brand-500 px-5 py-3 font-bold text-white">{t("ফিরে যান", "Go back")}</Link></section>;
 
   const name=localized(item.name,language),shortDescription=localized(item.shortDescription,language),description=localized(item.description||item.shortDescription,language);
