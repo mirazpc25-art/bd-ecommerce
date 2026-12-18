@@ -28,6 +28,11 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
       - name: Install Cordova
         run: npm install --global cordova
 
@@ -63,9 +68,8 @@ jobs:
           ANDROID_PROJECT="$GITHUB_WORKSPACE/digital-point-app/platforms/android"
           echo "Android project: $ANDROID_PROJECT"
           ls -la "$ANDROID_PROJECT"
-          test -x "$ANDROID_PROJECT/gradlew"
           cd "$ANDROID_PROJECT"
-          ./gradlew --no-daemon :app:assembleRelease
+          gradle --no-daemon :app:assembleRelease
           find "$ANDROID_PROJECT/app/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print
 
       - name: Sign APK
