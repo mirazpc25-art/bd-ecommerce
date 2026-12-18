@@ -43,7 +43,7 @@ jobs:
           cordova create "$GITHUB_WORKSPACE/digital-point-app" com.digitalpoint.app "Digital Point"
           cd "$GITHUB_WORKSPACE/digital-point-app"
           cordova platform add android@13.0.0
-          cat > config.xml <<'EOF'
+          cat > config.xml <<EOF
           <?xml version='1.0' encoding='utf-8'?>
           <widget id="com.digitalpoint.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
             <name>Digital Point</name>
@@ -103,7 +103,7 @@ jobs:
         with:
           tag_name: android-apk
           name: Digital Point Android App
-          body: "Digital Point Android app. Download digital-point.apk and install it on your Android phone.\n\nBuild: ${GITHUB_RUN_NUMBER}"
+          body: "Digital Point Android app. Download digital-point.apk and install it on your Android phone.\n\nBuild: ${{ github.run_number }}"
           files: signed/digital-point.apk
           overwrite_files: true
           make_latest: true
