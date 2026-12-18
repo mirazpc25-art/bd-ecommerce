@@ -43,6 +43,13 @@ jobs:
           cordova create "$GITHUB_WORKSPACE/digital-point-app" com.digitalpoint.app "Digital Point"
           cd "$GITHUB_WORKSPACE/digital-point-app"
           cordova platform add android@13.0.0
+          if [ -z "${FIREBASE_CONFIG_BASE64:-}" ]; then
+            echo "::error::Missing FIREBASE_CONFIG_BASE64 repository secret. Add the Base64-encoded google-services.json."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_CONFIG_BASE64" | base64 --decode > google-services.json
+          test -s google-services.json
+          cordova plugin add cordova-plugin-firebasex
           cat > config.xml <<EOF
           <?xml version='1.0' encoding='utf-8'?>
           <widget id="com.digitalpoint.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
@@ -85,17 +92,27 @@ jobs:
 
       - name: Sign APK
         env:
-          KEYSTORE_PASSWORD: digitalpoint-temporary-build
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p signed
-          keytool -genkeypair -v -keystore digital-point-release.jks -alias digitalpoint -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Digital Point, OU=Apps, O=Digital Point, L=Dhaka, ST=Dhaka, C=BD"
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required repository secret: $name"
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > digital-point-release.jks
+          test -s digital-point-release.jks
           APK="$GITHUB_WORKSPACE/digital-point-app/platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk"
           test -f "$APK"
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
           "$BUILD_TOOLS/zipalign" -v -p 4 "$APK" signed/digital-point-aligned.apk
-          "$BUILD_TOOLS/apksigner" sign --ks digital-point-release.jks --ks-key-alias digitalpoint --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" --out signed/digital-point.apk signed/digital-point-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks digital-point-release.jks --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out signed/digital-point.apk signed/digital-point-aligned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose signed/digital-point.apk
 
       - name: Publish APK download
