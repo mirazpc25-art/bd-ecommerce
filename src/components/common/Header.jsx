@@ -15,7 +15,6 @@ export default function Header() {
   const announcement = settings.announcement;
   const { combinedCart } = useCommerce();
   const [menuOpen, setMenuOpen] = useState(false);
-  const apkDownloadUrl = "https://github.com/mirazpc25-art/bd-ecommerce/releases/download/android-apk/digital-point.apk";
   const cartCount = combinedCart.reduce((sum, item) => sum + item.quantity, 0);
   const closeMenu = () => setMenuOpen(false);
   const mobileLinks = [
@@ -23,6 +22,7 @@ export default function Header() {
     { to: "/products", label: t("পণ্য", "Products"), icon: Package },
     { to: "/services", label: t("সার্ভিস", "Services"), icon: BriefcaseBusiness },
     { to: "/blog", label: t("ব্লগ", "Blog"), icon: BookOpen },
+    { to: "/download", label: t("অ্যাপ ডাউনলোড", "Download App"), icon: Download },
     { to: "/about", label: t("আমাদের সম্পর্কে", "About Us"), icon: UserRound },
     { to: "/contact", label: t("যোগাযোগ", "Contact Us"), icon: MessageCircle },
     { to: "/policies", label: t("নীতিমালা ও তথ্য", "Policies & Information"), icon: FileText },
@@ -60,7 +60,7 @@ export default function Header() {
               <Link to="/order-lookup" aria-label={t("অর্ডার খুঁজুন", "Order lookup")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><Search size={19}/></Link>
               <Link to="/account" aria-label={t("আমার অ্যাকাউন্ট", "My account")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><UserRound size={19} /></Link>
             </div>
-            <a href={apkDownloadUrl} download className="hidden items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700 md:inline-flex" aria-label={t("অ্যাপ ডাউনলোড করুন", "Download app")}><Download size={15}/>{t("অ্যাপ ডাউনলোড", "Download App")}</a>
+            <Link to="/download" className="hidden items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700 md:inline-flex" aria-label={t("অ্যাপ ডাউনলোড করুন", "Download app")}><Download size={15}/>{t("অ্যাপ ডাউনলোড", "Download App")}</Link>
             <Link to="/cart" aria-label={t("শপিং কার্ট", "Shopping cart")} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700">
               <ShoppingCart size={20} />
               {cartCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{cartCount}</span>}
@@ -100,11 +100,11 @@ export default function Header() {
                     </NavLink>
                   ))}
                 </div>
-<a href={apkDownloadUrl} download className="mt-3 flex items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-left shadow-sm transition hover:bg-brand-100">
+<Link to="/download" onClick={closeMenu} className="mt-3 flex items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-left shadow-sm transition hover:bg-brand-100">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-white"><Download size={19}/></span>
                   <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-900">{t("Digital Point Android অ্যাপ ডাউনলোড", "Download Digital Point Android App")}</span><span className="mt-0.5 block text-xs text-slate-500">{t("APK ফাইল ডাউনলোড করে ইনস্টল করুন", "Download the APK file and install it")}</span></span>
                   <ChevronRight size={18} className="text-brand-600"/>
-                </a>
+                </Link>
                 <Link to="/cart" onClick={closeMenu} className="mt-3 flex items-center justify-between rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-900/10">
                   <span className="flex items-center gap-2"><ShoppingCart size={18}/>{t("শপিং কার্ট", "Shopping cart")}</span>
                   <span className="flex items-center gap-2"><span className="rounded-full bg-white/20 px-2.5 py-1 text-xs">{cartCount} {t("টি পণ্য", "items")}</span><ChevronRight size={17}/></span>
