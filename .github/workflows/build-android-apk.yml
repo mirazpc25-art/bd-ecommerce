@@ -48,7 +48,8 @@ jobs:
           <widget id="com.digitalpoint.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
             <name>Digital Point</name>
             <description>Digital Point - Computer Products and Digital Services</description>
-            <content src="https://digital-point-shop.pages.dev/" />
+            <content src="https://digital-point-shop.pages.dev/?app=1" />
+            <icon src="resources/icon.png" />
             <access origin="https://digital-point-shop.pages.dev" />
             <allow-navigation href="https://digital-point-shop.pages.dev/*" />
             <allow-navigation href="https://*.pages.dev/*" />
@@ -64,6 +65,13 @@ jobs:
             </platform>
           </widget>
           EOF
+          mkdir -p resources
+          cp "$GITHUB_WORKSPACE/public/digital-point-logo.svg" resources/icon.svg
+          npm install --no-save sharp
+          node --input-type=module <<'NODE'
+          import sharp from "sharp";
+          await sharp("resources/icon.svg").resize(1024, 1024, { fit: "contain", background: "#19c7a2" }).png().toFile("resources/icon.png");
+          NODE
           cordova prepare android
           ANDROID_PROJECT="$GITHUB_WORKSPACE/digital-point-app/platforms/android"
           echo "Android project: $ANDROID_PROJECT"
