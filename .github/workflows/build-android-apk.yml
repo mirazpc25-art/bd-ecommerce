@@ -55,7 +55,7 @@ jobs:
           <widget id="com.digitalpoint.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
             <name>Digital Point</name>
             <description>Digital Point - Computer Products and Digital Services</description>
-            <content src="https://digital-point-shop.pages.dev/?app=1&amp;appBuild=${GITHUB_RUN_NUMBER}" />
+            <content src="index.html" />
             <icon src="resources/icon.png" />
             <access origin="https://digital-point-shop.pages.dev" />
             <allow-navigation href="https://digital-point-shop.pages.dev/*" />
@@ -82,6 +82,77 @@ jobs:
           import sharp from "sharp";
           await sharp("resources/icon.svg").resize(1024, 1024, { fit: "contain", background: "#19c7a2" }).png().toFile("resources/icon.png");
           NODE
+          mkdir -p www/js
+          cat > www/index.html <<'HTML'
+          <!doctype html>
+          <html lang="bn">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+            <meta name="theme-color" content="#19c7a2">
+            <title>Digital Point</title>
+            <style>
+              *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff}
+              #site{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+              #offline{display:none;position:fixed;inset:0;z-index:5;background:#071827;color:#fff;align-items:center;justify-content:center;text-align:center;padding:28px;font:16px system-ui}
+              #offline button{border:0;border-radius:12px;background:#19c7a2;color:#06251e;font-weight:700;padding:13px 22px;margin-top:18px}
+              #notice{display:none;position:fixed;z-index:8;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;background:#102b35;color:white;border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px #0003;font:14px system-ui}
+              #notice strong{display:block;margin-bottom:4px}
+            </style>
+          </head>
+          <body>
+            <iframe id="site" title="Digital Point" allow="clipboard-read; clipboard-write"></iframe>
+            <div id="offline"><div><h2>ইন্টারনেট সংযোগ নেই</h2><p>Digital Point ব্যবহার করতে ইন্টারনেট চালু করুন।</p><button onclick="location.reload()">আবার চেষ্টা করুন</button></div></div>
+            <div id="notice" role="status"><strong id="notice-title"></strong><span id="notice-body"></span></div>
+            <script src="cordova.js"></script>
+            <script src="js/app-shell.js"></script>
+          </body>
+          </html>
+          HTML
+          cat > www/js/app-shell.js <<'JS'
+          (function () {
+            var frame = document.getElementById("site");
+            var offline = document.getElementById("offline");
+            var notice = document.getElementById("notice");
+            var noticeTitle = document.getElementById("notice-title");
+            var noticeBody = document.getElementById("notice-body");
+            var siteUrl = "https://digital-point-shop.pages.dev/?app=1&appBuild=${GITHUB_RUN_NUMBER}";
+            frame.src = siteUrl;
+            function connectionChanged() {
+              var isOffline = !navigator.onLine;
+              offline.style.display = isOffline ? "flex" : "none";
+              frame.style.visibility = isOffline ? "hidden" : "visible";
+            }
+            window.addEventListener("online", connectionChanged);
+            window.addEventListener("offline", connectionChanged);
+            connectionChanged();
+            function showMessage(message) {
+              noticeTitle.textContent = message.title || "Digital Point";
+              noticeBody.textContent = message.body || "আপনার জন্য নতুন নোটিফিকেশন এসেছে।";
+              notice.style.display = "block";
+              window.clearTimeout(window.__dpNoticeTimer);
+              window.__dpNoticeTimer = window.setTimeout(function(){notice.style.display="none";}, 6500);
+            }
+            document.addEventListener("deviceready", function () {
+              if (!window.FirebasePlugin) return;
+              window.FirebasePlugin.grantPermission(function () {
+                window.FirebasePlugin.subscribe("digital_point_all", function(){}, function(error){console.log("FCM topic subscribe failed", error);});
+              }, function(error){console.log("FCM permission failed", error);});
+              window.FirebasePlugin.onMessageReceived(function (message) {
+                if (message && message.tap) {
+                  var target = message.url || message.link;
+                  if (target && typeof target === "string" && target.charAt(0) === "/") {
+                    frame.src = "https://digital-point-shop.pages.dev" + target;
+                  } else if (target && typeof target === "string" && target.indexOf("https://digital-point-shop.pages.dev/") === 0) {
+                    frame.src = target;
+                  }
+                } else {
+                  showMessage(message || {});
+                }
+              }, function(error){console.log("FCM message listener failed", error);});
+            }, false);
+          })();
+          JS
           cordova prepare android
           ANDROID_PROJECT="$GITHUB_WORKSPACE/digital-point-app/platforms/android"
           echo "Android project: $ANDROID_PROJECT"
