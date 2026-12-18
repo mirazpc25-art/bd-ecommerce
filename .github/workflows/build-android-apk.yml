@@ -43,12 +43,12 @@ jobs:
           cordova create "$GITHUB_WORKSPACE/digital-point-app" com.digitalpoint.app "Digital Point"
           cd "$GITHUB_WORKSPACE/digital-point-app"
           cordova platform add android@13.0.0
-          cat > config.xml <<'EOF'
+          cat > config.xml <<EOF
           <?xml version='1.0' encoding='utf-8'?>
           <widget id="com.digitalpoint.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
             <name>Digital Point</name>
             <description>Digital Point - Computer Products and Digital Services</description>
-            <content src="https://digital-point-shop.pages.dev/?app=1" />
+            <content src="https://digital-point-shop.pages.dev/?app=1&amp;appBuild=${GITHUB_RUN_NUMBER}" />
             <icon src="resources/icon.png" />
             <access origin="https://digital-point-shop.pages.dev" />
             <allow-navigation href="https://digital-point-shop.pages.dev/*" />
@@ -58,6 +58,9 @@ jobs:
             <preference name="DisallowOverscroll" value="true" />
             <preference name="Fullscreen" value="false" />
             <preference name="Orientation" value="portrait" />
+            <preference name="AndroidWindowSplashScreenAnimatedIcon" value="resources/icon.png" />
+            <preference name="AndroidWindowSplashScreenBackground" value="#19c7a2" />
+            <preference name="AndroidWindowSplashScreenAnimationDuration" value="500" />
             <platform name="android">
               <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
                 <application android:usesCleartextTraffic="false" />
@@ -100,7 +103,7 @@ jobs:
         with:
           tag_name: android-apk
           name: Digital Point Android App
-          body: "Digital Point Android app. Download digital-point.apk and install it on your Android phone."
+          body: "Digital Point Android app. Download digital-point.apk and install it on your Android phone.\n\nBuild: ${{ github.run_number }}"
           files: signed/digital-point.apk
           overwrite_files: true
           make_latest: true
