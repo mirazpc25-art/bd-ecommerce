@@ -21,3 +21,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--brand); outline
 @media (max-width: 640px) {
   .container-shell { width: min(100% - 28px, 1160px); }
 }
+
+/* Native app mode: reserve space for the fixed bottom navigation. */
+html[data-digital-point-app="true"] body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
