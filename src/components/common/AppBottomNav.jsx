@@ -57,7 +57,7 @@ export default function AppBottomNav() {
         </div>
       )}
 
-      <nav aria-label={t("প্রধান মেনু", "Main navigation")} className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200/80 bg-white/95 shadow-[0_-10px_35px_rgba(15,23,42,0.10)] backdrop-blur-2xl" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <nav aria-label={t("প্রধান মেনু", "Main navigation")} className="fixed inset-x-0 bottom-0 z-[70] border-t border-slate-200/80 bg-white/95 shadow-[0_-10px_35px_rgba(15,23,42,0.10)] backdrop-blur-2xl md:inset-x-auto md:bottom-5 md:left-1/2 md:w-[min(560px,calc(100%-32px))] md:-translate-x-1/2 md:rounded-2xl md:border md:shadow-[0_12px_40px_rgba(15,23,42,0.16)]" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="mx-auto grid h-[68px] max-w-xl grid-cols-5 px-1 sm:px-3 md:h-[72px]">
           {items.map(({to,label,Icon,end,count:badgeCount}) => (
             <NavLink key={to} to={to} end={end} className={({isActive}) => `group relative flex flex-col items-center justify-center gap-1 text-[10px] font-bold transition-all sm:text-[11px] ${isActive ? "text-brand-700" : "text-slate-500 hover:text-brand-700"}`}>
