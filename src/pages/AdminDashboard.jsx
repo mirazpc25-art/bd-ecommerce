@@ -5,6 +5,7 @@ import CatalogManager from "../components/admin/CatalogManager";
 import ActivityLog from "../components/admin/ActivityLog";
 import AdminSecurity from "../components/admin/AdminSecurity";
 import WebsiteSettings from "../components/admin/WebsiteSettings";
+import BannerManager from "../components/admin/BannerManager";
 import PromotionsManager from "../components/admin/PromotionsManager";
 import BlogManager from "../components/admin/BlogManager";
 import InvoiceDownloads from "../components/InvoiceDownloads";
@@ -362,6 +363,7 @@ export default function AdminDashboard() {
 {activePage === "blog" && <BlogManager/>}
 {activePage === "settings" && <>
 <WebsiteSettings />
+<BannerManager />
 <section ref={settingsSectionRef} id="admin-settings" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><Settings size={21}/></div>
