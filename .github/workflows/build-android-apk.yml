@@ -58,6 +58,8 @@ jobs:
           </widget>
           EOF
           cordova build android --release
+                    cd platforms/android
+          ./gradlew assembleRelease
 
       - name: Sign APK
         env:
