@@ -116,7 +116,7 @@ jobs:
             var notice = document.getElementById("notice");
             var noticeTitle = document.getElementById("notice-title");
             var noticeBody = document.getElementById("notice-body");
-            var siteUrl = "https://digital-point-shop.pages.dev/?app=1&appBuild=${GITHUB_RUN_NUMBER}";
+            var siteUrl = "https://digital-point-shop.pages.dev/?app=1&appBuild=${{ github.run_number }}";
             frame.src = siteUrl;
             function connectionChanged() {
               var isOffline = !navigator.onLine;
