@@ -7,6 +7,9 @@ import { CommerceProvider } from "./context/CommerceContext";
 import { SiteSettingsProvider } from "./context/SiteSettingsContext";
 import "./styles/index.css";
 
+const isDigitalPointApp = new URLSearchParams(window.location.search).get("app") === "1";
+if (isDigitalPointApp) document.documentElement.dataset.digitalPointApp = "true";
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch((error) => {
