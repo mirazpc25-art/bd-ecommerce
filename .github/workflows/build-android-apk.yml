@@ -31,10 +31,12 @@ jobs:
       - name: Install Cordova
         run: npm install --global cordova
 
-      - name: Create Android wrapper
+      - name: Create Android wrapper and build APK
+        shell: bash
         run: |
-          cordova create digital-point-app com.digitalpoint.app "Digital Point"
-          cd digital-point-app
+          set -euo pipefail
+          cordova create "$GITHUB_WORKSPACE/digital-point-app" com.digitalpoint.app "Digital Point"
+          cd "$GITHUB_WORKSPACE/digital-point-app"
           cordova platform add android@13.0.0
           cat > config.xml <<'EOF'
           <?xml version='1.0' encoding='utf-8'?>
@@ -57,18 +59,25 @@ jobs:
             </platform>
           </widget>
           EOF
-          cordova build android --release
-                    cd platforms/android
-          ./gradlew assembleRelease
+          cordova prepare android
+          ANDROID_PROJECT="$GITHUB_WORKSPACE/digital-point-app/platforms/android"
+          echo "Android project: $ANDROID_PROJECT"
+          ls -la "$ANDROID_PROJECT"
+          test -x "$ANDROID_PROJECT/gradlew"
+          cd "$ANDROID_PROJECT"
+          ./gradlew --no-daemon :app:assembleRelease
+          find "$ANDROID_PROJECT/app/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print
 
       - name: Sign APK
         env:
           KEYSTORE_PASSWORD: digitalpoint-temporary-build
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p signed
           keytool -genkeypair -v -keystore digital-point-release.jks -alias digitalpoint -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Digital Point, OU=Apps, O=Digital Point, L=Dhaka, ST=Dhaka, C=BD"
-          APK="$(find digital-point-app/platforms/android/app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
-          if [ -z "$APK" ]; then echo "APK output missing"; find digital-point-app/platforms/android/app/build/outputs -type f -print; exit 1; fi
+          APK="$GITHUB_WORKSPACE/digital-point-app/platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$APK"
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
           "$BUILD_TOOLS/zipalign" -v -p 4 "$APK" signed/digital-point-aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks digital-point-release.jks --ks-key-alias digitalpoint --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" --out signed/digital-point.apk signed/digital-point-aligned.apk
