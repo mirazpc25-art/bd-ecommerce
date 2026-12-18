@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Digital Point",
+  "short_name": "Digital Point",
+  "description": "Digital Point - Computer Products and Digital Services",
+  "lang": "bn-BD",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#19c7a2",
+  "icons": [
+    {
+      "src": "/digital-point-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
