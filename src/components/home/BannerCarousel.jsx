@@ -54,7 +54,7 @@ export default function BannerCarousel() {
       <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border-[34px] border-white/10 md:h-[28rem] md:w-[28rem]"/>
       <div className="pointer-events-none absolute -bottom-32 right-[20%] h-72 w-72 rounded-full bg-teal-300/20 blur-3xl"/>
       <div key={slide.id || active} className="relative z-10 flex min-h-[300px] items-center px-5 py-10 sm:min-h-[330px] sm:px-9 md:min-h-[390px] md:px-14">
-        <div className="max-w-2xl animate-[dp-banner-enter_.55s_ease_both]">
+        <div className="max-w-2xl dp-banner-enter">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold tracking-wide text-white/90 backdrop-blur sm:text-xs">
             <Sparkles size={14}/>{t("আপনার বিশ্বস্ত ডিজিটাল শপ", "YOUR TRUSTED DIGITAL SHOP")}
           </span>
@@ -65,9 +65,7 @@ export default function BannerCarousel() {
             {textOf(slide.description, language)}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            {textOf(slide.buttonText, language) && <Link to={slide.buttonLink || "/products"} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-teal-50 sm:text-sm">
-              {textOf(slide.buttonText, language)}<ArrowRight size={16}/>
-            </Link>}
+            {textOf(slide.buttonText, language) && (String(slide.buttonLink || "/products").startsWith("http") ? <a href={slide.buttonLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-teal-50 sm:text-sm">{textOf(slide.buttonText, language)}<ArrowRight size={16}/></a> : <Link to={slide.buttonLink || "/products"} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-teal-50 sm:text-sm">{textOf(slide.buttonText, language)}<ArrowRight size={16}/></Link>)}
             {textOf(slide.secondaryButtonText, language) && slide.secondaryButtonLink && <a href={slide.secondaryButtonLink} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/45 bg-white/10 px-5 py-3 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20 sm:text-sm">
               {textOf(slide.secondaryButtonText, language)}<ArrowLeft size={15}/>
             </a>}
