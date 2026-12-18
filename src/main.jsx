@@ -7,6 +7,14 @@ import { CommerceProvider } from "./context/CommerceContext";
 import { SiteSettingsProvider } from "./context/SiteSettingsContext";
 import "./styles/index.css";
 
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((error) => {
+      console.error("PWA service worker registration failed:", error);
+    });
+  });
+}
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
