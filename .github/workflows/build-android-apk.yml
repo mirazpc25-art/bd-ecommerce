@@ -67,7 +67,8 @@ jobs:
         run: |
           mkdir -p signed
           keytool -genkeypair -v -keystore digital-point-release.jks -alias digitalpoint -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Digital Point, OU=Apps, O=Digital Point, L=Dhaka, ST=Dhaka, C=BD"
-          APK="digital-point-app/platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          APK="$(find digital-point-app/platforms/android/app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+          if [ -z "$APK" ]; then echo "APK output missing"; find digital-point-app/platforms/android/app/build/outputs -type f -print; exit 1; fi
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
           "$BUILD_TOOLS/zipalign" -v -p 4 "$APK" signed/digital-point-aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks digital-point-release.jks --ks-key-alias digitalpoint --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" --out signed/digital-point.apk signed/digital-point-aligned.apk
