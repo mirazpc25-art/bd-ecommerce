@@ -14,7 +14,39 @@ export default function Header() {
   const storeName = settings.storeName?.[language] || settings.storeName?.bn || "Digital Point";
   const announcement = settings.announcement;
   const { combinedCart } = useCommerce();
-  const [menuOpen, setMenuOpen] = useState(false);\n  const [installPrompt, setInstallPrompt] = useState(null);\n  const [installHelp, setInstallHelp] = useState(false);\n  const [isInstalled, setIsInstalled] = useState(false);\n\n  useEffect(() => {\n    const handleBeforeInstall = (event) => {\n      event.preventDefault();\n      setInstallPrompt(event);\n    };\n    const handleInstalled = () => {\n      setIsInstalled(true);\n      setInstallPrompt(null);\n      setInstallHelp(false);\n    };\n    setIsInstalled(window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);\n    window.addEventListener("beforeinstallprompt", handleBeforeInstall);\n    window.addEventListener("appinstalled", handleInstalled);\n    return () => {\n      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);\n      window.removeEventListener("appinstalled", handleInstalled);\n    };\n  }, []);\n\n  const handleInstallApp = async () => {\n    if (!installPrompt) {\n      setInstallHelp((show) => !show);\n      return;\n    }\n    installPrompt.prompt();\n    await installPrompt.userChoice;\n    setInstallPrompt(null);\n  };
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installHelp, setInstallHelp] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  useEffect(() => {
+    const handleBeforeInstall = (event) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    const handleInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+      setInstallHelp(false);
+    };
+    setIsInstalled(window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("appinstalled", handleInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("appinstalled", handleInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) {
+      setInstallHelp((show) => !show);
+      return;
+    }
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
   const cartCount = combinedCart.reduce((sum, item) => sum + item.quantity, 0);
   const closeMenu = () => setMenuOpen(false);
   const mobileLinks = [
@@ -59,7 +91,8 @@ export default function Header() {
               <Link to="/order-lookup" aria-label={t("অর্ডার খুঁজুন", "Order lookup")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><Search size={19}/></Link>
               <Link to="/account" aria-label={t("আমার অ্যাকাউন্ট", "My account")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><UserRound size={19} /></Link>
             </div>
-            {!isInstalled && <button type="button" onClick={handleInstallApp} className="hidden items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700 md:inline-flex" aria-label={t("অ্যাপ ইনস্টল করুন", "Install app")}><Download size={15}/>{t("অ্যাপ ইনস্টল", "Install App")}</button>}\n            <Link to="/cart" aria-label={t("শপিং কার্ট", "Shopping cart")} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700">
+            {!isInstalled && <button type="button" onClick={handleInstallApp} className="hidden items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700 md:inline-flex" aria-label={t("অ্যাপ ইনস্টল করুন", "Install app")}><Download size={15}/>{t("অ্যাপ ইনস্টল", "Install App")}</button>}
+            <Link to="/cart" aria-label={t("শপিং কার্ট", "Shopping cart")} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700">
               <ShoppingCart size={20} />
               {cartCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{cartCount}</span>}
             </Link>
@@ -98,7 +131,15 @@ export default function Header() {
                     </NavLink>
                   ))}
                 </div>
-                {!isInstalled && <div className="mt-3 overflow-hidden rounded-xl border border-brand-200 bg-white shadow-sm">\n                  <button type="button" onClick={handleInstallApp} className="flex w-full items-center gap-3 bg-brand-50 px-4 py-3 text-left transition hover:bg-brand-100">\n                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-white"><Download size={19}/></span>\n                    <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-900">{t("Digital Point অ্যাপ ইনস্টল করুন", "Install Digital Point App")}</span><span className="mt-0.5 block text-xs text-slate-500">{t("মোবাইলের হোম স্ক্রিন থেকে সহজে ব্যবহার করুন", "Quick access from your home screen")}</span></span>\n                    <ChevronRight size={18} className="text-brand-600"/>\n                  </button>\n                  {installHelp && <p className="border-t border-brand-100 px-4 py-3 text-xs leading-5 text-slate-600">{t("Chrome: উপরের ⋮ মেনু থেকে Install app বা Add to Home screen নির্বাচন করুন। iPhone: Safari-এর Share বাটন থেকে Add to Home Screen চাপুন।", "Chrome: open the ⋮ menu and choose Install app or Add to Home screen. iPhone: in Safari, tap Share then Add to Home Screen.")}</p>}\n                </div>}\n                <Link to="/cart" onClick={closeMenu} className="mt-3 flex items-center justify-between rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-900/10">
+                {!isInstalled && <div className="mt-3 overflow-hidden rounded-xl border border-brand-200 bg-white shadow-sm">
+                  <button type="button" onClick={handleInstallApp} className="flex w-full items-center gap-3 bg-brand-50 px-4 py-3 text-left transition hover:bg-brand-100">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-white"><Download size={19}/></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-900">{t("Digital Point অ্যাপ ইনস্টল করুন", "Install Digital Point App")}</span><span className="mt-0.5 block text-xs text-slate-500">{t("মোবাইলের হোম স্ক্রিন থেকে সহজে ব্যবহার করুন", "Quick access from your home screen")}</span></span>
+                    <ChevronRight size={18} className="text-brand-600"/>
+                  </button>
+                  {installHelp && <p className="border-t border-brand-100 px-4 py-3 text-xs leading-5 text-slate-600">{t("Chrome: উপরের ⋮ মেনু থেকে Install app বা Add to Home screen নির্বাচন করুন। iPhone: Safari-এর Share বাটন থেকে Add to Home Screen চাপুন।", "Chrome: open the ⋮ menu and choose Install app or Add to Home screen. iPhone: in Safari, tap Share then Add to Home Screen.")}</p>}
+                </div>}
+                <Link to="/cart" onClick={closeMenu} className="mt-3 flex items-center justify-between rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-900/10">
                   <span className="flex items-center gap-2"><ShoppingCart size={18}/>{t("শপিং কার্ট", "Shopping cart")}</span>
                   <span className="flex items-center gap-2"><span className="rounded-full bg-white/20 px-2.5 py-1 text-xs">{cartCount} {t("টি পণ্য", "items")}</span><ChevronRight size={17}/></span>
                 </Link>
