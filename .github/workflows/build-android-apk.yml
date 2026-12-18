@@ -1,0 +1,82 @@
+name: Build Digital Point Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Cordova
+        run: npm install --global cordova
+
+      - name: Create Android wrapper
+        run: |
+          cordova create digital-point-app com.digitalpoint.app "Digital Point"
+          cd digital-point-app
+          cordova platform add android@13.0.0
+          cat > config.xml <<'EOF'
+          <?xml version='1.0' encoding='utf-8'?>
+          <widget id="com.digitalpoint.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
+            <name>Digital Point</name>
+            <description>Digital Point - Computer Products and Digital Services</description>
+            <content src="https://digital-point-shop.pages.dev/" />
+            <access origin="https://digital-point-shop.pages.dev" />
+            <allow-navigation href="https://digital-point-shop.pages.dev/*" />
+            <allow-navigation href="https://*.pages.dev/*" />
+            <allow-intent href="https://*/*" />
+            <preference name="AndroidXEnabled" value="true" />
+            <preference name="DisallowOverscroll" value="true" />
+            <preference name="Fullscreen" value="false" />
+            <preference name="Orientation" value="portrait" />
+            <platform name="android">
+              <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
+                <application android:usesCleartextTraffic="false" />
+              </edit-config>
+            </platform>
+          </widget>
+          EOF
+          cordova build android --release
+
+      - name: Sign APK
+        env:
+          KEYSTORE_PASSWORD: digitalpoint-temporary-build
+        run: |
+          mkdir -p signed
+          keytool -genkeypair -v -keystore digital-point-release.jks -alias digitalpoint -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=Digital Point, OU=Apps, O=Digital Point, L=Dhaka, ST=Dhaka, C=BD"
+          APK="digital-point-app/platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$APK" signed/digital-point-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks digital-point-release.jks --ks-key-alias digitalpoint --ks-pass pass:"$KEYSTORE_PASSWORD" --key-pass pass:"$KEYSTORE_PASSWORD" --out signed/digital-point.apk signed/digital-point-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose signed/digital-point.apk
+
+      - name: Publish APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-apk
+          name: Digital Point Android App
+          body: "Digital Point Android app. Download digital-point.apk and install it on your Android phone."
+          files: signed/digital-point.apk
+          overwrite_files: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
