@@ -120,5 +120,81 @@
   },
   "homepageReviews": [],
   "coupons": [],
-  "bundles": []
+  "bundles": [],
+  "homepageBanners": {
+    "enabled": true,
+    "autoplay": true,
+    "intervalSeconds": 5,
+    "slides": [
+      {
+        "id": "welcome",
+        "active": true,
+        "title": {
+          "bn": "আপনার প্রয়োজনীয় সবকিছু, এখন ডিজিটাল পয়েন্টে",
+          "en": "Everything you need, now at Digital Point"
+        },
+        "description": {
+          "bn": "কম্পিউটার এক্সেসরিজ, প্রিন্টিং ও প্রয়োজনীয় অনলাইন সার্ভিস—সবকিছুর সহজ সমাধান এক ঠিকানায়।",
+          "en": "Computer accessories, printing and essential online services — all in one place."
+        },
+        "imageUrl": "",
+        "buttonText": {
+          "bn": "পণ্য কিনুন",
+          "en": "Shop Products"
+        },
+        "buttonLink": "/products",
+        "secondaryButtonText": {
+          "bn": "সার্ভিস নিন",
+          "en": "Explore Services"
+        },
+        "secondaryButtonLink": "/services"
+      },
+      {
+        "id": "accessories",
+        "active": true,
+        "title": {
+          "bn": "আপনার প্রয়োজনীয় এক্সেসরিজ এক জায়গায়",
+          "en": "Everyday Accessories in One Place"
+        },
+        "description": {
+          "bn": "ডিজিটাল পয়েন্টে প্রয়োজনীয় কম্পিউটার ও মোবাইল এক্সেসরিজ খুঁজে নিন।",
+          "en": "Explore useful computer and mobile accessories at Digital Point."
+        },
+        "imageUrl": "",
+        "buttonText": {
+          "bn": "সব পণ্য দেখুন",
+          "en": "Browse Products"
+        },
+        "buttonLink": "/products",
+        "secondaryButtonText": {
+          "bn": "যোগাযোগ করুন",
+          "en": "Contact Us"
+        },
+        "secondaryButtonLink": "/contact"
+      },
+      {
+        "id": "services",
+        "active": true,
+        "title": {
+          "bn": "প্রিন্টিং ও অনলাইন সার্ভিস এখন আরও সহজ",
+          "en": "Printing and Online Services Made Easy"
+        },
+        "description": {
+          "bn": "প্রিন্টিং, স্ক্যানিং ও প্রয়োজনীয় অনলাইন সার্ভিসের জন্য যোগাযোগ করুন।",
+          "en": "Get in touch for printing, scanning and essential online services."
+        },
+        "imageUrl": "",
+        "buttonText": {
+          "bn": "সার্ভিস দেখুন",
+          "en": "Explore Services"
+        },
+        "buttonLink": "/services",
+        "secondaryButtonText": {
+          "bn": "WhatsApp করুন",
+          "en": "Chat on WhatsApp"
+        },
+        "secondaryButtonLink": "https://wa.me/8801842409206"
+      }
+    ]
+  }
 }

@@ -25,7 +25,44 @@ async function readSettings(env) {
   return { file, settings: JSON.parse(new TextDecoder().decode(bytes)) };
 }
 
-async function writeActivity(env, inside, outside) {
+function validateHomepageBanners(value) {
+  if (!value || typeof value !== "object" || !Array.isArray(value.slides)) {
+    throw new Error("ব্যানার সেটিংস সঠিক নয়।");
+  }
+  if (value.slides.length > 8) throw new Error("সর্বোচ্চ ৮টি ব্যানার রাখা যাবে।");
+  const slides = value.slides.map((slide, index) => {
+    const cleanText = (input, max) => String(input ?? "").trim().slice(0, max);
+    const safeLink = cleanText(slide.buttonLink || "/", 500);
+    const safeSecondaryLink = cleanText(slide.secondaryButtonLink || "", 500);
+    const safeImage = cleanText(slide.imageUrl || "", 1500);
+    const validLink = link => !link || link.startsWith("/") || /^https:\/\//i.test(link);
+    if (!validLink(safeLink) || !validLink(safeSecondaryLink)) {
+      throw new Error("ব্যানার বাটনের লিংক / অথবা https:// দিয়ে শুরু হতে হবে।");
+    }
+    if (safeImage && !(safeImage.startsWith("/") || /^https:\/\//i.test(safeImage))) {
+      throw new Error("ছবির লিংক / অথবা https:// দিয়ে শুরু হতে হবে।");
+    }
+    const bilingual = key => ({
+      bn: cleanText(slide[key]?.bn, key === "description" ? 500 : 120),
+      en: cleanText(slide[key]?.en, key === "description" ? 500 : 120)
+    });
+    return {
+      id: cleanText(slide.id, 60) || ("slide-" + (index + 1)),
+      active: slide.active !== false,
+      title: bilingual("title"),
+      description: bilingual("description"),
+      imageUrl: safeImage,
+      buttonText: bilingual("buttonText"),
+      buttonLink: safeLink || "/products",
+      secondaryButtonText: bilingual("secondaryButtonText"),
+      secondaryButtonLink: safeSecondaryLink
+    };
+  });
+  const intervalSeconds = Math.max(3, Math.min(15, Math.round(Number(value.intervalSeconds) || 5)));
+  return { enabled: value.enabled !== false, autoplay: value.autoplay !== false, intervalSeconds, slides };
+}
+
+async function writeActivity(env, action, details) {
   if (!env.GOOGLE_APPS_SCRIPT_URL || !env.ORDER_API_SECRET) return;
   try {
     await fetch(env.GOOGLE_APPS_SCRIPT_URL, {
@@ -34,15 +71,10 @@ async function writeActivity(env, inside, outside) {
       body: JSON.stringify({
         action: "logAdminActivity",
         apiKey: env.ORDER_API_SECRET,
-        entry: {
-          action: "Delivery settings updated",
-          details: `Inside Dhaka: ${inside} BDT; Outside Dhaka: ${outside} BDT`,
-          reference: "",
-          createdAt: new Date().toISOString()
-        }
+        entry: { action, details, reference: "", createdAt: new Date().toISOString() }
       })
     });
-  } catch { /* Activity logging must not block delivery settings. */ }
+  } catch { /* Activity logging must not block settings updates. */ }
 }
 
 export async function onRequestGet({ request, env }) {
@@ -55,10 +87,11 @@ export async function onRequestGet({ request, env }) {
       settings: {
         insideDhaka: Number(settings.delivery?.insideDhaka ?? 0),
         outsideDhaka: Number(settings.delivery?.outsideDhaka ?? 0)
-      }
+      },
+      homepageBanners: settings.homepageBanners || { enabled: false, autoplay: true, intervalSeconds: 5, slides: [] }
     });
   } catch (error) {
-    return json({ success: false, message: error.message || "ডেলিভারি চার্জ লোড করা যায়নি।" }, 502);
+    return json({ success: false, message: error.message || "সেটিংস লোড করা যায়নি।" }, 502);
   }
 }
 
@@ -67,38 +100,49 @@ export async function onRequestPost({ request, env }) {
   if (!env.GITHUB_TOKEN) return json({ success: false, message: "Cloudflare-এ GITHUB_TOKEN Secret প্রয়োজন।" }, 503);
   try {
     const body = await request.json();
-    const inside = Number(body?.settings?.insideDhaka);
-    const outside = Number(body?.settings?.outsideDhaka);
-    if (!Number.isInteger(inside) || !Number.isInteger(outside) || inside < 0 || outside < 0 || inside > 100000 || outside > 100000) {
-      return json({ success: false, message: "দুটি চার্জই ০ থেকে ১,০০,০০০ টাকার মধ্যে পূর্ণসংখ্যা হতে হবে।" }, 400);
-    }
+    const hasDelivery = Object.prototype.hasOwnProperty.call(body || {}, "settings");
+    const hasBanners = Object.prototype.hasOwnProperty.call(body || {}, "homepageBanners");
+    if (!hasDelivery && !hasBanners) return json({ success: false, message: "সংরক্ষণের মতো কোনো সেটিংস পাওয়া যায়নি।" }, 400);
 
     const { file, settings } = await readSettings(env);
-    const updatedSettings = {
-      ...settings,
-      delivery: { ...(settings.delivery || {}), insideDhaka: inside, outsideDhaka: outside }
-    };
+    const updatedSettings = { ...settings };
+    let inside = Number(settings.delivery?.insideDhaka ?? 0);
+    let outside = Number(settings.delivery?.outsideDhaka ?? 0);
+
+    if (hasDelivery) {
+      inside = Number(body.settings?.insideDhaka);
+      outside = Number(body.settings?.outsideDhaka);
+      if (!Number.isInteger(inside) || !Number.isInteger(outside) || inside < 0 || outside < 0 || inside > 100000 || outside > 100000) {
+        return json({ success: false, message: "দুটি চার্জই ০ থেকে ১,০০,০০০ টাকার মধ্যে পূর্ণসংখ্যা হতে হবে।" }, 400);
+      }
+      updatedSettings.delivery = { ...(settings.delivery || {}), insideDhaka: inside, outsideDhaka: outside };
+    }
+
+    if (hasBanners) updatedSettings.homepageBanners = validateHomepageBanners(body.homepageBanners);
+
     const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(updatedSettings, null, 2))));
     const response = await fetch(SETTINGS_URL, {
       method: "PUT",
       headers: githubHeaders(env),
       body: JSON.stringify({
-        message: "Update delivery charges from Admin Dashboard",
+        message: hasBanners ? "Update homepage banners from Admin Dashboard" : "Update delivery charges from Admin Dashboard",
         content: encoded,
         sha: file.sha,
         branch: "main"
       })
     });
     const saved = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(saved?.message || "GitHub-এ ডেলিভারি চার্জ সংরক্ষণ করা যায়নি।");
+    if (!response.ok) throw new Error(saved?.message || "GitHub-এ Website Settings সংরক্ষণ করা যায়নি।");
 
-    await writeActivity(env, inside, outside);
+    if (hasDelivery) await writeActivity(env, "Delivery settings updated", "Inside Dhaka: " + inside + " BDT; Outside Dhaka: " + outside + " BDT");
+    if (hasBanners) await writeActivity(env, "Homepage banners updated", updatedSettings.homepageBanners.slides.length + " banner slide(s)");
     return json({
       success: true,
       settings: { insideDhaka: inside, outsideDhaka: outside },
-      message: "ডেলিভারি চার্জ ওয়েবসাইটে সংরক্ষণ হয়েছে। নতুন Checkout-এ কার্যকর হবে।"
+      homepageBanners: updatedSettings.homepageBanners || null,
+      message: hasBanners ? "হোমপেজ ব্যানার সফলভাবে সংরক্ষণ হয়েছে।" : "ডেলিভারি চার্জ ওয়েবসাইটে সংরক্ষণ হয়েছে।"
     });
   } catch (error) {
-    return json({ success: false, message: error.message || "ডেলিভারি চার্জ সংরক্ষণ করা যায়নি।" }, 502);
+    return json({ success: false, message: error.message || "সেটিংস সংরক্ষণ করা যায়নি।" }, 502);
   }
 }

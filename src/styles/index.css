@@ -101,3 +101,9 @@ body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) {
   .dp-bottom-nav *, .dp-menu-sheet, .dp-nav-scrim { animation: none !important; transition-duration: .01ms !important; }
 }
+
+
+/* Subtle motion for homepage promotional slider; disabled by reduced-motion preference. */
+.dp-banner-enter { animation: dp-banner-enter .55s ease both; }
+@keyframes dp-banner-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .dp-banner-enter { animation: none !important; } }
