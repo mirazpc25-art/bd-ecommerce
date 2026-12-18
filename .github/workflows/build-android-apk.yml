@@ -37,6 +37,8 @@ jobs:
         run: npm install --global cordova
 
       - name: Create Android wrapper and build APK
+        env:
+          FIREBASE_CONFIG_BASE64: ${{ secrets.FIREBASE_CONFIG_BASE64 }}
         shell: bash
         run: |
           set -euo pipefail
