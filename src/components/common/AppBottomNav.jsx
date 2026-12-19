@@ -1,20 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  Home, Package, BriefcaseBusiness, ShoppingCart, Menu, X, UserRound,
+  Home, Package, BriefcaseBusiness, Menu, X, UserRound,
   Heart, GitCompareArrows, Search, BookOpen, FileText, MessageCircle,
   Download, ChevronRight, Sparkles, Landmark
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
-import { useCommerce } from "../../context/CommerceContext";
 
 export default function AppBottomNav() {
   const { t } = useLanguage();
-  const { combinedCart } = useCommerce();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const count = combinedCart.reduce((sum, item) => sum + item.quantity, 0);
-  const mainPaths = ["/", "/products", "/services", "/cart"];
+  const mainPaths = ["/", "/products", "/services", "/government-services"];
   const menuActive = !mainPaths.includes(location.pathname);
   const closeMenu = () => setMenuOpen(false);
 
@@ -26,7 +23,6 @@ export default function AppBottomNav() {
     { to: "/compare", label: t("পণ্য তুলনা", "Compare Products"), Icon: GitCompareArrows, desc: t("পণ্যের বৈশিষ্ট্য তুলনা করুন", "Compare product features") },
     { to: "/order-lookup", label: t("অর্ডার খুঁজুন", "Track Order"), Icon: Search, desc: t("অর্ডারের অবস্থা দেখুন", "Check your order status") },
     { to: "/blog", label: t("ব্লগ", "Blog"), Icon: BookOpen, desc: t("নতুন তথ্য ও পরামর্শ", "News, tips and updates") },
-    { to: "/government-services", label: t("সরকারি সেবা গাইড", "Government Service Guide"), Icon: Landmark, desc: t("সরকারি সেবার নিয়ম ও আবেদন প্রক্রিয়া", "Guides to public services") },
     { to: "/about", label: t("আমাদের সম্পর্কে", "About Us"), Icon: FileText, desc: t("Digital Point সম্পর্কে জানুন", "Learn about Digital Point") },
     { to: "/contact", label: t("যোগাযোগ", "Contact"), Icon: MessageCircle, desc: t("আমাদের সঙ্গে যোগাযোগ করুন", "Get in touch with us") },
     { to: "/download", label: t("অ্যাপ ডাউনলোড", "Download App"), Icon: Download, desc: t("Android অ্যাপ ইনস্টল করুন", "Install the Android app") },
@@ -36,7 +32,7 @@ export default function AppBottomNav() {
     { to: "/", label: t("হোম", "Home"), Icon: Home, end: true },
     { to: "/products", label: t("পণ্য", "Shop"), Icon: Package },
     { to: "/services", label: t("সার্ভিস", "Services"), Icon: BriefcaseBusiness },
-    { to: "/cart", label: t("কার্ট", "Cart"), Icon: ShoppingCart, count },
+    { to: "/government-services", label: t("সরকারি সেবা", "Govt. Guide"), Icon: Landmark },
   ];
 
   return (
