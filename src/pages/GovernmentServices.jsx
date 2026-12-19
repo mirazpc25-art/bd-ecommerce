@@ -46,8 +46,8 @@ function ServiceDetail({ service }) {
         <div><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-emerald-700">গাইড নেভিগেশন</p><h2 className="mt-0.5 text-sm font-extrabold text-slate-900 sm:text-base">যে অংশটি পড়তে চান, বেছে নিন</h2></div>
         <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">দ্রুত যান <ChevronRight size={12} className="ml-0.5 inline"/></span>
       </div>
-      <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4 sm:gap-3 sm:p-4">
-        {[[ "#documents","কাগজপত্র ও তথ্য",FileText,"০১"],["#steps","আবেদন প্রক্রিয়া",Clock3,"০২"],...(guide ? [["#details","বিস্তারিত প্রস্তুতি",BookOpen,"০৩"]] : []),["#official-links","সরকারি লিংক",Landmark,guide ? "০৪" : "০৩"]].map(([href,label,NavIcon,num])=><a key={href} href={href} className="group flex min-h-[76px] items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 shadow-sm transition group-hover:bg-emerald-700 group-hover:text-white"><NavIcon size={18}/></span><span className="min-w-0"><span className="block text-[9px] font-extrabold tracking-wider text-slate-400">{num}</span><span className="mt-0.5 block text-xs font-extrabold leading-snug text-slate-800 group-hover:text-emerald-800">{label}</span></span><ChevronRight size={14} className="ml-auto shrink-0 text-slate-300 group-hover:text-emerald-700"/></a>)}
+      <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 sm:gap-3 sm:p-4">
+        {[[ "#documents","কাগজপত্র ও তথ্য",FileText,"০১"],["#steps","আবেদন প্রক্রিয়া",Clock3,"০২"],["#eligibility","কারা আবেদন করবেন",ShieldCheck,"০৩"],["#fees","সরকারি ফি",Receipt,"০৪"],...(guide ? [["#details","বিস্তারিত প্রস্তুতি",BookOpen,"০৫"]] : []),["#official-links","সরকারি লিংক",Landmark,guide ? "০৬" : "০৫"]].map(([href,label,NavIcon,num])=><a key={href} href={href} className="group flex min-h-[76px] items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 shadow-sm transition group-hover:bg-emerald-700 group-hover:text-white"><NavIcon size={18}/></span><span className="min-w-0"><span className="block text-[9px] font-extrabold tracking-wider text-slate-400">{num}</span><span className="mt-0.5 block text-xs font-extrabold leading-snug text-slate-800 group-hover:text-emerald-800">{label}</span></span><ChevronRight size={14} className="ml-auto shrink-0 text-slate-300 group-hover:text-emerald-700"/></a>)}
       </div>
     </nav>
 
@@ -69,6 +69,20 @@ function ServiceDetail({ service }) {
       <section id="steps" className="scroll-mt-24 rounded-3xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-4 sm:p-5">
         <SectionTitle eyebrow="আবেদন · ০২" icon={Clock3}>ধাপে ধাপে আবেদন প্রক্রিয়া</SectionTitle>
         <ol className="relative space-y-3 before:absolute before:bottom-4 before:left-[15px] before:top-4 before:w-px before:bg-sky-200">{service.steps.map((line,i)=><li key={i} className="relative flex gap-3"><span className="z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-white bg-sky-700 text-xs font-extrabold text-white shadow-sm">{i+1}</span><div className="flex-1 rounded-xl border border-sky-100 bg-white/90 p-3 text-sm leading-6 text-slate-700">{line}</div></li>)}</ol>
+      </section>
+    </div>
+
+    <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <section id="eligibility" className="scroll-mt-24 rounded-3xl border border-violet-200 bg-violet-50/60 p-4 sm:p-5">
+        <SectionTitle eyebrow="যোগ্যতা" icon={ShieldCheck}>কারা এই সেবার জন্য আবেদন করতে পারবেন?</SectionTitle>
+        <p className="text-sm leading-7 text-slate-700">{service.eligibilityInfo}</p>
+        <a href={service.eligibilitySourceUrl || service.officialUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 text-xs font-extrabold text-violet-800 underline underline-offset-4">সরকারি যোগ্যতার নির্দেশনা দেখুন <ExternalLink size={13}/></a>
+      </section>
+      <section id="fees" className="scroll-mt-24 rounded-3xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5">
+        <SectionTitle eyebrow="সরকারি ফি" icon={Receipt}>আবেদন করতে কত টাকা লাগবে?</SectionTitle>
+        <p className="text-sm leading-7 text-slate-700">{service.feeInfo}</p>
+        <a href={service.feeSourceUrl || service.officialUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 text-xs font-extrabold text-amber-900 underline underline-offset-4">সরকারি ফি-তালিকা/ক্যালকুলেটর দেখুন <ExternalLink size={13}/></a>
+        <p className="mt-3 border-t border-amber-200 pt-2 text-[11px] leading-5 text-amber-950/75">ফি পরিবর্তন হতে পারে। টাকা জমা দেওয়ার আগে সরকারি পোর্টালের সর্বশেষ চালান/পেমেন্ট স্ক্রিনের অঙ্ক মিলিয়ে নিন।</p>
       </section>
     </div>
 
