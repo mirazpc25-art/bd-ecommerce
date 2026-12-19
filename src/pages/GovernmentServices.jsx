@@ -57,7 +57,7 @@ function ServiceDetail({ service }) {
         <p className="mb-4 rounded-xl border border-emerald-100 bg-white/80 px-3 py-2.5 text-xs leading-5 text-slate-600">আবেদন শুরু করার আগে প্রয়োজনীয় কাগজপত্র, ব্যক্তিগত তথ্য ও প্রস্তুতির বিষয়গুলো এক জায়গায় গুছিয়ে নিন। আবেদন ধরন বা ব্যক্তির অবস্থাভেদে অতিরিক্ত নথি চাইতে পারে।</p>
         <div className="space-y-4">
           <div>
-            <h3 className="mb-2 text-sm font-extrabold text-emerald-900">প্রয়োজনীয় কাগজপত্র ও তথ্য</h3>
+            <h3 className="mb-2 text-sm font-extrabold text-emerald-900">প্রয়োজনীয় তথ্য</h3>
             <InfoList items={service.documents || service.before}/>
           </div>
           {guide?.checklist?.length > 0 && <div className="border-t border-emerald-200 pt-4">
