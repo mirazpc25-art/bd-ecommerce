@@ -18,18 +18,37 @@ function ServiceDetail({ service }) {
   return <article className="container-shell max-w-5xl py-4 sm:py-7">
     <Link to="/government-services" className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-800"><ArrowLeft size={16}/> সব সরকারি সেবা</Link>
 
-    <header className="relative mt-4 overflow-hidden rounded-[1.75rem] border border-emerald-900/10 bg-gradient-to-br from-slate-950 via-emerald-950 to-teal-800 p-5 text-white shadow-lg shadow-emerald-950/10 sm:p-8">
-      <div className="pointer-events-none absolute -right-10 -top-12 h-48 w-48 rounded-full border-[24px] border-white/5"/>
+    <header className="relative mt-4 overflow-hidden rounded-[1.6rem] border border-emerald-100 bg-gradient-to-br from-[#f0fdf7] via-white to-[#eff8ff] p-4 shadow-sm sm:p-6">
+      <div className="absolute -right-12 -top-16 h-44 w-44 rounded-full bg-emerald-100/60 blur-2xl"/>
+      <div className="absolute bottom-0 right-8 h-20 w-20 rounded-full bg-sky-100/70 blur-2xl"/>
       <div className="relative">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold"><span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-emerald-100">{service.category}</span><span className="rounded-full bg-white/10 px-3 py-1.5 text-white/75">তথ্য যাচাই: {service.updatedAt}</span></div>
-        <div className="mt-5 flex items-start gap-3.5 sm:gap-5"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/15 bg-white/10 text-emerald-200 sm:h-16 sm:w-16"><Icon size={29}/></span><div className="min-w-0"><h1 className="text-2xl font-black leading-tight tracking-tight sm:text-3xl">{service.title}</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-emerald-50/85 sm:text-base">{service.intro}</p></div></div>
-        <div className="mt-6 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm"><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-emerald-200">সংশ্লিষ্ট সরকারি কর্তৃপক্ষ</p><p className="mt-1 font-bold text-white">{service.officialName}</p><a href={service.officialUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex max-w-full items-center gap-2 break-all text-xs font-semibold text-emerald-200 underline decoration-emerald-200/40 underline-offset-4 hover:text-white">{service.officialUrl}<ExternalLink size={13} className="shrink-0"/></a></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1.5 text-[11px] font-extrabold text-emerald-800"><Icon size={13}/>{service.category}</span>
+          <span className="rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-slate-500">সর্বশেষ তথ্য: {service.updatedAt}</span>
+        </div>
+        <div className="mt-4 flex items-start gap-3.5 sm:mt-5 sm:gap-4">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-700 text-white shadow-md shadow-emerald-900/15 sm:h-14 sm:w-14"><Icon size={26}/></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-emerald-700">সরকারি সেবা নির্দেশিকা</p>
+            <h1 className="mt-1 text-xl font-black leading-snug tracking-tight text-slate-900 sm:text-3xl">{service.title}</h1>
+          </div>
+        </div>
+        <p className="mt-4 max-w-3xl border-l-[3px] border-emerald-300 pl-3 text-sm leading-7 text-slate-600 sm:mt-3 sm:text-[15px]">{service.intro}</p>
+        <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-white bg-white/85 p-3.5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div className="min-w-0"><p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">সংশ্লিষ্ট সরকারি কর্তৃপক্ষ</p><p className="mt-1 text-sm font-bold text-slate-800">{service.officialName}</p></div>
+          <a href={service.officialUrl} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-2 break-all text-xs font-bold text-emerald-800 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-950">{service.officialUrl}<ExternalLink size={13} className="shrink-0"/></a>
+        </div>
       </div>
     </header>
 
-    <nav aria-label="এই গাইডের অংশ" className="mt-4 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-      <span className="w-full px-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">দ্রুত যে অংশে যেতে চান</span>
-      {[["#documents","কাগজপত্র"],["#steps","আবেদন প্রক্রিয়া"],...(guide ? [["#details","বিস্তারিত প্রস্তুতি"]] : []),["#official-links","অফিসিয়াল লিংক"]].map(([href,label])=><a key={href} href={href} className="rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-emerald-100 hover:text-emerald-800">{label}</a>)}
+    <nav aria-label="এই গাইডের অংশ" className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-emerald-50/70 px-4 py-3">
+        <div><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-emerald-700">গাইড নেভিগেশন</p><h2 className="mt-0.5 text-sm font-extrabold text-slate-900 sm:text-base">যে অংশটি পড়তে চান, বেছে নিন</h2></div>
+        <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">দ্রুত যান <ChevronRight size={12} className="ml-0.5 inline"/></span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4 sm:gap-3 sm:p-4">
+        {[[ "#documents","কাগজপত্র ও তথ্য",FileText,"০১"],["#steps","আবেদন প্রক্রিয়া",Clock3,"০২"],...(guide ? [["#details","বিস্তারিত প্রস্তুতি",BookOpen,"০৩"]] : []),["#official-links","সরকারি লিংক",Landmark,guide ? "০৪" : "০৩"]].map(([href,label,NavIcon,num])=><a key={href} href={href} className="group flex min-h-[76px] items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 shadow-sm transition group-hover:bg-emerald-700 group-hover:text-white"><NavIcon size={18}/></span><span className="min-w-0"><span className="block text-[9px] font-extrabold tracking-wider text-slate-400">{num}</span><span className="mt-0.5 block text-xs font-extrabold leading-snug text-slate-800 group-hover:text-emerald-800">{label}</span></span><ChevronRight size={14} className="ml-auto shrink-0 text-slate-300 group-hover:text-emerald-700"/></a>)}
+      </div>
     </nav>
 
     <div className="mt-5 grid gap-4 lg:grid-cols-2">
