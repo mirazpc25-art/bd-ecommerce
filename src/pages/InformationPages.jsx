@@ -6,7 +6,7 @@ import { useSiteSettings } from "../context/SiteSettingsContext";
 const pages = {
   about: {
     bn: ["Digital Point সম্পর্কে", ["Digital Point একটি কম্পিউটার ও ডিজিটাল সেবা কেন্দ্র। আমাদের লক্ষ্য হলো প্রয়োজনীয় কম্পিউটার পণ্য এবং দৈনন্দিন ডিজিটাল সেবা সহজে গ্রাহকের কাছে পৌঁছে দেওয়া।", "পণ্য, মূল্য, স্টক ও সার্ভিসের বিস্তারিত তথ্য সংশ্লিষ্ট পেজে দেওয়া থাকে। অর্ডার করার আগে পণ্যের বিবরণ ভালোভাবে দেখে নিন।"]],
-    en: ["About Digital Point", ["Digital Point is a computer and digital services store. Our goal is to make useful computer products and everyday digital services accessible to customers.", "Product, price, stock and service details are shown on their respective pages. Please review the details before placing an order."]]
+    en: ["About", ["Digital Point is a computer and digital services store. Our goal is to make useful computer products and everyday digital services accessible to customers.", "Product, price, stock and service details are shown on their respective pages. Please review the details before placing an order."]]
   },
   "privacy-policy": {
     bn: ["গোপনীয়তা নীতিমালা", ["অর্ডার সম্পন্ন ও গ্রাহকসেবা দেওয়ার জন্য প্রয়োজনীয় তথ্য—যেমন নাম, মোবাইল নম্বর, ঠিকানা এবং অর্ডারের বিবরণ—সংগ্রহ করা হতে পারে।", "এই তথ্য অর্ডার পরিচালনা, ডেলিভারি, গ্রাহকের অ্যাকাউন্ট এবং প্রয়োজনীয় যোগাযোগের কাজে ব্যবহার করা হয়। আইনগত বাধ্যবাধকতা ছাড়া ব্যক্তিগত তথ্য বিক্রি করা হয় না।", "অ্যাকাউন্টের পাসওয়ার্ড নিরাপদভাবে সংরক্ষণের ব্যবস্থা রাখা হয়। নিজের পাসওয়ার্ড অন্য কারও সঙ্গে শেয়ার করবেন না। তথ্য সংশোধন বা অ্যাকাউন্ট-সংক্রান্ত সহায়তার জন্য Contact Us পেজে দেওয়া মাধ্যমে যোগাযোগ করুন।"]],
