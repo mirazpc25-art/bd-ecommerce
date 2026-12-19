@@ -107,7 +107,7 @@
     }
   },
   "promotion": {
-    "enabled": false,
+    "enabled": true,
     "title": {
       "bn": "বিশেষ অফার চলছে",
       "en": "Special offers are here"
@@ -116,7 +116,7 @@
       "bn": "আমাদের অফারগুলো দেখে নিন।",
       "en": "Explore our latest offers."
     },
-    "link": "/products"
+    "link": "https://digital-point-shop.pages.dev/products/jbl-m3-mini-portable-bluetooth-speaker"
   },
   "homepageReviews": [],
   "coupons": [],
