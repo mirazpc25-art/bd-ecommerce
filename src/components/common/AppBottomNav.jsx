@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   Home, Package, BriefcaseBusiness, ShoppingCart, Menu, X, UserRound,
   Heart, GitCompareArrows, Search, BookOpen, FileText, MessageCircle,
-  Download, ChevronRight, Sparkles
+  Download, ChevronRight, Sparkles, Landmark
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useCommerce } from "../../context/CommerceContext";
