@@ -32,7 +32,7 @@ export default function Footer() {
             {settings.footer?.tagline?.[language] || settings.footer?.tagline?.bn || t("আপনার পাশে, অনলাইনে ও অফলাইনে", "Here for you, online and offline")}
           </div>
           <nav aria-label="Information links" className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <Link to="/about" className="text-slate-400 transition hover:text-brand-300">{t("আমাদের সম্পর্কে", "About Us")}</Link>
+            <Link to="/about" className="text-slate-400 transition hover:text-brand-300">{t("আমাদের সম্পর্কে", "About")}</Link>
             <Link to="/contact" className="text-slate-400 transition hover:text-brand-300">{t("যোগাযোগ", "Contact")}</Link>
             <Link to="/policies" className="text-slate-400 transition hover:text-brand-300">{t("নীতিমালা", "Policies")}</Link>
             <Link to="/blog" className="text-slate-400 transition hover:text-brand-300">{t("ব্লগ", "Blog")}</Link>
