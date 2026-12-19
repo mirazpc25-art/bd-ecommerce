@@ -158,7 +158,6 @@ const extraGovernmentGuides = [
 ].map(item => makeGuide({...item,icon:"file-text",sourceUrl:item.officialUrl,links:[{label:item.officialName,url:item.officialUrl}],contact:"সংশ্লিষ্ট প্রতিষ্ঠানের অফিসিয়াল ওয়েবসাইটে প্রকাশিত হেল্পডেস্ক/স্থানীয় অফিসের মাধ্যমে সর্বশেষ নিয়ম নিশ্চিত করুন।"}));
 
 const governmentServices = [
-const governmentServices = [
   {
     slug: "nid",
     title: "জাতীয় পরিচয়পত্র (NID)",
