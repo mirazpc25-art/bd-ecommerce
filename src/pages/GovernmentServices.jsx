@@ -47,7 +47,7 @@ function ServiceDetail({ service }) {
         <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold text-emerald-800">দ্রুত যান <ChevronRight size={12} className="ml-0.5 inline"/></span>
       </div>
       <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4 sm:gap-3 sm:p-4">
-        {[[ "#documents","কাগজপত্র ও তথ্য",FileText,"০১"],["#steps","আবেদন প্রক্রিয়া",Clock3,"০২"],...(guide ? [["#details","বিস্তারিত প্রস্তুতি",BookOpen,"০৩"]] : []),["#official-links","সরকারি লিংক",Landmark,guide ? "০৪" : "০৩"]].map(([href,label,NavIcon,num])=><a key={href} href={href} className="group flex min-h-[76px] items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 shadow-sm transition group-hover:bg-emerald-700 group-hover:text-white"><NavIcon size={18}/></span><span className="min-w-0"><span className="block text-[9px] font-extrabold tracking-wider text-slate-400">{num}</span><span className="mt-0.5 block text-xs font-extrabold leading-snug text-slate-800 group-hover:text-emerald-800">{label}</span></span><ChevronRight size={14} className="ml-auto shrink-0 text-slate-300 group-hover:text-emerald-700"/></a>)}
+        {[[ "#documents","কাগজপত্র ও তথ্য",FileText,"০১"],["#steps","আবেদন প্রক্রিয়া",Clock3,"০২"],["#official-links","সরকারি লিংক",Landmark,guide ? "০৪" : "০৩"]].map(([href,label,NavIcon,num])=><a key={href} href={href} className="group flex min-h-[76px] items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-emerald-700 shadow-sm transition group-hover:bg-emerald-700 group-hover:text-white"><NavIcon size={18}/></span><span className="min-w-0"><span className="block text-[9px] font-extrabold tracking-wider text-slate-400">{num}</span><span className="mt-0.5 block text-xs font-extrabold leading-snug text-slate-800 group-hover:text-emerald-800">{label}</span></span><ChevronRight size={14} className="ml-auto shrink-0 text-slate-300 group-hover:text-emerald-700"/></a>)}
       </div>
     </nav>
 
@@ -65,6 +65,15 @@ function ServiceDetail({ service }) {
             <InfoList items={guide.checklist} tone="sky"/>
           </div>}
         </div>
+      {guide && <div className="mt-5 space-y-4 border-t border-emerald-200 pt-5">
+        <div className="flex items-center gap-3 px-1"><span className="h-7 w-1.5 rounded-full bg-emerald-600"/><div><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-emerald-700">অতিরিক্ত প্রস্তুতি</p><h3 className="text-lg font-black text-slate-900">আবেদনের আগে থেকে পরে—যা জানা প্রয়োজন</h3></div></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><SectionTitle eyebrow="কেন প্রয়োজন" icon={BookOpen}>এই সেবাটি কোন কোন কাজে লাগে?</SectionTitle><p className="text-sm leading-7 text-slate-600">{guide.purpose}</p><div className="mt-4 grid gap-2 sm:grid-cols-2">{guide.scenarios.map((item,i)=><div key={i} className="flex gap-3 rounded-2xl bg-slate-50 p-3.5"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white text-xs font-extrabold text-slate-700 shadow-sm">{i+1}</span><p className="text-sm leading-6 text-slate-700">{item}</p></div>)}</div></div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <section className="rounded-2xl border border-violet-200 bg-violet-50/60 p-4"><SectionTitle eyebrow="জমা দেওয়ার আগে" icon={CheckCircle2}>আবেদনের আগে যা মিলিয়ে নেবেন</SectionTitle><InfoList items={guide.verify} tone="sky"/></section>
+          <section className="rounded-2xl border border-teal-200 bg-teal-50/60 p-4"><SectionTitle eyebrow="আবেদন সম্পন্ন হলে" icon={ShieldCheck}>আবেদন জমার পর করণীয়</SectionTitle><InfoList items={guide.after}/></section>
+        </div>
+        <section className="rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-white p-4"><SectionTitle eyebrow="সতর্ক থাকুন" icon={AlertCircle}>যে ভুলগুলো এড়িয়ে চলবেন</SectionTitle><ul className="grid gap-2 sm:grid-cols-2">{guide.pitfalls.map((item,i)=><li key={i} className="flex gap-2.5 rounded-xl border border-rose-100 bg-white/80 p-3 text-sm leading-6 text-rose-950/85"><AlertCircle size={16} className="mt-1 shrink-0 text-rose-600"/><span>{item}</span></li>)}</ul></section>
+      </div>}
       </section>
       <section id="steps" className="scroll-mt-24 rounded-3xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-4 sm:p-5">
         <SectionTitle eyebrow="আবেদন · ০২" icon={Clock3}>ধাপে ধাপে আবেদন প্রক্রিয়া</SectionTitle>
@@ -72,16 +81,7 @@ function ServiceDetail({ service }) {
       </section>
     </div>
 
-    {guide && <div id="details" className="scroll-mt-24 mt-5 space-y-4">
-      <div className="flex items-center gap-3 px-1"><span className="h-8 w-1.5 rounded-full bg-emerald-600"/><div><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-emerald-700">আরও জানুন</p><h2 className="text-xl font-black text-slate-900 sm:text-2xl">আবেদনের আগে থেকে পরে—সম্পূর্ণ প্রস্তুতি</h2></div></div>
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><SectionTitle eyebrow="কেন প্রয়োজন" icon={BookOpen}>এই সেবাটি কোন কোন কাজে লাগে?</SectionTitle><p className="text-sm leading-7 text-slate-600">{guide.purpose}</p><div className="mt-4 grid gap-2 sm:grid-cols-2">{guide.scenarios.map((item,i)=><div key={i} className="flex gap-3 rounded-2xl bg-slate-50 p-3.5"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white text-xs font-extrabold text-slate-700 shadow-sm">{i+1}</span><p className="text-sm leading-6 text-slate-700">{item}</p></div>)}</div></section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-3xl border border-violet-200 bg-violet-50/60 p-4 sm:p-5"><SectionTitle eyebrow="জমা দেওয়ার আগে" icon={CheckCircle2}>আবেদনের আগে যা মিলিয়ে নেবেন</SectionTitle><InfoList items={guide.verify} tone="sky"/></section>
-        <section className="rounded-3xl border border-teal-200 bg-teal-50/60 p-4 sm:p-5"><SectionTitle eyebrow="আবেদন সম্পন্ন হলে" icon={ShieldCheck}>আবেদন জমার পর করণীয়</SectionTitle><InfoList items={guide.after}/></section>
-      </div>
-      <section className="rounded-3xl border border-rose-200 bg-gradient-to-br from-rose-50 to-white p-4 sm:p-5"><SectionTitle eyebrow="সতর্ক থাকুন" icon={AlertCircle}>যে ভুলগুলো এড়িয়ে চলবেন</SectionTitle><ul className="grid gap-2 sm:grid-cols-2">{guide.pitfalls.map((item,i)=><li key={i} className="flex gap-2.5 rounded-xl border border-rose-100 bg-white/80 p-3 text-sm leading-6 text-rose-950/85"><AlertCircle size={16} className="mt-1 shrink-0 text-rose-600"/><span>{item}</span></li>)}</ul></section>
-    </div>}
 
     <section className="mt-5 rounded-3xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5"><SectionTitle eyebrow="গুরুত্বপূর্ণ" icon={AlertCircle}>আবেদনের আগে এই সতর্কতাগুলো পড়ুন</SectionTitle><ul className="space-y-2">{service.notes.map((line,i)=><li key={i} className="flex gap-2.5 text-sm leading-6 text-amber-950/85"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600"/><span>{line}</span></li>)}</ul></section>
 
