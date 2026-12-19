@@ -13,7 +13,7 @@ import { useSiteSettings } from "../context/SiteSettingsContext";
 import { CategoryManager, InventoryManager, ReportsManager, CustomersManager } from "../components/admin/AdminExtraSections";
 import {
   Activity, ArrowDownToLine, ArrowUpRight, Bell, Box, CheckCircle2, Clock3, LayoutDashboard, Tag,
-  AlertTriangle, BadgeCheck, BriefcaseBusiness, CircleX, Layers, LogOut, Menu, Package, PackageX, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X, BookOpen
+  AlertTriangle, BadgeCheck, BriefcaseBusiness, CircleX, Layers, LogOut, Menu, Package, PackageX, RefreshCw, Search, Settings, ShieldCheck, ShoppingBag, Truck, X, BookOpen, ImagePlus
 } from "lucide-react";
 
 const STATUSES = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"];
@@ -81,8 +81,8 @@ export default function AdminDashboard() {
   useEffect(() => { document.title = t("ডিজিটাল পয়েন্ট", "Digital Point"); }, [language, t]);
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const activePage = pathname.endsWith("/orders") ? "orders" : pathname.endsWith("/settings") ? "settings" : pathname.endsWith("/products") ? "products" : pathname.endsWith("/services") ? "services" : pathname.endsWith("/categories") ? "categories" : pathname.endsWith("/inventory") ? "inventory" : pathname.endsWith("/customers") ? "customers" : pathname.endsWith("/reports") ? "reports" : pathname.endsWith("/activity") ? "activity" : pathname.endsWith("/security") ? "security" : pathname.endsWith("/promotions") ? "promotions" : pathname.endsWith("/blog") ? "blog" : "overview";
-  const pageTitle = ({orders:"Orders",settings:"Website Settings",products:"Products",services:"Services",categories:"Categories",inventory:"Inventory",customers:"Customers",reports:"Sales & Reports",activity:"Activity Log",security:"Admin Security",promotions:"Promotions",blog:"Blog Management"})[activePage] || "Dashboard Overview";
+  const activePage = pathname.endsWith("/orders") ? "orders" : pathname.endsWith("/settings") ? "settings" : pathname.endsWith("/banners") ? "banners" : pathname.endsWith("/products") ? "products" : pathname.endsWith("/services") ? "services" : pathname.endsWith("/categories") ? "categories" : pathname.endsWith("/inventory") ? "inventory" : pathname.endsWith("/customers") ? "customers" : pathname.endsWith("/reports") ? "reports" : pathname.endsWith("/activity") ? "activity" : pathname.endsWith("/security") ? "security" : pathname.endsWith("/promotions") ? "promotions" : pathname.endsWith("/blog") ? "blog" : "overview";
+  const pageTitle = ({orders:"Orders",settings:"Website Settings",banners:"Homepage Banners",products:"Products",services:"Services",categories:"Categories",inventory:"Inventory",customers:"Customers",reports:"Sales & Reports",activity:"Activity Log",security:"Admin Security",promotions:"Promotions",blog:"Blog Management"})[activePage] || "Dashboard Overview";
   const [authenticated, setAuthenticated] = useState(null);
   const [orders, setOrders] = useState([]);
   const [catalogCounts, setCatalogCounts] = useState({ products: 0, services: 0, categories: 0, lowStock: 0, outOfStock: 0 });
@@ -287,6 +287,7 @@ export default function AdminDashboard() {
       <button onClick={() => { setMobileNav(false); navigate("/admin/reports"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "reports" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><ArrowUpRight size={18}/> Reports</button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/security"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "security" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><ShieldCheck size={18}/> Security</button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/promotions"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "promotions" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Tag size={18}/> Promotions</button>
+      <button onClick={() => { setMobileNav(false); navigate("/admin/banners"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "banners" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><ImagePlus size={18}/> Homepage Banners</button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/blog"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "blog" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><BookOpen size={18}/> Blog</button>
       <button onClick={() => { setMobileNav(false); navigate("/admin/settings"); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm ${activePage === "settings" ? "bg-emerald-400/10 font-bold text-emerald-300" : "font-semibold text-slate-300 hover:bg-white/5"}`}><Settings size={18}/> Website Settings</button>
     </div>    <div className="mt-auto border-t border-white/10 p-4">
@@ -361,9 +362,9 @@ export default function AdminDashboard() {
 {activePage === "security" && <AdminSecurity/>}
 {activePage === "promotions" && <PromotionsManager/>}
 {activePage === "blog" && <BlogManager/>}
+{activePage === "banners" && <BannerManager/>}
 {activePage === "settings" && <>
 <WebsiteSettings />
-<BannerManager />
 <section ref={settingsSectionRef} id="admin-settings" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><Settings size={21}/></div>
