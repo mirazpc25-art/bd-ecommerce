@@ -122,6 +122,12 @@ jobs:
               .history-item small{display:block;color:#87969c;margin-top:6px}
               #notice{display:none;position:fixed;z-index:10;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;background:#102b35;color:white;border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px #0003;font:14px system-ui}
               #notice strong{display:block;margin-bottom:4px}
+              #update-banner{display:none;position:fixed;z-index:11;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);background:#fff;color:#102b35;border:1px solid #dbe5e8;border-radius:16px;padding:16px;box-shadow:0 8px 28px #0002;font:14px system-ui}
+              #update-banner strong{display:block;font-size:16px;margin-bottom:5px}
+              #update-banner p{margin:0 0 12px;color:#52636b;line-height:1.5}
+              #update-actions{display:flex;gap:8px}
+              #update-actions button{flex:1;border:0;border-radius:10px;padding:11px 12px;font-weight:700;background:#19c7a2;color:#06251e}
+              #update-actions button.secondary{background:#edf2f3;color:#30434b}
             </style>
           </head>
           <body>
@@ -131,6 +137,7 @@ jobs:
             <div id="history-panel" role="dialog" aria-modal="true" aria-label="নোটিফিকেশন ইতিহাস"><section id="history-card"><div id="history-head"><div><strong>নোটিফিকেশন ইতিহাস</strong><div style="font-size:12px;color:#73838a;margin-top:3px">সাম্প্রতিক নোটিফিকেশন</div></div><button id="history-close" type="button">বন্ধ করুন</button></div><div id="history-list"></div></section></div>
             <div id="offline"><div class="offline-card"><div class="offline-icon">📡</div><h2>ইন্টারনেট সংযোগ নেই</h2><p>আপনার ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন। সংযোগ ফিরে এলে অ্যাপটি স্বয়ংক্রিয়ভাবে চালু হবে।</p><button id="retry-connection" type="button">আবার চেষ্টা করুন</button></div></div>
             <div id="notice" role="status"><strong id="notice-title"></strong><span id="notice-body"></span></div>
+            <section id="update-banner" role="dialog" aria-live="polite"><strong>Digital Point-এর নতুন আপডেট পাওয়া গেছে</strong><p id="update-description">নতুন সংস্করণ ডাউনলোড করে ইনস্টল করুন।</p><div id="update-actions"><button id="update-now" type="button">আপডেট ডাউনলোড</button><button id="update-later" class="secondary" type="button">পরে</button></div></section>
             <script src="cordova.js"></script>
             <script src="js/app-shell.js"></script>
           </body>
@@ -147,6 +154,33 @@ jobs:
             var historyPanel = document.getElementById("history-panel");
             var historyList = document.getElementById("history-list");
             var HISTORY_KEY = "digital_point_notification_history_v1";
+            var CURRENT_BUILD = Number("\${{ github.run_number }}");
+            var RELEASE_API = "https://api.github.com/repos/mirazpc25-art/bd-ecommerce/releases/tags/android-apk";
+            var updateBanner = document.getElementById("update-banner");
+            var updateDescription = document.getElementById("update-description");
+            var latestApkUrl = "";
+            document.getElementById("update-now").addEventListener("click", function(){
+              if (latestApkUrl) window.open(latestApkUrl, "_system");
+            });
+            document.getElementById("update-later").addEventListener("click", function(){ updateBanner.style.display = "none"; });
+            function checkForAppUpdate() {
+              if (!navigator.onLine || !CURRENT_BUILD) return;
+              fetch(RELEASE_API, { headers: { "Accept": "application/vnd.github+json" }, cache: "no-store" })
+                .then(function(response){ if (!response.ok) throw new Error("Release check failed: " + response.status); return response.json(); })
+                .then(function(release){
+                  var match = String(release.body || "").match(/Build:\\s*(\\d+)/i);
+                  var remoteBuild = match ? Number(match[1]) : 0;
+                  var apk = (release.assets || []).find(function(asset){ return asset.name === "digital-point.apk"; });
+                  if (remoteBuild > CURRENT_BUILD && apk && apk.browser_download_url) {
+                    latestApkUrl = apk.browser_download_url;
+                    updateDescription.textContent = "আপনার অ্যাপের বর্তমান বিল্ড " + CURRENT_BUILD + "। নতুন বিল্ড " + remoteBuild + " পাওয়া গেছে। ডাউনলোডের পর Android-এর অনুমতি দিয়ে ইনস্টল করুন।";
+                    updateBanner.style.display = "block";
+                  }
+                })
+                .catch(function(error){ console.log("App update check:", error.message); });
+            }
+            document.addEventListener("deviceready", checkForAppUpdate, false);
+            document.addEventListener("visibilitychange", function(){ if (!document.hidden) checkForAppUpdate(); });
             var siteUrl = "https://digital-point-shop.pages.dev/?app=1&appBuild=\${{ github.run_number }}";
             var splashFailsafe = window.setTimeout(hideSplash, 12000);
             frame.src = siteUrl;
