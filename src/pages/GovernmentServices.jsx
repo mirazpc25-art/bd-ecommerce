@@ -53,9 +53,18 @@ function ServiceDetail({ service }) {
 
     <div className="mt-5 grid gap-4 lg:grid-cols-2">
       <section id="documents" className="scroll-mt-24 rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 sm:p-5">
-        <SectionTitle eyebrow="প্রস্তুতি · ০১" icon={FileText}>প্রয়োজনীয় কাগজপত্র ও তথ্য</SectionTitle>
-        <p className="mb-3 rounded-xl border border-emerald-100 bg-white/80 px-3 py-2.5 text-xs leading-5 text-slate-600">আবেদন শুরু করার আগে এই তথ্যগুলো এক জায়গায় গুছিয়ে রাখুন। আবেদন ধরন বা ব্যক্তির অবস্থাভেদে অতিরিক্ত নথি চাইতে পারে।</p>
-        <InfoList items={service.documents || service.before}/>
+        <SectionTitle eyebrow="প্রস্তুতি · ০১" icon={FileText}>প্রয়োজনীয় কাগজপত্র ও প্রস্তুতির বিস্তারিত তালিকা</SectionTitle>
+        <p className="mb-4 rounded-xl border border-emerald-100 bg-white/80 px-3 py-2.5 text-xs leading-5 text-slate-600">আবেদন শুরু করার আগে প্রয়োজনীয় কাগজপত্র, ব্যক্তিগত তথ্য ও প্রস্তুতির বিষয়গুলো এক জায়গায় গুছিয়ে নিন। আবেদন ধরন বা ব্যক্তির অবস্থাভেদে অতিরিক্ত নথি চাইতে পারে।</p>
+        <div className="space-y-4">
+          <div>
+            <h3 className="mb-2 text-sm font-extrabold text-emerald-900">প্রয়োজনীয় কাগজপত্র ও তথ্য</h3>
+            <InfoList items={service.documents || service.before}/>
+          </div>
+          {guide?.checklist?.length > 0 && <div className="border-t border-emerald-200 pt-4">
+            <h3 className="mb-2 text-sm font-extrabold text-emerald-900">কাগজপত্র প্রস্তুত করার বিস্তারিত তালিকা</h3>
+            <InfoList items={guide.checklist} tone="sky"/>
+          </div>}
+        </div>
       </section>
       <section id="steps" className="scroll-mt-24 rounded-3xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-4 sm:p-5">
         <SectionTitle eyebrow="আবেদন · ০২" icon={Clock3}>ধাপে ধাপে আবেদন প্রক্রিয়া</SectionTitle>
@@ -66,7 +75,7 @@ function ServiceDetail({ service }) {
     {guide && <div id="details" className="scroll-mt-24 mt-5 space-y-4">
       <div className="flex items-center gap-3 px-1"><span className="h-8 w-1.5 rounded-full bg-emerald-600"/><div><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-emerald-700">আরও জানুন</p><h2 className="text-xl font-black text-slate-900 sm:text-2xl">আবেদনের আগে থেকে পরে—সম্পূর্ণ প্রস্তুতি</h2></div></div>
       <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><SectionTitle eyebrow="কেন প্রয়োজন" icon={BookOpen}>এই সেবাটি কোন কোন কাজে লাগে?</SectionTitle><p className="text-sm leading-7 text-slate-600">{guide.purpose}</p><div className="mt-4 grid gap-2 sm:grid-cols-2">{guide.scenarios.map((item,i)=><div key={i} className="flex gap-3 rounded-2xl bg-slate-50 p-3.5"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white text-xs font-extrabold text-slate-700 shadow-sm">{i+1}</span><p className="text-sm leading-6 text-slate-700">{item}</p></div>)}</div></section>
-      <section className="rounded-3xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white p-4 sm:p-5"><SectionTitle eyebrow="চেকলিস্ট" icon={FileCheck}>কাগজপত্র প্রস্তুত করার বিস্তারিত তালিকা</SectionTitle><p className="mb-3 text-xs leading-5 text-slate-500">এটি প্রস্তুতির সহায়ক তালিকা। আপনার নির্দিষ্ট আবেদন ও সরকারি পোর্টালে প্রদর্শিত চূড়ান্ত তালিকাই অনুসরণ করবেন।</p><InfoList items={guide.checklist} tone="sky"/></section>
+
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-3xl border border-violet-200 bg-violet-50/60 p-4 sm:p-5"><SectionTitle eyebrow="জমা দেওয়ার আগে" icon={CheckCircle2}>আবেদনের আগে যা মিলিয়ে নেবেন</SectionTitle><InfoList items={guide.verify} tone="sky"/></section>
         <section className="rounded-3xl border border-teal-200 bg-teal-50/60 p-4 sm:p-5"><SectionTitle eyebrow="আবেদন সম্পন্ন হলে" icon={ShieldCheck}>আবেদন জমার পর করণীয়</SectionTitle><InfoList items={guide.after}/></section>
