@@ -8,7 +8,7 @@ async function read(path) {
 }
 export async function onRequestGet() {
   const [products, services] = await Promise.all([read("src/data/products.json"), read("src/data/services.json")]);
-  const fixed = ["/","/products","/services","/about","/contact","/policies","/privacy-policy","/terms-conditions","/return-policy","/refund-policy","/cancellation-policy","/shipping-delivery-policy","/service-policy","/warranty-policy"];
+  const fixed = ["/","/products","/services","/government-services","/government-services/nid","/government-services/birth-registration","/government-services/e-passport","/government-services/e-tin","/about","/contact","/policies","/privacy-policy","/terms-conditions","/return-policy","/refund-policy","/cancellation-policy","/shipping-delivery-policy","/service-policy","/warranty-policy"];
   const urls = fixed.map(path => ORIGIN + path);
   for (const [items, base] of [[products,"products"],[services,"services"]]) {
     for (const item of items) if (item.active !== false && (item.slug || item.id)) urls.push(ORIGIN + "/" + base + "/" + encodeURIComponent(item.slug || item.id));
