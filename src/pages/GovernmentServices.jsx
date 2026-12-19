@@ -24,7 +24,7 @@ function ServiceDetail({ service }) {
       <div className="relative">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1.5 text-[11px] font-extrabold text-emerald-800"><Icon size={13}/>{service.category}</span>
-          <span className="rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-slate-500">সর্বশেষ তথ্য: {service.updatedAt}</span>
+          <span className="rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-slate-500">গাইড সম্পাদনা: {service.updatedAt}</span>
         </div>
         <div className="mt-4 flex items-start gap-3.5 sm:mt-5 sm:gap-4">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-700 text-white shadow-md shadow-emerald-900/15 sm:h-14 sm:w-14"><Icon size={26}/></span>
@@ -87,7 +87,7 @@ function ServiceDetail({ service }) {
 
     <section id="official-links" className="scroll-mt-24 mt-5 rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 sm:p-5"><SectionTitle eyebrow="সরকারি উৎস" icon={Landmark}>অফিসিয়াল ওয়েবসাইট ও প্রয়োজনীয় লিংক</SectionTitle><p className="text-sm leading-6 text-slate-600">আবেদন জমা, ফি পরিশোধ এবং সর্বশেষ নিয়ম যাচাই করতে নিচের সরকারি লিংকগুলো ব্যবহার করুন।</p><div className="mt-4 flex flex-wrap gap-2.5">{service.links.map(link=><OfficialLink key={link.url} item={link}/>)}</div><p className="mt-4 border-t border-emerald-100 pt-3 text-sm leading-6 text-slate-600">{service.contact}</p></section>
 
-    <footer className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5"><div className="flex items-start gap-3"><ShieldCheck size={21} className="mt-0.5 shrink-0 text-emerald-700"/><div><h2 className="text-sm font-extrabold text-slate-800">তথ্য ব্যবহারের গুরুত্বপূর্ণ নোট</h2><p className="mt-1 text-xs leading-6 text-slate-600">এই গাইডটি সাধারণ তথ্য ও প্রস্তুতির সহায়তার জন্য। Digital Point কোনো সরকারি কর্তৃপক্ষ নয় এবং আবেদন অনুমোদন, সরকারি ফি, সময়সীমা বা ফলাফলের নিশ্চয়তা দেয় না। নিয়ম পরিবর্তিত হতে পারে—আবেদনের আগে সংশ্লিষ্ট সরকারি পোর্টালের সর্বশেষ নির্দেশনা যাচাই করুন। তথ্য সর্বশেষ যাচাই: {service.updatedAt}।</p></div></div></footer>
+    <footer className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5"><div className="flex items-start gap-3"><ShieldCheck size={21} className="mt-0.5 shrink-0 text-emerald-700"/><div><h2 className="text-sm font-extrabold text-slate-800">তথ্য ব্যবহারের গুরুত্বপূর্ণ নোট</h2><p className="mt-1 text-xs leading-6 text-slate-600">এই গাইডটি সাধারণ তথ্য ও প্রস্তুতির সহায়তার জন্য। Digital Point কোনো সরকারি কর্তৃপক্ষ নয় এবং আবেদন অনুমোদন, সরকারি ফি, সময়সীমা বা ফলাফলের নিশ্চয়তা দেয় না। নিয়ম পরিবর্তিত হতে পারে—আবেদনের আগে সংশ্লিষ্ট সরকারি পোর্টালের সর্বশেষ নির্দেশনা যাচাই করুন। গাইড সম্পাদনা: {service.updatedAt}।</p></div></div></footer>
   </article>;
 }
 
