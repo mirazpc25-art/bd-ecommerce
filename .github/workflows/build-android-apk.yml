@@ -52,6 +52,7 @@ jobs:
           printf '%s' "$FIREBASE_CONFIG_BASE64" | base64 --decode > google-services.json
           test -s google-services.json
           cordova plugin add cordova-plugin-firebasex
+          cordova plugin add cordova-plugin-inappbrowser
           cat > config.xml <<EOF
           <?xml version='1.0' encoding='utf-8'?>
           <widget id="com.digitalpoint.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:android="http://schemas.android.com/apk/res/android">
@@ -100,12 +101,19 @@ jobs:
               #offline button{border:0;border-radius:12px;background:#19c7a2;color:#06251e;font-weight:700;padding:13px 22px;margin-top:18px}
               #notice{display:none;position:fixed;z-index:8;top:calc(env(safe-area-inset-top) + 12px);left:12px;right:12px;background:#102b35;color:white;border-radius:14px;padding:14px 16px;box-shadow:0 8px 28px #0003;font:14px system-ui}
               #notice strong{display:block;margin-bottom:4px}
+              #update-banner{display:none;position:fixed;z-index:10;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);background:#fff;color:#102b35;border:1px solid #dbe5e8;border-radius:16px;padding:16px;box-shadow:0 8px 28px #0002;font:14px system-ui}
+              #update-banner strong{display:block;font-size:16px;margin-bottom:5px}
+              #update-banner p{margin:0 0 12px;color:#52636b;line-height:1.5}
+              #update-actions{display:flex;gap:8px}
+              #update-actions button{flex:1;border:0;border-radius:10px;padding:11px 12px;font-weight:700;background:#19c7a2;color:#06251e}
+              #update-actions button.secondary{background:#edf2f3;color:#30434b}
             </style>
           </head>
           <body>
             <iframe id="site" title="Digital Point" allow="clipboard-read; clipboard-write"></iframe>
             <div id="offline"><div><h2>ইন্টারনেট সংযোগ নেই</h2><p>Digital Point ব্যবহার করতে ইন্টারনেট চালু করুন।</p><button onclick="location.reload()">আবার চেষ্টা করুন</button></div></div>
             <div id="notice" role="status"><strong id="notice-title"></strong><span id="notice-body"></span></div>
+            <section id="update-banner" role="dialog" aria-live="polite"><strong>Digital Point-এর নতুন আপডেট পাওয়া গেছে</strong><p id="update-description">নতুন সংস্করণ ডাউনলোড করে ইনস্টল করুন।</p><div id="update-actions"><button id="update-now" type="button">Update Now</button><button id="update-later" class="secondary" type="button">পরে</button></div></section>
             <script src="cordova.js"></script>
             <script src="js/app-shell.js"></script>
           </body>
@@ -113,7 +121,42 @@ jobs:
           HTML
           cat > www/js/app-shell.js <<'JS'
           (function () {
+            var CURRENT_BUILD = Number("${{ github.run_number }}");
+            var RELEASE_API = "https://api.github.com/repos/mirazpc25-art/bd-ecommerce/releases/tags/android-apk";
             var frame = document.getElementById("site");
+            var updateBanner = document.getElementById("update-banner");
+            var updateDescription = document.getElementById("update-description");
+            var updateNow = document.getElementById("update-now");
+            var updateLater = document.getElementById("update-later");
+            var latestApkUrl = "";
+            function openUpdateDownload() {
+              if (!latestApkUrl) return;
+              if (window.cordova && window.cordova.InAppBrowser) {
+                window.cordova.InAppBrowser.open(latestApkUrl, "_system");
+              } else {
+                window.open(latestApkUrl, "_blank", "noopener");
+              }
+            }
+            updateNow.addEventListener("click", openUpdateDownload);
+            updateLater.addEventListener("click", function(){ updateBanner.style.display = "none"; });
+            function checkForAppUpdate() {
+              if (!navigator.onLine || !CURRENT_BUILD) return;
+              fetch(RELEASE_API, { headers: { "Accept": "application/vnd.github+json" }, cache: "no-store" })
+                .then(function(response){ if (!response.ok) throw new Error("Release check failed: " + response.status); return response.json(); })
+                .then(function(release){
+                  var match = String(release.body || "").match(/Build:\s*(\d+)/i);
+                  var remoteBuild = match ? Number(match[1]) : 0;
+                  var apk = (release.assets || []).find(function(asset){ return asset.name === "digital-point.apk"; });
+                  if (remoteBuild > CURRENT_BUILD && apk && apk.browser_download_url) {
+                    latestApkUrl = apk.browser_download_url;
+                    updateDescription.textContent = "আপনার অ্যাপের বর্তমান সংস্করণ " + CURRENT_BUILD + "। নতুন সংস্করণ " + remoteBuild + " পাওয়া গেছে। Update Now চাপলে APK ডাউনলোড হবে।";
+                    updateBanner.style.display = "block";
+                  }
+                })
+                .catch(function(error){ console.log("App update check:", error.message); });
+            }
+            document.addEventListener("deviceready", checkForAppUpdate, false);
+            document.addEventListener("visibilitychange", function(){ if (!document.hidden) checkForAppUpdate(); });
             var offline = document.getElementById("offline");
             var notice = document.getElementById("notice");
             var noticeTitle = document.getElementById("notice-title");
