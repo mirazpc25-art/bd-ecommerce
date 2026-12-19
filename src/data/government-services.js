@@ -2819,13 +2819,45 @@ const serviceCompliance = {
   }
 };
 
+const verifiedLinkCorrections = {
+  "trade-license": { officialName: "স্থানীয় সরকার কর্তৃপক্ষ / e-Trade License / BIDA OSS", links: [{label:"e-Trade License",url:"https://www.etradelicense.gov.bd/"},{label:"Invest Bangladesh — ট্রেড লাইসেন্স নির্দেশনা",url:"https://investbangladesh.gov.bd/faq"},{label:"BIDA OSS",url:"https://bidaquickserv.org/"}] },
+  "birth-registration": { links: [{label:"BDRIS — জন্ম ও মৃত্যু নিবন্ধন",url:"https://bdris.gov.bd/"},{label:"সরকারি ফি তালিকা",url:"https://orgbdr.gov.bd/pages/static-pages/69cf48059d736d71f1a34c8c"}] },
+  "birth-registration-correction": { links: [{label:"BDRIS — সংশোধন আবেদন",url:"https://bdris.gov.bd/br/correction"},{label:"জন্ম ও মৃত্যু নিবন্ধন ফি",url:"https://orgbdr.gov.bd/pages/static-pages/69cf48059d736d71f1a34c8c"}] },
+  "birth-certificate-verification": { links: [{label:"BDRIS — সনদ যাচাই",url:"https://everify.bdris.gov.bd/"},{label:"BDRIS মূল পোর্টাল",url:"https://bdris.gov.bd/"}] },
+  "death-certificate-verification": { links: [{label:"মৃত্যু নিবন্ধন সনদ যাচাই",url:"https://everify.bdris.gov.bd/"},{label:"BDRIS মূল পোর্টাল",url:"https://bdris.gov.bd/"}] },
+  "e-passport": { links: [{label:"ই-পাসপোর্ট আবেদন",url:"https://www.epassport.gov.bd/"},{label:"সরকারি ফি ও পেমেন্ট",url:"https://epassport.gov.bd/instructions/passport-fees"},{label:"আবেদনের নির্দেশনা",url:"https://epassport.gov.bd/instructions/instructions"}] },
+  "passport-fee-payment": { officialUrl:"https://epassport.gov.bd/instructions/passport-fees", links: [{label:"ই-পাসপোর্ট ফি ও পেমেন্ট",url:"https://epassport.gov.bd/instructions/passport-fees"},{label:"ই-পাসপোর্ট আবেদন পোর্টাল",url:"https://www.epassport.gov.bd/"}] },
+  "nid": { links: [{label:"NID আবেদন ও অ্যাকাউন্ট",url:"https://services.nidw.gov.bd/nid-pub/"},{label:"NID FAQ ও যোগ্যতা",url:"https://services.nidw.gov.bd/nid-pub/faq"},{label:"NID ফি ক্যালকুলেটর",url:"https://services.nidw.gov.bd/nid-pub/fees"}] },
+  "vat-online": { officialUrl:"https://vat.gov.bd/", links: [{label:"NBR VAT Online",url:"https://vat.gov.bd/"},{label:"NBR — VAT নিবন্ধন ও যোগ্যতা",url:"https://nbr.gov.bd/taxtypes/vat-compliance-guides/details/6/eng"}] },
+  "company-registration": { officialUrl:"https://ebrs.rjsc.gov.bd/public/home", links: [{label:"RJSC eBRS — নিবন্ধন",url:"https://ebrs.rjsc.gov.bd/public/home"},{label:"RJSC — সরকারি ফি",url:"https://ebrs.rjsc.gov.bd/public/fees"},{label:"RJSC — Fee Calculator",url:"https://app.roc.gov.bd/psp/fee_calculator"}] },
+  "land-mutation-khatian": { links: [{label:"ই-নামজারি আবেদন",url:"https://mutation.land.gov.bd/"},{label:"নামজারি নির্দেশিকা ও ফি",url:"https://mutation.land.gov.bd/nirdeshika"},{label:"ভূমি সেবা হটলাইন ১৬১২২",url:"https://hotline.land.gov.bd/"}] },
+  "land-record-correction": { officialUrl:"https://lsg-portal.land.gov.bd/vumisheba-fee", links: [{label:"ভূমি সেবা নির্ধারিত ফি",url:"https://lsg-portal.land.gov.bd/vumisheba-fee"},{label:"ভূমি মন্ত্রণালয়",url:"https://land.gov.bd/"}] },
+  "land-development-tax": { links: [{label:"ভূমি উন্নয়ন কর পোর্টাল",url:"https://ldtax.gov.bd/"},{label:"ভূমি উন্নয়ন কর FAQ",url:"https://ldtax.gov.bd/"}] },
+  "e-porcha": { officialUrl:"https://eporcha.gov.bd/", links: [{label:"ই-পর্চা আবেদন",url:"https://eporcha.gov.bd/"},{label:"ভূমি সেবা ফি তালিকা",url:"https://lsg-portal.land.gov.bd/vumisheba-fee"}] },
+  "rajuk-building-plan-approval": { officialUrl:"https://ecps.gov.bd/", links: [{label:"RAJUK ECPS",url:"https://ecps.gov.bd/"},{label:"Construction Permit Checklist",url:"https://ecps.gov.bd/permits/construction-permit/cp-checklist/"}] },
+  "rajuk-occupancy-certificate": { officialUrl:"https://ecps.gov.bd/", links: [{label:"RAJUK ECPS",url:"https://ecps.gov.bd/"},{label:"Occupancy Certificate Checklist",url:"https://ecps.gov.bd/occupancy-certificate-checklist/"}] },
+  "rajuk-land-use-clearance": { officialUrl:"https://ecps.gov.bd/", links: [{label:"RAJUK ECPS",url:"https://ecps.gov.bd/"},{label:"Land Use Clearance — ফি ও কাগজপত্র",url:"https://ecps.gov.bd/permits/land-use-clearance/"}] },
+  "ngo-registration": { officialName:"এনজিও বিষয়ক ব্যুরো (NGOAB) — Online Solution", officialUrl:"https://e-service.ngoab.gov.bd/", links: [{label:"NGOAB Online Solution",url:"https://e-service.ngoab.gov.bd/"},{label:"নিবন্ধন নির্দেশনা ও ফি",url:"https://e-service.ngoab.gov.bd/ngoInstructionPageApply"}] },
+  "bsti-product-certification": { officialName:"বাংলাদেশ স্ট্যান্ডার্ডস এন্ড টেস্টিং ইনস্টিটিউশন (BSTI)", officialUrl:"https://eservice.bsti.gov.bd/", links: [{label:"BSTI e-Service",url:"https://eservice.bsti.gov.bd/"},{label:"CM License — আবেদন ও ফি",url:"https://eservice.bsti.gov.bd/citizen/service-info/cm-license-for-non-scope-product"}] },
+  "food-business-license": { officialName:"বাংলাদেশ নিরাপদ খাদ্য কর্তৃপক্ষ (BFSA)", officialUrl:"https://fbo.bfsa.gov.bd/", links: [{label:"BFSA Food Business Operator",url:"https://fbo.bfsa.gov.bd/"},{label:"আবেদন প্রক্রিয়া",url:"https://fbo.bfsa.gov.bd/license-application-process"}] },
+  "factory-license-dife": { officialName:"কলকারখানা ও প্রতিষ্ঠান পরিদর্শন অধিদপ্তর (DIFE) — LIMA", officialUrl:"https://lima.dife.gov.bd/", links: [{label:"LIMA — অনলাইন লাইসেন্সিং",url:"https://lima.dife.gov.bd/"},{label:"DIFE",url:"https://dife.gov.bd/"}] },
+  "boiler-registration": { officialName:"প্রধান বয়লার পরিদর্শকের কার্যালয় — e-Service", officialUrl:"https://usage.boiler.gov.bd/online-registration", links: [{label:"বয়লার ই-সার্ভিস",url:"https://usage.boiler.gov.bd/"},{label:"অনলাইন আবেদন",url:"https://usage.boiler.gov.bd/online-registration"},{label:"ফি তালিকা",url:"https://eservices.boiler.gov.bd/"}] },
+  "livestock-farm-services": { officialName:"প্রাণিসম্পদ অধিদপ্তর — e-Trade Portal", officialUrl:"https://etrade.dls.gov.bd/", links: [{label:"DLS e-Trade Portal",url:"https://etrade.dls.gov.bd/"},{label:"DLS",url:"https://dls.gov.bd/"}] },
+  "fisheries-services": { officialName:"মৎস্য অধিদপ্তর — অনলাইন সেবা", officialUrl:"https://erp.fisheries.gov.bd/", links: [{label:"মৎস্য হ্যাচারি নিবন্ধন",url:"https://erp.fisheries.gov.bd/?page_id=114"},{label:"মৎস্যখাদ্য লাইসেন্স",url:"https://erp.fisheries.gov.bd/?page_id=5"},{label:"মৎস্য অধিদপ্তর",url:"https://fisheries.gov.bd/"}] },
+  "education-board-result-recheck": { officialUrl:"https://rescrutiny.eduboardresults.gov.bd/", links: [{label:"বোর্ড ফল পুনর্নিরীক্ষণ আবেদন",url:"https://rescrutiny.eduboardresults.gov.bd/"},{label:"শিক্ষা বোর্ড",url:"https://educationboard.gov.bd/"}] },
+  "primary-stipend": { officialName:"প্রাথমিক শিক্ষা অধিদপ্তর (DPE)", links: [{label:"DPE",url:"https://dpe.gov.bd/"},{label:"প্রাথমিক উপবৃত্তি নীতিমালা ২০২৬",url:"https://dpe.gov.bd/pages/policies/"}] },
+  "probashi-welfare-loan": { officialName:"প্রবাসী কল্যাণ ব্যাংক", links: [{label:"প্রবাসী কল্যাণ ব্যাংক",url:"https://pkb.gov.bd/"},{label:"অভিবাসন ঋণের সরকারি নির্দেশনা",url:"https://pkb.gov.bd/"}] },
+  "e-gp-tender-registration": { links: [{label:"জাতীয় e-GP পোর্টাল",url:"https://www.eprocure.gov.bd/"},{label:"e-GP FAQ ও নিবন্ধন ফি",url:"https://www.eprocure.gov.bd/FAQ.jsp"},{label:"নিবন্ধনের প্রয়োজনীয় কাগজপত্র",url:"https://www.eprocure.gov.bd/MandRegDoc.jsp?lang=en_US"}] }
+};
+
 const enrichedGovernmentServices = governmentServices.map(service => {
   const extra = additionalGuideHelp[service.slug];
-  const fixed = serviceCorrections[service.slug] || {};
+  const fixed = { ...(serviceCorrections[service.slug] || {}), ...(verifiedLinkCorrections[service.slug] || {}) };
   const corrected = { ...service, ...fixed, ...(serviceCompliance[service.slug] || {}) };
   corrected.feeSourceUrl = corrected.feeSourceUrl || corrected.sourceUrl || corrected.officialUrl;
   corrected.eligibilitySourceUrl = corrected.eligibilitySourceUrl || corrected.sourceUrl || corrected.officialUrl;
-  corrected.eligibilityInfo = corrected.eligibilityInfo || `${corrected.short} — এই সেবার নির্দিষ্ট বয়স, আয়, এলাকা বা নথির যোগ্যতা আবেদনকারী ও সেবার ধরন অনুযায়ী সংশ্লিষ্ট দপ্তরের বর্তমান বিজ্ঞপ্তি/আবেদন ফর্মে নির্ধারিত হয়। আবেদন জমার আগে নিচের সরকারি উৎসে শর্ত মিলিয়ে নিন; এখানে কোনো অনুমানভিত্তিক বয়স বা আয়সীমা যোগ করা হয়নি।`;
+  const eligibilityDetail = guideHelp[service.slug] || additionalGuideHelp[service.slug];
+  corrected.eligibilityInfo = corrected.eligibilityInfo || `${eligibilityDetail?.purpose || corrected.intro} ${eligibilityDetail?.scenarios?.join(" ") || ""} এই সেবার নির্দিষ্ট বয়স, আয়, এলাকা বা নথির যোগ্যতা সংশ্লিষ্ট দপ্তরের বর্তমান বিজ্ঞপ্তি/আবেদন ফর্মে নির্ধারিত হয়। আবেদন জমার আগে নিচের সরকারি উৎসে শর্ত মিলিয়ে নিন; অনুমানভিত্তিক বয়স বা আয়সীমা যোগ করা হয়নি.`;
   if (extra) {
     corrected.before = extra.checklist;
     corrected.notes = extra.pitfalls;
