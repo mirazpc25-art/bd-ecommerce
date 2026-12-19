@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  Home, Package, BriefcaseBusiness, ShoppingCart, Menu, X, UserRound,
+  Home, Package, BriefcaseBusiness, Menu, X, UserRound,
   Heart, GitCompareArrows, Search, BookOpen, FileText, MessageCircle,
   Download, ChevronRight, Sparkles, Landmark
 } from "lucide-react";
@@ -13,8 +13,7 @@ export default function AppBottomNav() {
   const { combinedCart } = useCommerce();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const count = combinedCart.reduce((sum, item) => sum + item.quantity, 0);
-  const mainPaths = ["/", "/products", "/services", "/cart"];
+  const mainPaths = ["/", "/products", "/services", "/government-services"];
   const menuActive = !mainPaths.includes(location.pathname);
   const closeMenu = () => setMenuOpen(false);
 
