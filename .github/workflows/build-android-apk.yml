@@ -154,7 +154,7 @@ jobs:
             var historyPanel = document.getElementById("history-panel");
             var historyList = document.getElementById("history-list");
             var HISTORY_KEY = "digital_point_notification_history_v1";
-            var CURRENT_BUILD = Number("\${{ github.run_number }}");
+            var CURRENT_BUILD = Number("${{ github.run_number }}");
             var RELEASE_API = "https://api.github.com/repos/mirazpc25-art/bd-ecommerce/releases/tags/android-apk";
             var updateBanner = document.getElementById("update-banner");
             var updateDescription = document.getElementById("update-description");
@@ -168,7 +168,7 @@ jobs:
               fetch(RELEASE_API, { headers: { "Accept": "application/vnd.github+json" }, cache: "no-store" })
                 .then(function(response){ if (!response.ok) throw new Error("Release check failed: " + response.status); return response.json(); })
                 .then(function(release){
-                  var match = String(release.body || "").match(/Build:\\s*(\\d+)/i);
+                  var match = String(release.body || "").match(/Build:\s*(\d+)/i);
                   var remoteBuild = match ? Number(match[1]) : 0;
                   var apk = (release.assets || []).find(function(asset){ return asset.name === "digital-point.apk"; });
                   if (remoteBuild > CURRENT_BUILD && apk && apk.browser_download_url) {
@@ -181,7 +181,7 @@ jobs:
             }
             document.addEventListener("deviceready", checkForAppUpdate, false);
             document.addEventListener("visibilitychange", function(){ if (!document.hidden) checkForAppUpdate(); });
-            var siteUrl = "https://digital-point-shop.pages.dev/?app=1&appBuild=\${{ github.run_number }}";
+            var siteUrl = "https://digital-point-shop.pages.dev/?app=1&appBuild=${{ github.run_number }}";
             var splashFailsafe = window.setTimeout(hideSplash, 12000);
             frame.src = siteUrl;
             function hideSplash() {
