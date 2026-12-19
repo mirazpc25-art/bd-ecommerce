@@ -2955,7 +2955,7 @@ const guideIconBySlug = {
   "technical-training-admission": "Hammer",
   "primary-stipend": "Wallet",
   "medical-college-admission": "Stethoscope",
-  "nursing-admission": "Nurse",
+  "nursing-admission": "HeartPulse",
   "government-hospital-appointment": "Hospital",
   "dghs-health-services": "Microscope",
   "tcb-family-card": "CreditCard",
