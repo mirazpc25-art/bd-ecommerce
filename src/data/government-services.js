@@ -2286,10 +2286,543 @@ const serviceCorrections = {
   }
 };
 
+const serviceCompliance = {
+  "nid": {
+    "feeInfo": "নতুন ভোটার নিবন্ধন: বিনামূল্যে। NID সংশোধন, রিইস্যু বা বিতরণ-সংক্রান্ত ফি আবেদন ও ডেলিভারির ধরন অনুযায়ী নির্বাচন কমিশনের ফি ক্যালকুলেটরে হিসাব হবে; এখানে অনুমানভিত্তিক অঙ্ক দেওয়া হয়নি।",
+    "feeSourceUrl": "https://services.nidw.gov.bd/nid-pub/faq",
+    "eligibilityInfo": "বাংলাদেশি নাগরিক যিনি এখনো ভোটার/NID নিবন্ধিত নন তিনি নতুন নিবন্ধনের আবেদন করতে পারেন; NID FAQ অনুযায়ী ১০ বছর বা তার বেশি বয়সে আবেদন প্রক্রিয়া শুরু করা যায়, তবে ভোটার তালিকায় অন্তর্ভুক্তির বয়স-শর্ত আলাদা। সংশোধন/রিইস্যুর জন্য আগে থেকেই নিবন্ধিত হতে হবে।",
+    "eligibilitySourceUrl": "https://services.nidw.gov.bd/nid-pub/faq"
+  },
+  "birth-registration": {
+    "feeInfo": "নিবন্ধনের সময়সীমা, বয়স, দেশ/বিদেশে আবেদন এবং সেবার ধরন অনুযায়ী ফি নির্ধারিত। BDRIS-এর ‘জন্ম ও মৃত্যু নিবন্ধন ফি’ সরকারি তালিকা দেখে আবেদন শুরুর আগে অঙ্ক নিশ্চিত করুন।",
+    "feeSourceUrl": "https://orgbdr.gov.bd/site/page/জন্ম-মৃত্যু-নিবন্ধন-ফি",
+    "eligibilityInfo": "বাংলাদেশে জন্মগ্রহণকারী বা বাংলাদেশের আইনে নিবন্ধনযোগ্য ব্যক্তির জন্মতথ্য, অথবা মৃত ব্যক্তির মৃত্যু তথ্য নিবন্ধনযোগ্য হলে সংশ্লিষ্ট স্থানীয় নিবন্ধকের কাছে আবেদন করা যায়; একই ব্যক্তির একাধিক নিবন্ধন করা যাবে না।",
+    "eligibilitySourceUrl": "https://orgbdr.gov.bd/site/page/জন্ম-মৃত্যু-নিবন্ধন-ফি"
+  },
+  "e-passport": {
+    "feeInfo": "বাংলাদেশে VAT-সহ ৪৮ পৃষ্ঠা/৫ বছর: Regular ৳৪,০২৫, Express ৳৬,৩২৫, Super Express ৳৮,৬২৫; ৪৮ পৃষ্ঠা/১০ বছর: ৳৫,৭৫০/৳৮,০৫০/৳১০,৩৫০। ৬৪ পৃষ্ঠা/৫ বছর: ৳৬,৩২৫/৳৮,৬২৫/৳১২,০৭৫; ৬৪ পৃষ্ঠা/১০ বছর: ৳৮,০৫০/৳১০,৩৫০/৳১৩,৮০০। আবেদন ধরন ও বিশেষ সুবিধা অনুযায়ী পোর্টালের চূড়ান্ত অঙ্ক মিলিয়ে নিন।",
+    "feeSourceUrl": "https://epassport.gov.bd/instructions/passport-fees",
+    "eligibilityInfo": "বাংলাদেশি নাগরিক; পরিচয়পত্রের ধরন বয়সভেদে: ১৮ বছরের নিচে অনলাইন BRC English Version, ১৮–২০ বছরে NID বা BRC, ২০ বছরের বেশি হলে সাধারণত NID আবশ্যক।",
+    "eligibilitySourceUrl": "https://epassport.gov.bd/instructions/passport-fees"
+  },
+  "e-tin": {
+    "feeInfo": "e-TIN নিবন্ধন/সনদ ইস্যুর জন্য NBR-এর অনলাইন নিবন্ধন সেবায় আবেদন ফি নেই। কর পরিশোধ বা রিটার্ন দাখিলের বাধ্যবাধকতা আলাদা বিষয়।",
+    "feeSourceUrl": "https://nbr.gov.bd/faq/income-tax-faq/e-services",
+    "eligibilityInfo": "আয়কর আইন অনুযায়ী TIN প্রয়োজন এমন ব্যক্তি/প্রতিষ্ঠান, করদাতা, ব্যবসা বা নির্ধারিত আর্থিক/আইনগত কাজে TIN প্রয়োজন এমন আবেদনকারী। করযোগ্যতা ও রিটার্ন বাধ্যবাধকতা আলাদাভাবে যাচাই করতে হবে।",
+    "eligibilitySourceUrl": "https://nbr.gov.bd/faq/income-tax-faq/e-services"
+  },
+  "trade-license": {
+    "feeInfo": "একক জাতীয় ফি নেই। সিটি কর্পোরেশন/পৌরসভা/ইউনিয়ন পরিষদ, ব্যবসার ধরন, অবস্থান, সাইনবোর্ড ও অন্যান্য স্থানীয় চার্জ অনুযায়ী ফি নির্ধারিত হয়। আবেদন ফর্মে তৈরি হওয়া সরকারি চালান/বিলই চূড়ান্ত।",
+    "feeSourceUrl": "https://investbangladesh.gov.bd/faq",
+    "eligibilityInfo": "বাংলাদেশে নির্দিষ্ট ঠিকানায় বৈধ ব্যবসা পরিচালনাকারী মালিক/প্রতিষ্ঠান সংশ্লিষ্ট সিটি কর্পোরেশন, পৌরসভা বা ইউনিয়ন পরিষদে আবেদন করতে পারেন; লাইসেন্সটি ব্যবসার ঠিকানা ও ধরন-নির্ভর।",
+    "eligibilitySourceUrl": "https://investbangladesh.gov.bd/faq"
+  },
+  "land-mutation-khatian": {
+    "feeInfo": "সরকারি নির্ধারিত নামজারি ফি: আবেদন কোর্ট ফি ৳২০ + নোটিশ জারি ৳৫০ + অনুমোদনের পর DCR ৳১,১০০ = মোট ৳১,১৭০। রিভিউ বা অতিরিক্ত সেবার ক্ষেত্রে আলাদা নিয়ম থাকতে পারে।",
+    "feeSourceUrl": "https://mutation.land.gov.bd/nirdeshika",
+    "eligibilityInfo": "দলিল/উত্তরাধিকার/আদালতের আদেশসহ বৈধভাবে জমির মালিকানা বা স্বত্ব পরিবর্তন হয়েছে এমন ব্যক্তি বা আইনগত প্রতিনিধি নামজারির আবেদন করতে পারেন।",
+    "eligibilitySourceUrl": "https://mutation.land.gov.bd/nirdeshika"
+  },
+  "income-tax-return": {
+    "feeInfo": "e-Return অনলাইনে রিটার্ন জমা দেওয়ার জন্য আলাদা আবেদন ফি নেই। তবে করদাতার আয়, সম্পদ, কর-রেয়াত ও করবর্ষ অনুযায়ী আয়কর/সারচার্জ প্রযোজ্য হতে পারে।",
+    "feeSourceUrl": "https://nbr.gov.bd/faq/income-tax-faq/e-services/ban",
+    "eligibilityInfo": "আয়কর আইনে করদাতা, বাধ্যতামূলক রিটার্ন দাখিলকারী শ্রেণি বা TIN/নির্দিষ্ট সেবা/লেনদেনের জন্য রিটার্ন জমা দিতে বাধ্য ব্যক্তি/প্রতিষ্ঠান।",
+    "eligibilitySourceUrl": "https://nbr.gov.bd/faq/income-tax-faq/e-services/ban"
+  },
+  "driving-license": {
+    "feeInfo": "BRTA-এর প্রকাশিত ফি-তালিকায় Learner: ১ ক্যাটাগরি ৳৩৪৫, ২ ক্যাটাগরি ৳৫১৮; Smart Card: অপেশাদার ৳২,৩০০, পেশাদার ৳১,৪৩৮ উল্লেখ আছে। নবায়ন/জরিমানা/অন্যান্য সেবায় আলাদা হিসাব; BSP-এর পেমেন্ট স্ক্রিনের অঙ্কই চূড়ান্ত।",
+    "feeSourceUrl": "https://bsp.brta.gov.bd/drivingLicense?lan=bn",
+    "eligibilityInfo": "অপেশাদার লাইসেন্সের জন্য ন্যূনতম ১৮ বছর এবং পেশাদার লাইসেন্সের জন্য ন্যূনতম ২১ বছর বয়স; মেডিকেল, প্রশিক্ষণ ও দক্ষতা পরীক্ষার শর্ত পূরণ করতে হবে।",
+    "eligibilitySourceUrl": "https://bsp.brta.gov.bd/drivingLicense?lan=bn"
+  },
+  "police-clearance": {
+    "feeInfo": "আবেদন ফি ৳১,৫০০। ২১ ডিসেম্বর ২০২৬ থেকে ১৫% VAT ৳২২৫ যোগ হয়ে মোট ৳১,৭২৫; অনলাইন পেমেন্ট মাধ্যমের সার্ভিস চার্জ অতিরিক্ত হতে পারে।",
+    "feeSourceUrl": "https://pcc.police.gov.bd/",
+    "eligibilityInfo": "নিজের বা অন্যের পক্ষে আবেদনকারী; বাংলাদেশি পাসপোর্টধারীর ক্ষেত্রে পাসপোর্ট ও বর্তমান ঠিকানার পুলিশি যাচাই প্রয়োজন। বিদেশে থাকা বাংলাদেশি ও বিদেশি নাগরিকের জন্য আলাদা নথি-শর্ত আছে।",
+    "eligibilitySourceUrl": "https://pcc.police.gov.bd/"
+  },
+  "land-development-tax": {
+    "feeInfo": "একক ফি নয়; জমির শ্রেণি, ব্যবহার, পরিমাণ, অবস্থান ও প্রযোজ্য মওকুফ অনুযায়ী LDTax পোর্টালে হোল্ডিংভিত্তিক হিসাব তৈরি হয়। কৃষিনির্ভর ব্যক্তি/পরিবারের মোট কৃষিজমি ২৫ বিঘা পর্যন্ত হলে আইনে নির্দিষ্ট শর্তে কর মওকুফ রয়েছে।",
+    "feeSourceUrl": "https://ldtax.gov.bd/",
+    "eligibilityInfo": "জমির মালিক/সহ-মালিক বা বৈধ প্রতিনিধি হোল্ডিং নিবন্ধন ও ভূমি উন্নয়ন কর দিতে পারেন; করের পরিমাণ জমির শ্রেণি, ব্যবহার, এলাকা ও আইনি মওকুফের ওপর নির্ভর করে।",
+    "eligibilitySourceUrl": "https://ldtax.gov.bd/"
+  },
+  "online-gd": {
+    "feeInfo": "অনলাইন GD দাখিলের জন্য আলাদা আবেদন ফি সরকারি পোর্টালে উল্লেখ নেই। কোনো জরিমানা/ক্ষতিপূরণ বা অন্য সেবা-ফি থাকলে তা পৃথক বিষয়।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "বাংলাদেশ পুলিশের অনলাইন GD পোর্টালে সমর্থিত ধরনের ঘটনা/হারানো বা অভিযোগের ক্ষেত্রে নাগরিক আবেদন করতে পারেন; তাৎক্ষণিক বিপদ, গুরুতর অপরাধ বা জরুরি ঘটনায় সরাসরি থানা/৯৯৯-এ যোগাযোগ করতে হবে।",
+    "eligibilitySourceUrl": null
+  },
+  "fire-license": {
+    "feeInfo": "প্রতিষ্ঠানের ধরন, আয়তন, ঝুঁকি ও লাইসেন্স শ্রেণি অনুযায়ী ফি নির্ধারিত; অনলাইন আবেদন/চালানে প্রদর্শিত Fire Service-এর অঙ্কই চূড়ান্ত।",
+    "feeSourceUrl": null
+  },
+  "mygov-services": {
+    "feeInfo": "myGov-এ একক ফি নেই। প্রতিটি সেবার নিজস্ব তথ্যপৃষ্ঠায় ‘সেবার মূল্য’ ও এ-চালান/অনলাইন পেমেন্টের অঙ্ক দেখানো হয়; কিছু সেবা বিনামূল্যে।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "myGov-এ তালিকাভুক্ত নির্দিষ্ট সেবার জন্য সংশ্লিষ্ট সেবার শর্ত পূরণকারী নাগরিক/প্রতিষ্ঠান আবেদন করতে পারেন; সব সেবা সবার জন্য নয়।",
+    "eligibilitySourceUrl": null
+  },
+  "smart-nagarik-seba": {
+    "feeInfo": "myGov/সংশ্লিষ্ট দপ্তরের প্রতিটি সেবার ফি আলাদা; নির্দিষ্ট সেবা নির্বাচন না করে একক ফি বলা যায় না।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "myGov-এ নির্দিষ্ট সেবার আবেদনকারী হিসেবে দপ্তর-নির্ধারিত পরিচয়, অবস্থান, প্রতিষ্ঠান বা যোগ্যতার শর্ত পূরণ করতে হবে।",
+    "eligibilitySourceUrl": null
+  },
+  "passport-status": {
+    "feeInfo": "আবেদনের স্ট্যাটাস দেখা বিনামূল্যে; পাসপোর্ট ইস্যু/রি-ইস্যুর ফি আলাদা এবং e-Passport fee table অনুযায়ী।",
+    "feeSourceUrl": "https://epassport.gov.bd/instructions/passport-fees",
+    "eligibilityInfo": "যিনি ই-পাসপোর্ট আবেদন জমা দিয়েছেন এবং Application ID/OID বা প্রয়োজনীয় ট্র্যাকিং তথ্য আছে, তিনি নিজের আবেদন-অবস্থা দেখতে পারবেন।",
+    "eligibilitySourceUrl": "https://epassport.gov.bd/instructions/passport-fees"
+  },
+  "police-complaint": {
+    "feeInfo": "সাধারণ অভিযোগ/তথ্য জানাতে আলাদা সরকারি আবেদন ফি পোর্টালে উল্লেখ নেই। PCC বা আদালত-সম্পর্কিত সেবা এর অন্তর্ভুক্ত নয়।",
+    "feeSourceUrl": null
+  },
+  "vat-online": {
+    "feeInfo": "NBR-এর VAT/BIN নিবন্ধন ও তালিকাভুক্তির আবেদন বিনামূল্যে। তবে করদাতার বার্ষিক টার্নওভার অনুযায়ী VAT/Turnover Tax ও রিটার্ন-সংক্রান্ত দায় আলাদা; আবেদনকালে বর্তমান NBR নির্দেশনা দেখুন।",
+    "feeSourceUrl": "https://nbr.gov.bd/taxtypes/vat-compliance-guides/details/6/eng",
+    "eligibilityInfo": "NBR-এর VAT FAQ অনুযায়ী অর্থনৈতিক কার্যক্রমের বার্ষিক টার্নওভার নির্ধারিত সীমা অতিক্রম করলে VAT registration বা turnover-tax enlistment প্রয়োজন; ব্যবসার প্রকৃতি ও বর্তমান সংশোধিত সীমা NBR-এ যাচাই করতে হবে।",
+    "eligibilitySourceUrl": "https://nbr.gov.bd/taxtypes/vat-compliance-guides/details/6/eng"
+  },
+  "trade-mark-registration": {
+    "feeInfo": "ট্রেডমার্ক ফি শ্রেণি, আবেদন, জার্নাল, নিবন্ধন ও নবায়নের ধাপ অনুযায়ী আলাদা। DPDT-এর বর্তমান ফি-তালিকা/এ-চালান ছাড়া নির্দিষ্ট মোট অঙ্ক ধরে নেবেন না।",
+    "feeSourceUrl": "https://dpdt.gov.bd/"
+  },
+  "company-registration": {
+    "feeInfo": "RJSC eBRS-এ নামের ছাড়পত্র সাধারণত প্রতি নাম ৳৫০০ + ১৫% VAT = ৳৫৭৫ (সোসাইটি ৳২,০০০ + VAT)। কোম্পানির নিবন্ধন ফি অনুমোদিত মূলধন ও সত্তার ধরনভেদে; স্ট্যাম্প ডিউটি ও কপি ফি অতিরিক্ত। eBRS-এর Fees পৃষ্ঠা/Calculator-এ চূড়ান্ত অঙ্ক দেখুন।",
+    "feeSourceUrl": "https://ebrs.rjsc.gov.bd/public/fees",
+    "eligibilityInfo": "কোম্পানি/সত্তা RJSC-তে নিবন্ধন করতে ইচ্ছুক উদ্যোক্তা/প্রতিষ্ঠাতা; সত্তার ধরন (Private/Public/OPC/Partnership/Society ইত্যাদি), নামের ছাড়পত্র ও আইনগত দলিলের শর্ত পূরণ করতে হবে।",
+    "eligibilitySourceUrl": "https://ebrs.rjsc.gov.bd/public/fees"
+  },
+  "driving-license-renewal": {
+    "feeInfo": "নবায়ন ফি লাইসেন্সের পেশাদার/অপেশাদার ধরন, মেয়াদোত্তীর্ণের সময় ও জরিমানার ওপর নির্ভর করে। BSP-এর Fee Calculator/পেমেন্ট চালানই চূড়ান্ত।",
+    "feeSourceUrl": null
+  },
+  "vehicle-registration": {
+    "feeInfo": "যানবাহনের ধরন, সিসি/ওজন, আসন, মালিকানা ও অন্যান্য চার্জ অনুযায়ী BRTA BSP ফি ক্যালকুলেট করে; একক ফি নেই।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "বাংলাদেশে নিবন্ধনযোগ্য মোটরযানের মালিক/আমদানিকারক বা অনুমোদিত প্রতিনিধি; যানবাহনের শ্রেণি, মালিকানা ও আমদানি/কর-সংক্রান্ত কাগজপত্র লাগবে।",
+    "eligibilitySourceUrl": null
+  },
+  "vehicle-tax-token": {
+    "feeInfo": "যানবাহনের শ্রেণি, ওজন/সিসি, করের মেয়াদ ও প্রযোজ্য সারচার্জ অনুযায়ী BSP-তে হিসাব হয়।",
+    "feeSourceUrl": null
+  },
+  "birth-certificate-verification": {
+    "feeInfo": "সনদ যাচাই অনলাইনে বিনামূল্যে। নতুন নিবন্ধন, সংশোধন বা পুনর্মুদ্রণের ফি আলাদা।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "জন্ম নিবন্ধন নম্বর ও জন্মতারিখ জানা যে কেউ সনদের রেকর্ড অনলাইনে যাচাই করতে পারেন।",
+    "eligibilitySourceUrl": null
+  },
+  "death-registration": {
+    "feeInfo": "মৃত্যুর তথ্য নিবন্ধনের সময়সীমা ও আবেদন পরিস্থিতি অনুযায়ী সরকারি ফি প্রযোজ্য হতে পারে; BDRIS-এর সরকারি ফি তালিকা দেখুন।",
+    "feeSourceUrl": "https://bdris.gov.bd/",
+    "eligibilityInfo": "মৃত ব্যক্তির আইনগত তথ্যদাতা/নিকটাত্মীয়/নির্ধারিত ব্যক্তি বা প্রতিনিধি সংশ্লিষ্ট নিবন্ধকের কাছে মৃত্যু নিবন্ধনের আবেদন করতে পারেন।",
+    "eligibilitySourceUrl": "https://bdris.gov.bd/"
+  },
+  "land-record-correction": {
+    "feeInfo": "খতিয়ান সংশোধনের আবেদন ফি সরকারি ভূমি-সেবা তালিকায় ৳২০ উল্লেখ আছে; সংশোধনের আদেশ/অন্যান্য নথি ও প্রযোজ্য সেবার ফি আলাদা হতে পারে।",
+    "feeSourceUrl": "https://lsg-portal.land.gov.bd/vumisheba-fee"
+  },
+  "e-porcha": {
+    "feeInfo": "অনলাইন কপি, সার্টিফাইড কপি, ডাকযোগে সরবরাহ ও মৌজা ম্যাপের ফি আলাদা। ২০২৬ সালের ফি-তালিকায় বিভিন্ন কপির অঙ্কে উৎসভেদে পার্থক্য দেখা যায়; পোর্টালে প্রদর্শিত সর্বশেষ চালানকে চূড়ান্ত ধরুন।",
+    "feeSourceUrl": "https://lsg-portal.land.gov.bd/vumisheba-fee",
+    "eligibilityInfo": "সংশ্লিষ্ট মৌজার খতিয়ান/পর্চা প্রয়োজন এমন ব্যক্তি আবেদন করতে পারেন; মালিকানা/স্বার্থ প্রমাণের প্রয়োজনীয়তা কপির ধরন ও সেবাভেদে আলাদা।",
+    "eligibilitySourceUrl": "https://lsg-portal.land.gov.bd/vumisheba-fee"
+  },
+  "land-holding-tax": {
+    "feeInfo": "সিটি কর্পোরেশন/পৌরসভা/স্থানীয় কর্তৃপক্ষ, হোল্ডিংয়ের মূল্যায়ন, ব্যবহার ও বকেয়া অনুযায়ী ফি/কর নির্ধারিত; সংশ্লিষ্ট স্থানীয় কর্তৃপক্ষের বিলই চূড়ান্ত।",
+    "feeSourceUrl": "https://bangladesh.gov.bd/"
+  },
+  "utility-bill": {
+    "feeInfo": "বিদ্যুৎ বিল ব্যবহার, মিটার/গ্রাহক শ্রেণি, ট্যারিফ ও কর অনুযায়ী; নির্দিষ্ট গ্রাহক হিসাবের বিলই চূড়ান্ত।",
+    "feeSourceUrl": null
+  },
+  "passport-fee-payment": {
+    "feeInfo": "ফি e-Passport-এর পৃষ্ঠা, মেয়াদ ও ডেলিভারি গতির ওপর নির্ভর করে; উপরের e-Passport সরকারি ফি-তালিকা থেকে বর্তমান অঙ্ক যাচাই করুন।",
+    "feeSourceUrl": "https://epassport.gov.bd/instructions/passport-fees"
+  },
+  "student-scholarship": {
+    "feeInfo": "আবেদন/উপবৃত্তি প্রাপ্তির জন্য সরকারি আবেদন ফি নেই বলে সংশ্লিষ্ট ট্রাস্টের নির্দেশনায় উল্লেখ আছে; যোগ্যতা ও অর্থের পরিমাণ কর্মসূচিভেদে আলাদা।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "প্রধানমন্ত্রীর শিক্ষা সহায়তা ট্রাস্টের নির্দিষ্ট কর্মসূচিতে তালিকাভুক্ত শিক্ষা স্তরের নিয়মিত দরিদ্র ও মেধাবী শিক্ষার্থী; আয়, উপস্থিতি, জমি/অন্যান্য শর্ত কর্মসূচিভেদে প্রযোজ্য।",
+    "eligibilitySourceUrl": null
+  },
+  "university-admission": {
+    "feeInfo": "GST গুচ্ছের ভর্তি আবেদন ফি প্রতি শিক্ষাবর্ষের ভর্তি বিজ্ঞপ্তিতে নির্ধারিত হয়; বর্তমান বিজ্ঞপ্তি ও পেমেন্ট স্ক্রিনের অঙ্কই চূড়ান্ত।",
+    "feeSourceUrl": "https://gstadmission.ac.bd/",
+    "eligibilityInfo": "GST সমন্বিত ভর্তি বিজ্ঞপ্তিতে নির্ধারিত পাসের সাল, বিভাগ, GPA ও অন্যান্য শর্ত পূরণকারী শিক্ষার্থী; কেবল অংশগ্রহণকারী GST বিশ্ববিদ্যালয়ের জন্য।",
+    "eligibilitySourceUrl": "https://gstadmission.ac.bd/"
+  },
+  "maternity-allowance": {
+    "feeInfo": "ভাতা আবেদন/উপকারভোগী নির্বাচন বিনামূল্যে; মাসিক ভাতার পরিমাণ ও যোগ্যতা চলতি সরকারি কর্মসূচি/নীতিমালা অনুযায়ী।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "চলতি মাতৃত্বকালীন ভাতা কর্মসূচির দরিদ্র/ঝুঁকিপূর্ণ গর্ভবতী নারী, নির্ধারিত বয়স, আয়, বসবাস ও পূর্বে একই সুবিধা গ্রহণ-সংক্রান্ত শর্ত অনুযায়ী নির্বাচিত হন।",
+    "eligibilitySourceUrl": null
+  },
+  "old-age-allowance": {
+    "feeInfo": "ভাতা আবেদন বিনামূল্যে; বয়স, আয়, স্থানীয় স্থায়ী বাসিন্দা ও অন্য ভাতা গ্রহণ-সংক্রান্ত শর্ত DSS-এর চলতি নীতিমালা অনুযায়ী।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "DSS নীতিমালায় নির্ধারিত বয়স, আর্থিক অসচ্ছলতা, স্থায়ী বসবাস, অগ্রাধিকার ও অন্য সরকারি ভাতা না পাওয়ার শর্ত পূরণকারী প্রবীণ ব্যক্তি।",
+    "eligibilitySourceUrl": null
+  },
+  "railway-e-ticket": {
+    "feeInfo": "টিকিটের ভাড়া রুট, শ্রেণি, দূরত্ব ও আসনভেদে; অনলাইন সার্ভিস চার্জ থাকলে বুকিংয়ের আগে পোর্টালে দেখানো হয়।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "বাংলাদেশ রেলওয়ের রুটে যাত্রা করতে ইচ্ছুক যাত্রী; টিকিট ক্রয়ে বৈধ পরিচয়/মোবাইল ও প্রযোজ্য যাত্রী-শ্রেণির নিয়ম মানতে হবে।",
+    "eligibilitySourceUrl": null
+  },
+  "brta-vehicle-fitness": {
+    "feeInfo": "ফিটনেস ফি যানবাহনের ধরন, ওজন, বয়স ও প্রযোজ্য নবায়ন/পরিদর্শন অনুযায়ী BSP-তে হিসাব হয়।",
+    "feeSourceUrl": null
+  },
+  "brta-route-permit": {
+    "feeInfo": "রুট পারমিট ফি যানবাহন, রুট, মেয়াদ ও অনুমোদনের ধরন অনুযায়ী BRTA-এর নির্ধারিত চালানে পরিশোধ করতে হয়।",
+    "feeSourceUrl": null
+  },
+  "traffic-e-challan": {
+    "feeInfo": "চালানের অঙ্ক সংশ্লিষ্ট ট্রাফিক আইনভঙ্গ/মামলা ও আদালত/কর্তৃপক্ষের আদেশ অনুযায়ী; মূল চালান/পেমেন্ট পোর্টালে প্রদর্শিত অঙ্কই চূড়ান্ত।",
+    "feeSourceUrl": null
+  },
+  "desco-bill": {
+    "feeInfo": "গ্রাহকের মিটার রিডিং, ট্যারিফ, ডিমান্ড চার্জ, VAT ও বকেয়া অনুযায়ী বিল হয়; গ্রাহক পোর্টালের বিলই চূড়ান্ত।",
+    "feeSourceUrl": null
+  },
+  "dpdc-new-connection": {
+    "feeInfo": "সংযোগের ধরন, লোড, ক্যাটাগরি, জামানত, মিটার ও অবকাঠামো অনুযায়ী ফি/জামানত নির্ধারিত; DPDC-এর আবেদন-পরবর্তী ডিমান্ড নোটই চূড়ান্ত।",
+    "feeSourceUrl": null
+  },
+  "titas-gas-bill": {
+    "feeInfo": "গ্রাহক শ্রেণি, মিটার/নির্ধারিত বিলিং পদ্ধতি, ব্যবহার ও বকেয়া অনুযায়ী; তিতাসের বিল/চালানই চূড়ান্ত।",
+    "feeSourceUrl": null
+  },
+  "dhaka-wasa-bill": {
+    "feeInfo": "মিটার রিডিং/গ্রাহক শ্রেণি, পানির ব্যবহার, সারচার্জ ও বকেয়া অনুযায়ী; ঢাকা ওয়াসার গ্রাহক বিলই চূড়ান্ত।",
+    "feeSourceUrl": null
+  },
+  "dncrp-consumer-complaint": {
+    "feeInfo": "ভোক্তা অধিকার সংরক্ষণ অধিদপ্তরে অভিযোগ দাখিল বিনামূল্যে; অভিযোগের সমর্থনে ক্রয়রসিদ/প্রমাণ প্রয়োজন।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "পণ্য/সেবা ক্রয়ের ফলে ভোক্তা অধিকার লঙ্ঘনের শিকার ভোক্তা বা আইনসম্মত প্রতিনিধি; অভিযোগের সময়সীমা ও প্রমাণের শর্ত মানতে হবে।",
+    "eligibilitySourceUrl": null
+  },
+  "information-commission-rti": {
+    "feeInfo": "তথ্য অধিকার আবেদনে প্রযোজ্য আবেদন ফি/প্রতি পৃষ্ঠার কপি ফি তথ্যের ধরন ও বিধিমালা অনুযায়ী; সংশ্লিষ্ট কর্তৃপক্ষের নির্ধারিত ফি/চালান যাচাই করুন।",
+    "feeSourceUrl": null
+  },
+  "legal-aid-application": {
+    "feeInfo": "সরকারি আইনগত সহায়তা যোগ্য আবেদনকারীর জন্য বিনামূল্যে; আর্থিক অসচ্ছলতা/অসহায়ত্ব ও আইনগত সহায়তা নীতিমালার শর্তে যোগ্যতা নির্ধারিত হয়।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "আর্থিক অসচ্ছলতা, দারিদ্র্য, অসহায়ত্ব বা আইনে নির্ধারিত সামাজিক-অর্থনৈতিক কারণে নিজ খরচে বিচার/আইনি সহায়তা নিতে অক্ষম যোগ্য ব্যক্তি।",
+    "eligibilitySourceUrl": null
+  },
+  "court-case-status": {
+    "feeInfo": "মামলার Cause List/অবস্থা অনলাইনে দেখা বিনামূল্যে; নকল/সার্টিফায়েড কপি বা অন্যান্য আদালতীয় আবেদনে পৃথক ফি প্রযোজ্য।",
+    "feeSourceUrl": null
+  },
+  "education-board-certificate": {
+    "feeInfo": "সনদ, নম্বরপত্র, সংশোধন, সত্যায়ন বা পুনঃনকলের ফি বোর্ড, পরীক্ষা ও সেবার ধরন অনুযায়ী; সংশ্লিষ্ট বোর্ডের বর্তমান ফি তালিকা দেখুন।",
+    "feeSourceUrl": null
+  },
+  "bteb-certificate-verification": {
+    "feeInfo": "অনলাইন যাচাইয়ের ফি সেবা/বোর্ডের নির্দেশনা অনুযায়ী; সনদ/নম্বরপত্রের নকল বা সংশোধনে আলাদা ফি প্রযোজ্য।",
+    "feeSourceUrl": null
+  },
+  "widow-allowance": {
+    "feeInfo": "ভাতা আবেদন বিনামূল্যে; বিধবা/স্বামী নিগৃহীতা পরিচয়, আর্থিক অবস্থা, বয়স/অগ্রাধিকার ও অন্য ভাতা-সংক্রান্ত শর্ত DSS-এর চলতি নীতিমালা অনুযায়ী।",
+    "feeSourceUrl": null
+  },
+  "vulnerable-women-vwb": {
+    "feeInfo": "VWB উপকারভোগী নির্বাচন বিনামূল্যে; দরিদ্র/ঝুঁকিপূর্ণ নারী, স্থানীয় তালিকা, পরিবার ও কর্মসূচির বর্তমান নির্বাচনী শর্ত প্রযোজ্য।",
+    "feeSourceUrl": null
+  },
+  "agriculture-farmer-card": {
+    "feeInfo": "কৃষক নিবন্ধন/কার্ড বা প্রণোদনা আবেদন বিনামূল্যে বা প্রকল্পভিত্তিক; উপজেলা কৃষি অফিসের চলতি কর্মসূচি ও যোগ্যতা যাচাই করতে হবে।",
+    "feeSourceUrl": null
+  },
+  "fisheries-services": {
+    "feeInfo": "হ্যাচারি, মৎস্যখাদ্য, খামার বা পরীক্ষণভেদে ফি আলাদা; সংশ্লিষ্ট মৎস্য অধিদপ্তরের ই-সেবা/চালানে প্রদর্শিত অঙ্কই চূড়ান্ত।",
+    "feeSourceUrl": "https://erp.fisheries.gov.bd/"
+  },
+  "livestock-farm-services": {
+    "feeInfo": "লাইসেন্স/খামার নিবন্ধন/নবায়ন ফি কার্যক্রম ও শ্রেণিভেদে আলাদা; DLS e-Trade Portal-এ আবেদন অনুযায়ী ফি দেখানো হয়।",
+    "feeSourceUrl": "https://etrade.dls.gov.bd/"
+  },
+  "e-gp-tender-registration": {
+    "feeInfo": "বাংলাদেশি Tenderer/Consultant নিবন্ধন ৳৫,০০০ এবং বার্ষিক নবায়ন ৳২,০০০; আন্তর্জাতিকের জন্য নিবন্ধন ৳১২,০০০ ও নবায়ন ৳৫,০০০। Individual Consultant-এর ক্ষেত্রে e-GP FAQ অনুযায়ী নিবন্ধন/নবায়ন ফি প্রযোজ্য নয়। Tender document fee আলাদা।",
+    "feeSourceUrl": "https://www.eprocure.gov.bd/FAQ.jsp",
+    "eligibilityInfo": "সরকারি ই-জিপি দরপত্রে অংশ নিতে চাওয়া বৈধ বাংলাদেশি প্রতিষ্ঠান/ঠিকাদার/পরামর্শক বা অনুমোদিত Individual Consultant; ট্রেড লাইসেন্স, TIN, VAT/BIN ও প্রতিষ্ঠানের নথি প্রযোজ্য।",
+    "eligibilitySourceUrl": "https://www.eprocure.gov.bd/FAQ.jsp"
+  },
+  "voter-area-change": {
+    "feeInfo": "ভোটার এলাকা স্থানান্তরের জন্য আলাদা ফি আছে কি না আবেদন ধরন অনুযায়ী NID পোর্টালের ফি ক্যালকুলেটর/আবেদন স্ক্রিনে যাচাই করুন; অনুমান করে অঙ্ক দেওয়া হয়নি।",
+    "feeSourceUrl": null
+  },
+  "national-id-smart-card-collection": {
+    "feeInfo": "স্মার্ট কার্ড বিতরণ/সংগ্রহের জন্য আলাদা সংগ্রহ ফি পোর্টালে উল্লেখ নেই; হারানো/পুনঃইস্যু বা সংশোধনের ফি আলাদা হতে পারে।",
+    "feeSourceUrl": null
+  },
+  "birth-registration-correction": {
+    "feeInfo": "সংশোধনের ধরন, জন্মতারিখ/নাম/অন্যান্য তথ্য ও নিবন্ধনের অবস্থাভেদে ফি; BDRIS-এর সরকারি ফি তালিকা ও আবেদন ফর্মে প্রদর্শিত অঙ্ক দেখুন।",
+    "feeSourceUrl": "https://bdris.gov.bd/"
+  },
+  "death-certificate-verification": {
+    "feeInfo": "মৃত্যু নিবন্ধন সনদ অনলাইনে যাচাই বিনামূল্যে; নতুন নিবন্ধন, সংশোধন বা পুনর্মুদ্রণ ফি আলাদা।",
+    "feeSourceUrl": "https://everify.bdris.gov.bd/"
+  },
+  "marriage-registration": {
+    "feeInfo": "মুসলিম বিবাহ নিবন্ধনে দেনমোহরের প্রতি ৳১,০০০ বা অংশের জন্য ৳১০; সর্বনিম্ন ৳১০০ ও সর্বোচ্চ ৳৪,০০০। অন্যান্য ধর্ম/আইন ও অতিরিক্ত সেবায় আলাদা বিধি প্রযোজ্য।",
+    "feeSourceUrl": "https://www.old.lawjusticediv.gov.bd/static/marriage_registration.php",
+    "eligibilityInfo": "মুসলিম আইনে সম্পাদিত বিবাহ সংশ্লিষ্ট লাইসেন্সধারী নিকাহ রেজিস্ট্রারের মাধ্যমে নিবন্ধনযোগ্য; বর-কনের বয়স ও আইনগত সম্মতির শর্ত মানতে হবে। অন্যান্য ধর্মে সংশ্লিষ্ট ব্যক্তিগত আইন ও নিবন্ধক প্রযোজ্য।",
+    "eligibilitySourceUrl": "https://www.old.lawjusticediv.gov.bd/static/marriage_registration.php"
+  },
+  "divorce-registration": {
+    "feeInfo": "মুসলিম বিবাহ ও তালাক নিবন্ধনের জন্য পুরোনো সরকারি প্রকাশিত তালিকায় তালাক নিবন্ধন ফি ৳২০০ উল্লেখ আছে; বর্তমান বিধি/নিকাহ রেজিস্ট্রারের সরকারি রসিদে অঙ্ক নিশ্চিত করুন।",
+    "feeSourceUrl": "https://www.old.lawjusticediv.gov.bd/static/marriage_registration.php",
+    "eligibilityInfo": "প্রযোজ্য ব্যক্তিগত আইন অনুযায়ী বিবাহবিচ্ছেদ/তালাকের নোটিশ বা নিবন্ধন করতে আইনগতভাবে সংশ্লিষ্ট স্বামী/স্ত্রী বা অনুমোদিত প্রতিনিধি আবেদন করবেন; নোটিশ ও অপেক্ষাকাল/প্রক্রিয়া আইননির্ভর।",
+    "eligibilitySourceUrl": "https://www.old.lawjusticediv.gov.bd/static/marriage_registration.php"
+  },
+  "citizenship-certificate": {
+    "feeInfo": "সনদ ফি স্থানীয় কর্তৃপক্ষ ও সেবা-এলাকাভেদে আলাদা; myGov-এ নির্দিষ্ট অফিসের সেবা নির্বাচন করে ফি দেখুন।",
+    "feeSourceUrl": null
+  },
+  "warish-certificate": {
+    "feeInfo": "ওয়ারিশ সনদের ফি ইউনিয়ন পরিষদ/পৌরসভা/সিটি কর্পোরেশন ও স্থানীয় সেবা-তালিকা অনুযায়ী; কোনো একক জাতীয় ফি নেই।",
+    "feeSourceUrl": null
+  },
+  "rajuk-building-plan-approval": {
+    "feeInfo": "নকশা/ভবনের আয়তন, ধরন ও অনুমোদনের শ্রেণি অনুযায়ী ফি; ECPS-এ অনলাইন পেমেন্টের আগে হিসাব দেখায়।",
+    "feeSourceUrl": "https://ecps.gov.bd/permits/construction-permit/cp-checklist/",
+    "eligibilityInfo": "রাজউকের আওতাধীন এলাকায় জমির মালিক/আইনগত প্রতিনিধি, অথবা মালিকের অনুমোদিত পেশাজীবী/ডেভেলপার; জমির ব্যবহার, রাস্তা, নকশা ও বিধিমালার শর্ত পূরণ করতে হবে।",
+    "eligibilitySourceUrl": "https://ecps.gov.bd/permits/construction-permit/cp-checklist/"
+  },
+  "rajuk-occupancy-certificate": {
+    "feeInfo": "ভবনের আয়তন, ব্যবহার ও অনুমোদন/পরিদর্শনের ধরন অনুযায়ী ফি ECPS-এ নির্ধারিত হয়; আবেদন স্ক্রিনের চালানই চূড়ান্ত।",
+    "feeSourceUrl": "https://ecps.gov.bd/occupancy-certificate-checklist/",
+    "eligibilityInfo": "রাজউক এলাকায় অনুমোদিত নকশা অনুযায়ী নির্মাণ সম্পন্ন ভবনের মালিক/প্রতিনিধি; completion report, as-built drawing ও কারিগরি সনদ প্রয়োজন।",
+    "eligibilitySourceUrl": "https://ecps.gov.bd/occupancy-certificate-checklist/"
+  },
+  "rajuk-land-use-clearance": {
+    "feeInfo": "ECPS-এ Land Use Clearance ফি ৳১,০০০ + ১৫% VAT = ৳১,১৫০; ছাড়পত্রের বৈধতা ইস্যুর তারিখ থেকে ২৪ মাস।",
+    "feeSourceUrl": "https://ecps.gov.bd/permits/land-use-clearance/",
+    "eligibilityInfo": "রাজউকের পরিকল্পনা-এলাকার জমির মালিক/আইনগত প্রতিনিধি; দলিল, ডিজিটাল সার্ভে ম্যাপ, খতিয়ান/নামজারি ও হালনাগাদ ভূমি করসহ জমির তথ্য দিতে হবে।",
+    "eligibilitySourceUrl": "https://ecps.gov.bd/permits/land-use-clearance/"
+  },
+  "ngo-registration": {
+    "feeInfo": "NGOAB-তে দেশি NGO নিবন্ধন ৳৫০,০০০, নবায়ন ৳৩০,০০০; বিদেশি NGO নিবন্ধন USD 9,000 ও নবায়ন USD 6,000 সমমূল্য টাকা। প্রযোজ্য VAT অতিরিক্ত; নাম/গঠনতন্ত্র/ডুপ্লিকেট সনদের আলাদা ফি আছে।",
+    "feeSourceUrl": "https://e-service.ngoab.gov.bd/ngoInstructionPageApply",
+    "eligibilityInfo": "বৈদেশিক অনুদান গ্রহণ করে স্বেচ্ছাসেবামূলক কার্যক্রম চালাতে ইচ্ছুক দেশি/বিদেশি সংস্থা বা NGO; প্রাথমিক নিবন্ধনকারী কর্তৃপক্ষের নিবন্ধন, পরিচালনা পর্ষদ, কার্যক্রম ও অনুদানের উৎস/ব্যবহারের নথি লাগবে।",
+    "eligibilitySourceUrl": "https://e-service.ngoab.gov.bd/ngoInstructionPageApply"
+  },
+  "cooperative-society-registration": {
+    "feeInfo": "সমবায় সমিতির ধরন, সদস্যসংখ্যা ও প্রযোজ্য বিধি অনুযায়ী নিবন্ধন ফি/চালান নির্ধারিত; জেলা/উপজেলা সমবায় অফিসের বর্তমান নির্দেশনা যাচাই করুন।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "সমবায় আইন ও বিধিমালা অনুযায়ী নির্ধারিত ন্যূনতম সদস্য, সাধারণ উদ্দেশ্য, কর্মএলাকা ও উপবিধি নিয়ে গঠিত সমবায় সংগঠনের উদ্যোক্তারা।",
+    "eligibilitySourceUrl": null
+  },
+  "copyright-registration": {
+    "feeInfo": "কাজের ধরন, আবেদনকারী ও সেবার ধরন অনুযায়ী কপিরাইট নিবন্ধন ফি আলাদা; কপিরাইট অফিসের বর্তমান ফি তালিকা/চালান যাচাই করুন।",
+    "feeSourceUrl": null
+  },
+  "patent-registration": {
+    "feeInfo": "পেটেন্ট আবেদন, পরীক্ষা, প্রকাশনা, মঞ্জুরি ও নবায়নের ধাপভেদে DPDT ফি আলাদা; বর্তমান ফি-তালিকা অনুসরণ করুন।",
+    "feeSourceUrl": "https://dpdt.gov.bd/"
+  },
+  "industrial-design-registration": {
+    "feeInfo": "শিল্প-নকশা আবেদন, শ্রেণি, প্রকাশনা ও নিবন্ধন ধাপ অনুযায়ী DPDT ফি আলাদা; বর্তমান ফি-তালিকা অনুসরণ করুন।",
+    "feeSourceUrl": "https://dpdt.gov.bd/"
+  },
+  "import-registration-certificate": {
+    "feeInfo": "IRC ফি আমদানিকারকের শ্রেণি, আমদানি সীমা, মেয়াদ ও নবায়ন অনুযায়ী; OLM/BanglaBiz-এর বর্তমান ফি-তালিকা ও চালানই চূড়ান্ত।",
+    "feeSourceUrl": "https://olm.ccie.gov.bd/",
+    "eligibilityInfo": "বাংলাদেশে বাণিজ্যিক/শিল্প/অন্যান্য অনুমোদিত আমদানি কার্যক্রম করতে চাওয়া ব্যক্তি বা প্রতিষ্ঠান; IRC শ্রেণি ও আমদানি সীমা অনুযায়ী ট্রেড লাইসেন্স, TIN/BIN, ব্যাংক ও ব্যবসার দলিল লাগবে।",
+    "eligibilitySourceUrl": "https://olm.ccie.gov.bd/"
+  },
+  "export-registration-certificate": {
+    "feeInfo": "ERC ফি রপ্তানিকারকের শ্রেণি, মেয়াদ ও নবায়ন অনুযায়ী; OLM/BanglaBiz-এর বর্তমান ফি-তালিকা ও চালানই চূড়ান্ত।",
+    "feeSourceUrl": "https://olm.ccie.gov.bd/",
+    "eligibilityInfo": "বাংলাদেশ থেকে পণ্য রপ্তানি করতে চাওয়া ব্যক্তি/প্রতিষ্ঠান; ব্যবসায়িক নিবন্ধন, TIN/BIN, ব্যাংক ও পণ্যভিত্তিক অনুমতি প্রযোজ্য হতে পারে।",
+    "eligibilitySourceUrl": "https://olm.ccie.gov.bd/"
+  },
+  "bsti-product-certification": {
+    "feeInfo": "BSTI CM লাইসেন্সের আবেদন, পরিদর্শন ও সনদ ফি পণ্য/স্কোপ/পরীক্ষার ধরন অনুযায়ী। Non-scope পণ্যের আবেদন ফি পোর্টালে ৳১,০০০ দেখানো; inspection ও certificate fee অনুমোদনের পর জানানো হয়।",
+    "feeSourceUrl": "https://eservice.bsti.gov.bd/",
+    "eligibilityInfo": "BSTI বাধ্যতামূলক CM তালিকাভুক্ত পণ্যের উৎপাদক/আমদানিকারক; non-scope পণ্যে CM লাইসেন্স ঐচ্ছিক হতে পারে। পণ্য ও কারখানার পরীক্ষা/পরিদর্শনের শর্ত পূরণ করতে হবে।",
+    "eligibilitySourceUrl": "https://eservice.bsti.gov.bd/"
+  },
+  "food-business-license": {
+    "feeInfo": "BFSA খাদ্য ব্যবসা নিবন্ধন/লাইসেন্স ফি ব্যবসার ধরন ও প্রবিধান অনুযায়ী; আবেদন ফর্মে নির্ধারিত নবায়ন/লাইসেন্স ফি ও চালান দেখুন।",
+    "feeSourceUrl": "https://fbo.bfsa.gov.bd/license-application-process",
+    "eligibilityInfo": "খাদ্য উৎপাদন, প্রক্রিয়াজাত, প্যাকেটজাত বা সংশ্লিষ্ট ব্যবসা পরিচালনাকারী খাদ্য ব্যবসা প্রতিষ্ঠান/অপারেটর; BFSA-র প্রযোজ্য নিবন্ধন, খাদ্য নিরাপত্তা ও স্থাপনা-সংক্রান্ত শর্ত পূরণ করতে হবে।",
+    "eligibilitySourceUrl": "https://fbo.bfsa.gov.bd/license-application-process"
+  },
+  "drug-license": {
+    "feeInfo": "খুচরা/পাইকারি, পৌর/মেট্রোপলিটন/ইউনিয়ন এলাকা ও ওষুধের শ্রেণি অনুযায়ী ফি আলাদা; DGDA-এর বর্তমান ফরম/চালান ও ১৫% VAT যাচাই করুন।",
+    "feeSourceUrl": "https://dgda.gov.bd/",
+    "eligibilityInfo": "খুচরা/পাইকারি ওষুধ বিক্রয়, মজুত বা বিতরণ করতে ইচ্ছুক প্রতিষ্ঠান; লাইসেন্স শ্রেণি, উপযুক্ত ফার্মাসিস্টের তত্ত্বাবধান, দোকান/গুদাম ও DGDA-র নথি-শর্ত পূরণ করতে হবে।",
+    "eligibilitySourceUrl": "https://dgda.gov.bd/"
+  },
+  "factory-license-dife": {
+    "feeInfo": "প্রতিষ্ঠানের ধরন, শ্রমিকসংখ্যা/ক্যাটাগরি, লাইসেন্স ও নবায়ন সেবাভেদে ফি; LIMA আবেদন/চালানে সরকারি অঙ্ক দেখায়।",
+    "feeSourceUrl": "https://lima.dife.gov.bd/",
+    "eligibilityInfo": "বাংলাদেশ শ্রম আইন অনুযায়ী লাইসেন্স/নিবন্ধন প্রযোজ্য কারখানা বা প্রতিষ্ঠান-মালিক; প্রতিষ্ঠানের শ্রেণি, শ্রমিকসংখ্যা, লে-আউট ও কর্মক্ষেত্রের নিরাপত্তা শর্ত মানতে হবে।",
+    "eligibilitySourceUrl": "https://lima.dife.gov.bd/"
+  },
+  "boiler-registration": {
+    "feeInfo": "বয়লারের rating (বর্গফুট) অনুযায়ী নিবন্ধন ৳১৫,০০০–৳৯০,০০০ এবং বার্ষিক নবায়ন ৳৫,০০০–৳৩০,০০০; উল্লিখিত ফি-এর সঙ্গে প্রযোজ্য VAT যোগ হবে।",
+    "feeSourceUrl": "https://eservices.boiler.gov.bd/",
+    "eligibilityInfo": "আইনের আওতাভুক্ত বয়লারের মালিক/ব্যবহারকারী/প্রতিষ্ঠান; বয়লারের ক্ষমতা, নকশা, নিরাপত্তা যন্ত্র, পরীক্ষা ও অপারেটর-সংক্রান্ত শর্ত পূরণ করতে হবে।",
+    "eligibilitySourceUrl": "https://eservices.boiler.gov.bd/"
+  },
+  "bmet-jobseeker-registration": {
+    "feeInfo": "OEP-এ কর্মী/আকাঙ্ক্ষী অভিবাসী নিবন্ধনের জন্য আলাদা নিবন্ধন ফি সরকারি হোমপেজে উল্লেখ নেই। প্রশিক্ষণ, মেডিকেল, ভিসা ও ছাড়পত্রের খরচ পৃথক হতে পারে।",
+    "feeSourceUrl": "https://www.oep.gov.bd/",
+    "eligibilityInfo": "বিদেশে কাজ করতে আগ্রহী বাংলাদেশি কর্মপ্রার্থী/আকাঙ্ক্ষী অভিবাসী; NID যাচাই, পাসপোর্ট, দক্ষতা/প্রশিক্ষণ ও OEP-এ প্রোফাইল তথ্য প্রয়োজন।",
+    "eligibilitySourceUrl": "https://www.oep.gov.bd/"
+  },
+  "emigration-clearance": {
+    "feeInfo": "ছাড়পত্র-সংক্রান্ত সরকারি ফি ও কল্যাণ/বীমা চার্জ কর্মীর গন্তব্য, নিয়োগপথ ও বর্তমান সরকারি নির্দেশনা অনুযায়ী; OEP-এ আবেদন/পেমেন্টের সময় প্রদর্শিত চালানই চূড়ান্ত।",
+    "feeSourceUrl": "https://www.oep.gov.bd/",
+    "eligibilityInfo": "বিদেশে বৈধ চাকরির জন্য যাত্রারত বাংলাদেশি কর্মী; বৈধ ভিসা/চুক্তি, BMET/OEP নিবন্ধন, মেডিকেল, প্রশিক্ষণ ও প্রযোজ্য বীমা/নথি পূরণ করতে হবে।",
+    "eligibilitySourceUrl": "https://www.oep.gov.bd/"
+  },
+  "probashi-welfare-loan": {
+    "feeInfo": "প্রবাসী কল্যাণ ব্যাংকের প্রকাশিত অভিবাসন ঋণে সার্ভিস চার্জ নেই; উল্লিখিত সুদের হার ৯% সরল সুদ, নতুন/রি-এন্ট্রি ভিসায় সর্বোচ্চ ঋণসীমা ৳৩ লাখ। বর্তমান ঋণপণ্য/সুদের হার শাখায় নিশ্চিত করুন।",
+    "feeSourceUrl": "https://pkb.gov.bd/sites/default/files/files/pkb.portal.gov.bd/page/f06b665c_f3ca_46b2_a251_daf23330a0d2/2022-09-04-06-42-7748c0911fe86c64917d096d15ef3430.pdf",
+    "eligibilityInfo": "বিদেশে চাকরির জন্য ভিসাপ্রাপ্ত/যাত্রাপ্রস্তুত কর্মী বা নির্দিষ্ট পুনর্বাসন ঋণপণ্যের যোগ্য প্রবাসফেরত ব্যক্তি; ব্যাংকের ঋণ যাচাই, জামিনদার ও নথি-শর্ত প্রযোজ্য।",
+    "eligibilitySourceUrl": "https://pkb.gov.bd/sites/default/files/files/pkb.portal.gov.bd/page/f06b665c_f3ca_46b2_a251_daf23330a0d2/2022-09-04-06-42-7748c0911fe86c64917d096d15ef3430.pdf"
+  },
+  "wewb-welfare-assistance": {
+    "feeInfo": "সহায়তা/কল্যাণ কর্মসূচির আবেদন ফি সাধারণত আলাদা করে উল্লেখিত নয়; সহায়তার ধরন ও যোগ্যতা অনুযায়ী WEWB-এর বর্তমান বিজ্ঞপ্তি অনুসরণ করুন।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "WEWB-তে নিবন্ধিত/যোগ্য প্রবাসী কর্মী, প্রবাসফেরত কর্মী বা নির্দিষ্ট কর্মসূচিতে আইনসম্মত নির্ভরশীল/পরিবার; সহায়তার ধরন অনুযায়ী শর্ত আলাদা।",
+    "eligibilitySourceUrl": null
+  },
+  "ntrca-teacher-registration": {
+    "feeInfo": "পরীক্ষা/নিবন্ধনের আবেদন ফি প্রতিটি NTRCA বিজ্ঞপ্তিতে নির্ধারিত হয়; বিজ্ঞপ্তির ফি ও Teletalk পেমেন্ট নির্দেশনাই চূড়ান্ত।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "NTRCA-র চলতি বিজ্ঞপ্তিতে নির্ধারিত শিক্ষাগত যোগ্যতা, বিষয়, বয়স/সমমান ও অন্যান্য শর্ত পূরণকারী প্রার্থী।",
+    "eligibilitySourceUrl": null
+  },
+  "primary-teacher-recruitment": {
+    "feeInfo": "প্রাথমিক শিক্ষক নিয়োগের আবেদন ফি সংশ্লিষ্ট নিয়োগ বিজ্ঞপ্তিতে নির্ধারিত; Teletalk/SMS নির্দেশনা ও Applicant Copy-তে প্রদর্শিত অঙ্কই চূড়ান্ত।",
+    "feeSourceUrl": "https://dpe.gov.bd/",
+    "eligibilityInfo": "DPE-এর চলতি নিয়োগ বিজ্ঞপ্তিতে নির্ধারিত শিক্ষাগত যোগ্যতা, বয়স, নাগরিকত্ব, জেলা/কোটা ও অন্যান্য শর্ত পূরণকারী প্রার্থী।",
+    "eligibilitySourceUrl": "https://dpe.gov.bd/"
+  },
+  "education-board-result-recheck": {
+    "feeInfo": "ঢাকা বোর্ডের ২০২৬ HSC পুনর্নিরীক্ষণ বিজ্ঞপ্তিতে প্রতি পত্রে ৳১৫০ নির্ধারিত ছিল। অন্য পরীক্ষা/বোর্ড/বছরের জন্য সংশ্লিষ্ট বোর্ডের বিজ্ঞপ্তি অনুসরণ করুন।",
+    "feeSourceUrl": "https://www.dhakaeducationboard.gov.bd/",
+    "eligibilityInfo": "সংশ্লিষ্ট বোর্ডের নির্ধারিত সময়ের মধ্যে প্রকাশিত ফলের পুনর্নিরীক্ষণ চাইতে পারেন এমন পরীক্ষার্থী; রোল/রেজিস্ট্রেশন ও বিষয় কোড লাগবে।",
+    "eligibilitySourceUrl": "https://www.dhakaeducationboard.gov.bd/"
+  },
+  "national-university-admission": {
+    "feeInfo": "জাতীয় বিশ্ববিদ্যালয়ের প্রোগ্রাম, কলেজ ও শিক্ষাবর্ষভেদে আবেদন/ভর্তি ফি আলাদা; চলতি ভর্তি বিজ্ঞপ্তি ও কলেজের অনুমোদিত পেমেন্ট নির্দেশনা দেখুন।",
+    "feeSourceUrl": "https://www.nu.ac.bd/",
+    "eligibilityInfo": "জাতীয় বিশ্ববিদ্যালয়ের নির্দিষ্ট প্রোগ্রাম/শিক্ষাবর্ষের ভর্তি বিজ্ঞপ্তিতে নির্ধারিত SSC/HSC পাসের সাল, GPA, বিষয় ও অন্যান্য যোগ্যতা পূরণকারী শিক্ষার্থী।",
+    "eligibilitySourceUrl": "https://www.nu.ac.bd/"
+  },
+  "national-university-result": {
+    "feeInfo": "অনলাইনে ফল দেখা বিনামূল্যে; মার্কশিট, সনদ, সংশোধন বা পুনঃনকলের জন্য পৃথক ফি প্রযোজ্য হতে পারে।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "জাতীয় বিশ্ববিদ্যালয়ের অধীনে পরীক্ষায় অংশ নেওয়া শিক্ষার্থী; রোল/রেজিস্ট্রেশন ও পরীক্ষার বর্ষ/সাল দিয়ে ফল দেখা যায়।",
+    "eligibilitySourceUrl": null
+  },
+  "technical-training-admission": {
+    "feeInfo": "TTC/কোর্স, প্রশিক্ষণের মেয়াদ ও প্রকল্পভেদে ভর্তি/প্রশিক্ষণ ফি আলাদা; কেন্দ্রের চলতি ভর্তি বিজ্ঞপ্তিতে অঙ্ক নিশ্চিত করুন।",
+    "feeSourceUrl": "https://bmet.gov.bd/",
+    "eligibilityInfo": "BMET/TTC বা সরকারি প্রশিক্ষণ প্রতিষ্ঠানের নির্দিষ্ট কোর্সে বিজ্ঞপ্তিতে উল্লিখিত বয়স, শিক্ষা, দক্ষতা ও অন্যান্য শর্ত পূরণকারী প্রার্থী।",
+    "eligibilitySourceUrl": "https://bmet.gov.bd/"
+  },
+  "primary-stipend": {
+    "feeInfo": "উপবৃত্তির আবেদন/শিক্ষার্থী তথ্য অন্তর্ভুক্তির জন্য আবেদন ফি নেই; উপবৃত্তির পরিমাণ ও শর্ত ২০২৬ সালের প্রাথমিক উপবৃত্তি নীতিমালা অনুযায়ী।",
+    "feeSourceUrl": "https://dpe.gov.bd/pages/policies/",
+    "eligibilityInfo": "প্রাথমিক বিদ্যালয়ে অধ্যয়নরত শিক্ষার্থী; ২০২৬ সালের উপবৃত্তি নীতিমালা, বিদ্যালয়ের রেকর্ড, উপস্থিতি ও আর্থ-সামাজিক নির্বাচনী শর্ত প্রযোজ্য।",
+    "eligibilitySourceUrl": "https://dpe.gov.bd/pages/policies/"
+  },
+  "medical-college-admission": {
+    "feeInfo": "MBBS ভর্তি আবেদন ফি ও ভর্তি-সংক্রান্ত অর্থ চলতি DGME ভর্তি বিজ্ঞপ্তিতে নির্ধারিত; বিজ্ঞপ্তির পেমেন্ট নির্দেশনা অনুসরণ করুন।",
+    "feeSourceUrl": "https://dgme.gov.bd/",
+    "eligibilityInfo": "DGME-এর চলতি MBBS ভর্তি বিজ্ঞপ্তিতে নির্ধারিত SSC/HSC পাসের সাল, GPA, জীববিজ্ঞানসহ বিষয় ও অন্যান্য শর্ত পূরণকারী শিক্ষার্থী।",
+    "eligibilitySourceUrl": "https://dgme.gov.bd/"
+  },
+  "nursing-admission": {
+    "feeInfo": "নার্সিং কোর্স ও শিক্ষাবর্ষভেদে ভর্তি আবেদন ফি আলাদা। DGNM নাগরিক সনদে কিছু Post-basic কোর্সের আবেদন ফি ৳৫০০ উল্লেখ আছে; সাধারণ ভর্তি বিজ্ঞপ্তির অঙ্ক আলাদা হতে পারে।",
+    "feeSourceUrl": "https://dgnm.gov.bd/pages/static-pages/6922e08b933eb65569e27803",
+    "eligibilityInfo": "DGNM-এর নির্দিষ্ট BSc/Diploma/Midwifery কোর্সের চলতি বিজ্ঞপ্তিতে নির্ধারিত SSC/HSC ফল, বিভাগ, GPA, পাসের সাল ও অন্যান্য শর্ত পূরণকারী প্রার্থী।",
+    "eligibilitySourceUrl": "https://dgnm.gov.bd/pages/static-pages/6922e08b933eb65569e27803"
+  },
+  "government-hospital-appointment": {
+    "feeInfo": "সরকারি হাসপাতালের বহির্বিভাগ টিকিট/পরীক্ষা ফি হাসপাতাল ও সেবাভেদে আলাদা; হাসপাতালের কাউন্টার/অফিসিয়াল পোর্টালে নির্ধারিত অঙ্ক জেনে নিন।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "সংশ্লিষ্ট সরকারি হাসপাতালের বহির্বিভাগ/বিশেষজ্ঞ সেবা প্রয়োজন এমন রোগী; হাসপাতালভেদে রেফারেল, পরিচয়, টিকিট ও সিরিয়াল নীতি আলাদা।",
+    "eligibilitySourceUrl": null
+  },
+  "dghs-health-services": {
+    "feeInfo": "DGHS-এর তথ্য/হটলাইন ব্যবহার বিনামূল্যে; চিকিৎসা, পরীক্ষা, টিকা বা হাসপাতালভিত্তিক সেবার ফি সংশ্লিষ্ট প্রতিষ্ঠানের নিয়ম অনুযায়ী।",
+    "feeSourceUrl": null
+  },
+  "tcb-family-card": {
+    "feeInfo": "কার্ডের আবেদন/তালিকাভুক্তির জন্য কোনো একক আবেদন ফি নেই; পণ্য বিক্রির মূল্য ও উপকারভোগী নির্বাচন সরকারি বিজ্ঞপ্তি/স্থানীয় তালিকা অনুযায়ী।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "স্থানীয় প্রশাসনের যাচাইয়ে নির্ধারিত নিম্ন-আয়ের/যোগ্য পরিবার; পরিবারপ্রধানের পরিচয়, ঠিকানা ও উপকারভোগী তালিকার শর্ত মানতে হবে।",
+    "eligibilitySourceUrl": null
+  },
+  "oms-food-sale": {
+    "feeInfo": "OMS তালিকাভুক্ত বিক্রয়কেন্দ্রে পণ্যের দাম সরকার নির্ধারণ করে এবং সময়/পণ্যভেদে বদলাতে পারে; বর্তমান সরকারি নোটিশের মূল্যই চূড়ান্ত।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "সরকার নির্ধারিত OMS বিক্রয়কেন্দ্রের এলাকায় বসবাসকারী সাধারণ ক্রেতা/নীতিমালায় নির্ধারিত উপকারভোগী; দৈনিক সীমা ও পরিচয় যাচাই কেন্দ্রভেদে হতে পারে।",
+    "eligibilitySourceUrl": null
+  },
+  "disaster-relief-application": {
+    "feeInfo": "সরকারি দুর্যোগ ত্রাণ/সহায়তার আবেদন বিনামূল্যে; সহায়তার ধরন, ক্ষয়ক্ষতি ও স্থানীয় যাচাই অনুযায়ী উপকারভোগী নির্বাচন হয়।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "দুর্যোগে ক্ষতিগ্রস্ত পরিবার/ব্যক্তি; স্থানীয় প্রশাসনের জরিপ, ক্ষয়ক্ষতির যাচাই ও চলতি ত্রাণ/পুনর্বাসন প্রকল্পের অগ্রাধিকার শর্ত প্রযোজ্য।",
+    "eligibilitySourceUrl": null
+  },
+  "disability-identification-card": {
+    "feeInfo": "প্রতিবন্ধী ব্যক্তি নিবন্ধন/পরিচয় সেবার জন্য আলাদা আবেদন ফি সরকারি নির্দেশনায় উল্লেখ না থাকলে ফি ধরে নেবেন না; ভাতা/অন্যান্য সুবিধার যোগ্যতা আলাদা।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "আইন/নীতিমালায় নির্ধারিত প্রতিবন্ধিতার ধরন ও মূল্যায়ন শর্ত পূরণকারী ব্যক্তি; সমাজসেবা অধিদপ্তরের নিবন্ধন ও মূল্যায়ন প্রক্রিয়া সম্পন্ন করতে হবে।",
+    "eligibilitySourceUrl": null
+  },
+  "fertilizer-dealer-license": {
+    "feeInfo": "সার ডিলার নিয়োগ/লাইসেন্সের ফি ও জামানত চলতি নিয়োগ বিজ্ঞপ্তি, এলাকা, ডিলার শ্রেণি ও নীতিমালা অনুযায়ী; বিজ্ঞপ্তির চালান ছাড়া নির্দিষ্ট অঙ্ক দেওয়া যাবে না।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "সার ডিলার নিয়োগ বিজ্ঞপ্তিতে নির্ধারিত এলাকার বাসিন্দা/ব্যবসায়ী, দোকান/গুদাম, আর্থিক সক্ষমতা ও অন্যান্য শর্ত পূরণকারী আবেদনকারী।",
+    "eligibilitySourceUrl": null
+  },
+  "seed-dealer-registration": {
+    "feeInfo": "বীজ ডিলার নিবন্ধন ফি, লাইসেন্সের শ্রেণি ও নবায়ন বর্তমান বীজ আইন/নীতিমালা এবং স্থানীয় লাইসেন্সিং কর্তৃপক্ষের নির্দেশনা অনুযায়ী।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "বীজ ব্যবসা/বিক্রয় করতে ইচ্ছুক ডিলার; বীজ আইন/বিধি, ব্যবসার ধরন, বীজের উৎস, দোকান/গুদাম ও সংশ্লিষ্ট লাইসেন্সিং কর্তৃপক্ষের শর্ত প্রযোজ্য।",
+    "eligibilitySourceUrl": null
+  },
+  "pesticide-dealer-license": {
+    "feeInfo": "কীটনাশক বিক্রয় লাইসেন্স ফি ও নবায়ন স্থানীয় কর্তৃপক্ষ, লাইসেন্সের ধরন ও বর্তমান বিধিমালা অনুযায়ী; আবেদন চালানই চূড়ান্ত।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "কীটনাশক বিক্রয়/মজুত করতে ইচ্ছুক ব্যবসায়ী; ট্রেড লাইসেন্স, উপযুক্ত দোকান/গুদাম, প্রশিক্ষণ/যোগ্যতা ও DAE/লাইসেন্সিং কর্তৃপক্ষের বর্তমান শর্ত পূরণ করতে হবে।",
+    "eligibilitySourceUrl": null
+  },
+  "agriculture-machinery-subsidy": {
+    "feeInfo": "ভর্তুকি প্রকল্পে আবেদন ফি সাধারণত নেই; কৃষিযন্ত্র, বরাদ্দ, কৃষকের শ্রেণি ও চলতি প্রকল্পের শর্ত অনুযায়ী ভর্তুকি/নিজস্ব অংশ নির্ধারিত হয়।",
+    "feeSourceUrl": null,
+    "eligibilityInfo": "চলতি প্রকল্পে অন্তর্ভুক্ত এলাকার যোগ্য কৃষক/কৃষি উদ্যোক্তা; যন্ত্রের ধরন, জমি/চাষাবাদ, প্রকল্প বরাদ্দ ও উপজেলা কৃষি অফিসের নির্বাচন-শর্ত প্রযোজ্য।",
+    "eligibilitySourceUrl": null
+  },
+  "government-job-application": {
+    "feeInfo": "প্রতিটি নিয়োগকারী দপ্তর/পদ/গ্রেডের বিজ্ঞপ্তিতে আবেদন ফি আলাদা; Teletalk বা সংশ্লিষ্ট পোর্টালের Applicant Copy-তে প্রদর্শিত অঙ্কই চূড়ান্ত।",
+    "feeSourceUrl": "https://bpsc.gov.bd/",
+    "eligibilityInfo": "প্রতিটি নিয়োগকারী দপ্তরের বিজ্ঞপ্তিতে নির্ধারিত নাগরিকত্ব, বয়স, শিক্ষাগত যোগ্যতা, অভিজ্ঞতা, জেলা/কোটা ও অন্যান্য শর্ত পূরণকারী প্রার্থী।",
+    "eligibilitySourceUrl": "https://bpsc.gov.bd/"
+  }
+};
+
 const enrichedGovernmentServices = governmentServices.map(service => {
   const extra = additionalGuideHelp[service.slug];
   const fixed = serviceCorrections[service.slug] || {};
-  const corrected = { ...service, ...fixed };
+  const corrected = { ...service, ...fixed, ...(serviceCompliance[service.slug] || {}) };
   if (extra) {
     corrected.before = extra.checklist;
     corrected.notes = extra.pitfalls;
