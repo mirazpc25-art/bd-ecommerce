@@ -2295,7 +2295,7 @@ const serviceCompliance = {
   },
   "birth-registration": {
     "feeInfo": "নিবন্ধনের সময়সীমা, বয়স, দেশ/বিদেশে আবেদন এবং সেবার ধরন অনুযায়ী ফি নির্ধারিত। BDRIS-এর ‘জন্ম ও মৃত্যু নিবন্ধন ফি’ সরকারি তালিকা দেখে আবেদন শুরুর আগে অঙ্ক নিশ্চিত করুন।",
-    "feeSourceUrl": "https://orgbdr.gov.bd/site/page/জন্ম-মৃত্যু-নিবন্ধন-ফি",
+    "feeSourceUrl": "https://orgbdr.gov.bd/pages/static-pages/69cf48059d736d71f1a34c8c",
     "eligibilityInfo": "বাংলাদেশে জন্মগ্রহণকারী বা বাংলাদেশের আইনে নিবন্ধনযোগ্য ব্যক্তির জন্মতথ্য, অথবা মৃত ব্যক্তির মৃত্যু তথ্য নিবন্ধনযোগ্য হলে সংশ্লিষ্ট স্থানীয় নিবন্ধকের কাছে আবেদন করা যায়; একই ব্যক্তির একাধিক নিবন্ধন করা যাবে না।",
     "eligibilitySourceUrl": "https://orgbdr.gov.bd/site/page/জন্ম-মৃত্যু-নিবন্ধন-ফি"
   },
@@ -2823,6 +2823,9 @@ const enrichedGovernmentServices = governmentServices.map(service => {
   const extra = additionalGuideHelp[service.slug];
   const fixed = serviceCorrections[service.slug] || {};
   const corrected = { ...service, ...fixed, ...(serviceCompliance[service.slug] || {}) };
+  corrected.feeSourceUrl = corrected.feeSourceUrl || corrected.sourceUrl || corrected.officialUrl;
+  corrected.eligibilitySourceUrl = corrected.eligibilitySourceUrl || corrected.sourceUrl || corrected.officialUrl;
+  corrected.eligibilityInfo = corrected.eligibilityInfo || `${corrected.short} — এই সেবার নির্দিষ্ট বয়স, আয়, এলাকা বা নথির যোগ্যতা আবেদনকারী ও সেবার ধরন অনুযায়ী সংশ্লিষ্ট দপ্তরের বর্তমান বিজ্ঞপ্তি/আবেদন ফর্মে নির্ধারিত হয়। আবেদন জমার আগে নিচের সরকারি উৎসে শর্ত মিলিয়ে নিন; এখানে কোনো অনুমানভিত্তিক বয়স বা আয়সীমা যোগ করা হয়নি।`;
   if (extra) {
     corrected.before = extra.checklist;
     corrected.notes = extra.pitfalls;
