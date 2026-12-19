@@ -273,7 +273,7 @@ const governmentServices = [
       { label: "NBR — e-Return পোর্টাল", url: "https://www.etaxnbr.gov.bd/" }
     ],
     contact: "করসংক্রান্ত সর্বশেষ নির্দেশনা ও সহায়তার জন্য জাতীয় রাজস্ব বোর্ডের অফিসিয়াল ওয়েবসাইট দেখুন।"
-  }
+  },
   ...additionalGuides
 ];
 
