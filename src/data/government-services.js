@@ -1835,16 +1835,162 @@ const additionalGuideHelp = {
   }
 };
 
-const enrichedGovernmentServices = governmentServices.map(service => ({
-  ...service,
-  guideHelp: guideHelp[service.slug] || additionalGuideHelp[service.slug] || {
-    purpose: service.intro,
-    scenarios: [service.short],
-    checklist: service.before,
-    verify: ["আবেদনের আগে সরকারি পোর্টালের সর্বশেষ নির্দেশনা, যোগ্যতা ও কাগজপত্র মিলিয়ে নিন।", "নাম, জন্মতারিখ, ঠিকানা ও অন্যান্য তথ্য মূল নথির সঙ্গে মিলিয়ে নিন।"],
-    after: ["আবেদন নম্বর, জমার কপি ও পেমেন্ট রসিদ সংরক্ষণ করুন।", "আবেদনের অবস্থা ও পরবর্তী নির্দেশনা সংশ্লিষ্ট সরকারি পোর্টাল/অফিসে অনুসরণ করুন।"],
-    pitfalls: service.notes
+const serviceCorrections = {
+  "company-registration": {
+    "officialName": "যৌথমূলধন কোম্পানি ও ফার্মসমূহের পরিদপ্তর (RJSC) — eBRS",
+    "officialUrl": "https://ebrs.rjsc.gov.bd/public/home",
+    "sourceUrl": "https://ebrs.rjsc.gov.bd/public/home",
+    "links": [
+      {
+        "label": "RJSC eBRS — নামের ছাড়পত্র ও কোম্পানি নিবন্ধন",
+        "url": "https://ebrs.rjsc.gov.bd/public/home"
+      },
+      {
+        "label": "RJSC",
+        "url": "https://roc.gov.bd/"
+      }
+    ],
+    "intro": "কোম্পানি বা নির্দিষ্ট সত্তা নিবন্ধনের জন্য RJSC-এর eBRS পোর্টালে প্রযোজ্য সত্তার ধরন নির্বাচন করে নামের ছাড়পত্র ও নিবন্ধনের ধাপ অনুসরণ করতে হয়। একক মালিকানার ট্রেড লাইসেন্সকে কোম্পানি নিবন্ধন মনে করবেন না।"
+  },
+  "bmet-jobseeker-registration": {
+    "officialName": "জনশক্তি কর্মসংস্থান ও প্রশিক্ষণ ব্যুরো (BMET) — Overseas Employment Platform",
+    "officialUrl": "https://www.oep.gov.bd/",
+    "sourceUrl": "https://www.oep.gov.bd/",
+    "links": [
+      {
+        "label": "Overseas Employment Platform (OEP)",
+        "url": "https://www.oep.gov.bd/"
+      },
+      {
+        "label": "BMET",
+        "url": "https://bmet.gov.bd/"
+      }
+    ]
+  },
+  "emigration-clearance": {
+    "officialName": "জনশক্তি কর্মসংস্থান ও প্রশিক্ষণ ব্যুরো (BMET) — Overseas Employment Platform",
+    "officialUrl": "https://www.oep.gov.bd/",
+    "sourceUrl": "https://www.oep.gov.bd/",
+    "links": [
+      {
+        "label": "Overseas Employment Platform (OEP)",
+        "url": "https://www.oep.gov.bd/"
+      },
+      {
+        "label": "BMET",
+        "url": "https://bmet.gov.bd/"
+      }
+    ]
+  },
+  "technical-training-admission": {
+    "officialName": "জনশক্তি কর্মসংস্থান ও প্রশিক্ষণ ব্যুরো (BMET) / সংশ্লিষ্ট TTC",
+    "officialUrl": "https://bmet.gov.bd/",
+    "sourceUrl": "https://bmet.gov.bd/",
+    "intro": "সরকারি Technical Training Centre (TTC)-এর কোর্স, আসন ও ভর্তি বিজ্ঞপ্তি কেন্দ্রভেদে আলাদা। BMET-এর নোটিশ এবং পছন্দের TTC থেকে বর্তমান কোর্স ও ভর্তি-প্রক্রিয়া নিশ্চিত করুন।",
+    "links": [
+      {
+        "label": "BMET",
+        "url": "https://bmet.gov.bd/"
+      },
+      {
+        "label": "Overseas Employment Platform (OEP)",
+        "url": "https://www.oep.gov.bd/"
+      }
+    ]
+  },
+  "university-admission": {
+    "title": "GST গুচ্ছভুক্ত বিশ্ববিদ্যালয়ে ভর্তি আবেদন",
+    "short": "GST সমন্বিত ভর্তি ব্যবস্থায় অংশগ্রহণকারী বিশ্ববিদ্যালয়ের ভর্তি বিজ্ঞপ্তি, যোগ্যতা ও আবেদন।",
+    "intro": "এই গাইডটি GST সমন্বিত ভর্তি ব্যবস্থায় অংশগ্রহণকারী বিশ্ববিদ্যালয়গুলোর জন্য। জাতীয় বিশ্ববিদ্যালয়, মেডিকেল, প্রকৌশল বা GST-এর বাইরে থাকা বিশ্ববিদ্যালয়ের ভর্তি আবেদন এখানে অন্তর্ভুক্ত নয়। চলতি শিক্ষাবর্ষে অংশগ্রহণকারী বিশ্ববিদ্যালয় ও যোগ্যতা GST-এর বিজ্ঞপ্তিতে যাচাই করুন।",
+    "officialName": "GST গুচ্ছভুক্ত বিশ্ববিদ্যালয়সমূহ",
+    "officialUrl": "https://gstadmission.ac.bd/",
+    "sourceUrl": "https://gstadmission.ac.bd/",
+    "links": [
+      {
+        "label": "GST সমন্বিত ভর্তি পোর্টাল",
+        "url": "https://gstadmission.ac.bd/"
+      }
+    ]
+  },
+  "government-job-application": {
+    "title": "সরকারি চাকরির বিজ্ঞপ্তি ও আবেদনপথ",
+    "short": "BPSC, Teletalk ও বিভিন্ন সরকারি দপ্তরের নিয়োগ বিজ্ঞপ্তি অনুযায়ী আবেদন করার নির্দেশনা।",
+    "intro": "সরকারি চাকরির আবেদন একক পোর্টালে হয় না। BPSC-এর নিয়োগ, Teletalk-ভিত্তিক আবেদন এবং অন্যান্য দপ্তরের নিজস্ব নিয়োগ বিজ্ঞপ্তির আবেদনপথ আলাদা। প্রতিটি পদের বিজ্ঞপ্তিতে দেওয়া অফিসিয়াল URL-ই ব্যবহার করুন।",
+    "officialName": "বাংলাদেশ সরকারি কর্ম কমিশন (BPSC) ও সংশ্লিষ্ট নিয়োগকারী দপ্তর",
+    "officialUrl": "https://bpsc.gov.bd/",
+    "sourceUrl": "https://bpsc.gov.bd/",
+    "links": [
+      {
+        "label": "BPSC",
+        "url": "https://bpsc.gov.bd/"
+      },
+      {
+        "label": "Teletalk All Jobs",
+        "url": "https://alljobs.teletalk.com.bd/"
+      }
+    ]
+  },
+  "government-hospital-appointment": {
+    "title": "সরকারি হাসপাতালে বহির্বিভাগ ও রোগীসেবা",
+    "short": "সরকারি হাসপাতালের বহির্বিভাগ, বিভাগ, টিকিট ও যোগাযোগের তথ্য; অনলাইন সিরিয়াল হাসপাতালভেদে।",
+    "intro": "সরকারি হাসপাতালের বহির্বিভাগ, বিশেষজ্ঞ বিভাগ, টিকিট ও রোগীসেবা হাসপাতালভেদে পরিচালিত হয়। সব হাসপাতালে অনলাইন অ্যাপয়েন্টমেন্ট চালু নেই। যাওয়ার আগে সংশ্লিষ্ট হাসপাতালের অফিসিয়াল হেল্পডেস্কে সময়সূচি ও টিকিটের নিয়ম নিশ্চিত করুন।"
+  },
+  "citizenship-certificate": {
+    "intro": "নাগরিকত্ব/বাসিন্দা সনদ সাধারণত সংশ্লিষ্ট সিটি কর্পোরেশন, পৌরসভা বা ইউনিয়ন পরিষদের মাধ্যমে স্থানীয় যাচাই করে দেওয়া হয়। LGD-এর ওয়েবসাইট তথ্যসূত্র; এটি সব এলাকার জন্য একক অনলাইন আবেদন পোর্টাল নয়।"
+  },
+  "warish-certificate": {
+    "intro": "ওয়ারিশ সনদ সাধারণত সংশ্লিষ্ট স্থানীয় সরকার প্রতিষ্ঠানের মাধ্যমে মৃত ব্যক্তির উত্তরাধিকারীদের তথ্য যাচাই করে দেওয়া হয়। এটি নিজে থেকে সম্পত্তির মালিকানা বণ্টন বা বিরোধ নিষ্পত্তির দলিল নয়; প্রয়োজন অনুযায়ী আদালত/ব্যাংকের অতিরিক্ত নথি লাগতে পারে।"
+  },
+  "fertilizer-dealer-license": {
+    "intro": "সার ডিলার নিয়োগ ও নিবন্ধন সরকারি নীতিমালা, নির্দিষ্ট এলাকার শূন্যপদ/বরাদ্দ এবং স্থানীয় কৃষি প্রশাসনের বিজ্ঞপ্তি অনুযায়ী হয়। কৃষি মন্ত্রণালয়ের সাধারণ ওয়েবসাইট সরাসরি আবেদন পোর্টাল নয়; উপজেলা/জেলা কৃষি অফিসে চলতি নিয়োগ বিজ্ঞপ্তি নিশ্চিত করুন।"
+  },
+  "seed-dealer-registration": {
+    "officialName": "কৃষি সম্প্রসারণ অধিদপ্তর (DAE) ও বীজ প্রত্যয়ন এজেন্সি (SCA) — দায়িত্বভেদে",
+    "officialUrl": "https://dae.gov.bd/",
+    "sourceUrl": "https://dae.gov.bd/",
+    "intro": "বীজ বিক্রির নিবন্ধন, বীজের মান নিয়ন্ত্রণ ও প্রত্যয়ন পৃথক দায়িত্ব হতে পারে। ব্যবসার ধরন ও বর্তমান বীজ আইন/বিধিমালা অনুযায়ী DAE, SCA বা সংশ্লিষ্ট স্থানীয় দপ্তরের কাছ থেকে সঠিক লাইসেন্সিং কর্তৃপক্ষ নিশ্চিত করুন।",
+    "links": [
+      {
+        "label": "কৃষি সম্প্রসারণ অধিদপ্তর (DAE)",
+        "url": "https://dae.gov.bd/"
+      },
+      {
+        "label": "বীজ প্রত্যয়ন এজেন্সি (SCA)",
+        "url": "https://sca.gov.bd/"
+      }
+    ]
+  },
+  "pesticide-dealer-license": {
+    "intro": "কীটনাশক বিক্রয়/মজুতের লাইসেন্সের আবেদনপথ ও শর্ত স্থানীয় লাইসেন্সিং কর্তৃপক্ষ এবং বর্তমান বিধিমালা অনুযায়ী নিশ্চিত করতে হবে। DAE-এর সাধারণ ওয়েবসাইটে সরাসরি আবেদন ফর্ম না পেলে উপজেলা কৃষি অফিস/জেলা DAE কার্যালয়ের কাছ থেকে বর্তমান ফরম ও পরিদর্শন শর্ত নিন।"
   }
-}));
+};
+
+const enrichedGovernmentServices = governmentServices.map(service => {
+  const extra = additionalGuideHelp[service.slug];
+  const fixed = serviceCorrections[service.slug] || {};
+  const corrected = { ...service, ...fixed };
+  if (extra) {
+    corrected.before = extra.checklist;
+    corrected.notes = extra.pitfalls;
+    corrected.steps = [
+      `প্রথমে ${corrected.title} সেবার জন্য সংশ্লিষ্ট সরকারি কর্তৃপক্ষের সর্বশেষ বিজ্ঞপ্তি/নির্দেশনা পড়ুন এবং আবেদন খোলা আছে কি না নিশ্চিত করুন।`,
+      `আপনার প্রয়োজনের ধরন নির্ধারণ করুন: ${extra.scenarios[0]}`,
+      `উপরের তালিকা অনুযায়ী পরিচয়, যোগ্যতা ও সেবাসংশ্লিষ্ট মূল প্রমাণপত্র প্রস্তুত করে তথ্য মিলিয়ে নিন।`,
+      `অনলাইন আবেদন চালু থাকলে ${corrected.officialUrl} ব্যবহার করুন; অনলাইন ব্যবস্থা না থাকলে ${corrected.officialName}-এর নির্ধারিত স্থানীয়/সংশ্লিষ্ট অফিসে যোগাযোগ করে ফরম জমা দিন।`,
+      `আবেদন নম্বর/রসিদ সংরক্ষণ করুন, প্রয়োজনীয় যাচাই বা পরিদর্শনে সহযোগিতা করুন এবং সিদ্ধান্ত/সনদে সব তথ্য মিলিয়ে নিন।`
+    ];
+  }
+  return {
+    ...corrected,
+    guideHelp: guideHelp[service.slug] || extra || {
+      purpose: corrected.intro,
+      scenarios: [corrected.short],
+      checklist: corrected.before,
+      verify: ["আবেদনের আগে সরকারি পোর্টালের সর্বশেষ নির্দেশনা, যোগ্যতা ও কাগজপত্র মিলিয়ে নিন।", "নাম, জন্মতারিখ, ঠিকানা ও অন্যান্য তথ্য মূল নথির সঙ্গে মিলিয়ে নিন।"],
+      after: ["আবেদন নম্বর, জমার কপি ও পেমেন্ট রসিদ সংরক্ষণ করুন।", "আবেদনের অবস্থা ও পরবর্তী নির্দেশনা সংশ্লিষ্ট সরকারি পোর্টাল/অফিসে অনুসরণ করুন।"],
+      pitfalls: corrected.notes
+    }
+  };
+});
 
 export default enrichedGovernmentServices;
