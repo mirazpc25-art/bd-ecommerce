@@ -6,11 +6,9 @@ import {
   Download, ChevronRight, Sparkles, Landmark
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
-import { useCommerce } from "../../context/CommerceContext";
 
 export default function AppBottomNav() {
   const { t } = useLanguage();
-  const { combinedCart } = useCommerce();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const mainPaths = ["/", "/products", "/services", "/government-services"];
