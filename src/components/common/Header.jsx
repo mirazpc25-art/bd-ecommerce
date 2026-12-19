@@ -48,7 +48,7 @@ export default function Header() {
             <NavLink to="/" end className={navClass}>{t("হোম", "Home")}</NavLink>
             <NavLink to="/products" className={navClass}>{t("পণ্য", "Products")}</NavLink>
             <NavLink to="/services" className={navClass}>{t("সার্ভিস", "Services")}</NavLink>
-            <NavLink to="/government-services" className={navClass}>{t("সরকারি সেবা", "Govt. Guide")}</NavLink>
+            <NavLink to="/government-services" className={`${navClass} hidden xl:inline-flex`}>{t("সরকারি সেবা", "Govt. Guide")}</NavLink>
             <NavLink to="/blog" className={navClass}>{t("ব্লগ", "Blog")}</NavLink>
             <NavLink to="/about" className={navClass}>{t("আমাদের সম্পর্কে", "About")}</NavLink>
             <NavLink to="/contact" className={navClass}>{t("যোগাযোগ", "Contact")}</NavLink>
