@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Search, ArrowRight, ArrowLeft, ExternalLink, ShieldCheck, FileText, Clock3, CheckCircle2, AlertCircle, Landmark, IdCard, Baby, BookOpen, FileCheck, ChevronRight } from "lucide-react";
 import governmentServices from "../data/government-services";
@@ -38,6 +38,7 @@ export default function GovernmentServices() {
   const [query,setQuery] = useState("");
   const [category,setCategory] = useState("সব সেবা");
   const service = slug ? governmentServices.find(item => item.slug === slug) : null;
+  useEffect(() => { document.title = service ? service.title + " | সরকারি সেবা গাইড | Digital Point" : "বাংলাদেশের সরকারি সেবা গাইড | Digital Point"; const meta = document.querySelector("meta[name=description]"); if (meta) meta.content = service ? service.short : "বাংলাদেশের সরকারি সেবার নিয়ম, প্রয়োজনীয় প্রস্তুতি, আবেদন প্রক্রিয়া ও অফিসিয়াল লিংক সহজ বাংলায় জানুন।"; }, [service]);
   const filtered = useMemo(() => governmentServices.filter(item => (category === "সব সেবা" || item.category === category) && (item.title+" "+item.short+" "+item.category).toLowerCase().includes(query.trim().toLowerCase())),[category,query]);
 
   if (slug) return service ? <ServiceDetail service={service}/> : <main className="container-shell py-20 text-center"><h1 className="text-2xl font-extrabold">সেবাটি পাওয়া যায়নি</h1><Link to="/government-services" className="mt-4 inline-flex items-center gap-2 font-bold text-emerald-700">সব সরকারি সেবা দেখুন<ArrowRight size={16}/></Link></main>;
