@@ -111,28 +111,31 @@ export default function GovernmentServices() {
   if (slug) return service ? <ServiceDetail service={service}/> : <main className="container-shell py-10 text-center"><h1 className="text-2xl font-extrabold">সেবাটি পাওয়া যায়নি</h1><Link to="/government-services" className="mt-4 inline-flex items-center gap-2 font-bold text-emerald-700">সব সরকারি সেবা দেখুন<ArrowRight size={16}/></Link></main>;
 
   return <section className="container-shell py-3 sm:py-5">
-    <div className="relative overflow-hidden rounded-2xl border border-[#e6e0d5] bg-[#f5f2eb] px-4 py-4 shadow-[0_5px_18px_rgba(36,43,52,.06)] sm:px-6 sm:py-5">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-[#9a7950]"/>
-      <div className="relative grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(280px,370px)] md:items-center md:gap-6">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[10px] font-bold tracking-[.14em] text-[#8b6b43]">
-            <Landmark size={15}/>
-            <span>DIGITAL POINT</span><span className="text-[#b8ad9c]">/</span><span className="tracking-normal text-[#777064]">সরকারি তথ্যকেন্দ্র</span>
-          </div>
-          <h1 className="mt-2 text-xl font-black leading-tight tracking-tight text-[#252b32] sm:text-2xl">সরকারি সেবার নিয়ম জানুন, <span className="text-[#8b6b43]">সঠিকভাবে প্রস্তুতি নিন</span></h1>
-          <p className="mt-1.5 max-w-xl text-xs leading-5 text-[#66645e] sm:text-sm">আবেদনের যোগ্যতা, প্রয়োজনীয় নথি, ফি ও পরবর্তী করণীয়—প্রতিটি সেবার জন্য সাজানো নির্দেশনা।</p>
+    <header className="border-b border-slate-200 pb-4 sm:pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[.16em] text-slate-500">
+          <span className="grid h-7 w-7 place-items-center rounded-md bg-slate-900 text-white"><Landmark size={15}/></span>
+          <span>Digital Point</span><span className="text-slate-300">/</span><span className="font-semibold tracking-normal text-slate-500">সরকারি তথ্যকেন্দ্র</span>
         </div>
-        <div className="min-w-0 rounded-xl border border-[#e8e2d7] bg-white p-3 shadow-[0_3px_12px_rgba(36,43,52,.05)] sm:p-3.5">
-          <label htmlFor="government-guide-search" className="mb-1.5 block text-[11px] font-extrabold text-[#393b3c]">আপনি কোন সেবাটি খুঁজছেন?</label>
-          <div className="flex min-h-11 items-center gap-2 rounded-lg border border-[#d9d5cd] bg-[#fcfbf8] px-3 transition focus-within:border-[#9a7950] focus-within:ring-2 focus-within:ring-[#9a7950]/15">
-            <Search size={17} className="shrink-0 text-[#9a7950]"/>
-            <input id="government-guide-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="সেবা বা দপ্তরের নাম লিখুন" className="w-full min-w-0 border-0 bg-transparent py-2.5 text-sm text-[#252b32] outline-none placeholder:text-[#a5a198]" aria-label="সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন"/>
-            {query ? <button type="button" onClick={()=>setQuery("")} className="shrink-0 rounded px-2 py-1 text-[11px] font-bold text-[#8b6b43] hover:bg-[#f5f2eb]" aria-label="অনুসন্ধান মুছুন">মুছুন</button> : null}
+        <span className="text-[11px] font-semibold text-slate-500">বাংলাদেশের সরকারি সেবা · সহজ বাংলা নির্দেশিকা</span>
+      </div>
+      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:items-end lg:gap-8">
+        <div className="min-w-0">
+          <p className="text-[10px] font-extrabold tracking-[.14em] text-emerald-700">জানুন · প্রস্তুতি নিন · সরকারি উৎসে আবেদন করুন</p>
+          <h1 className="mt-1.5 max-w-3xl text-[1.65rem] font-black leading-[1.16] tracking-tight text-slate-950 sm:text-3xl">সরকারি সেবা নিতে কী লাগবে, <span className="text-emerald-800">জেনে নিন আগে থেকেই</span></h1>
+          <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-600 sm:text-sm">যোগ্যতা, প্রয়োজনীয় কাগজপত্র, আবেদন ধাপ, সরকারি ফি ও আবেদন-পরবর্তী করণীয়—সেবা অনুযায়ী সাজানো তথ্য।</p>
+        </div>
+        <div className="min-w-0">
+          <label htmlFor="government-guide-search" className="mb-1.5 block text-xs font-extrabold text-slate-800">কোন সেবার তথ্য প্রয়োজন?</label>
+          <div className="flex min-h-12 items-center gap-2.5 border-b-2 border-slate-900 bg-slate-50 px-3.5 transition focus-within:border-emerald-700 focus-within:bg-emerald-50/40">
+            <Search size={18} className="shrink-0 text-emerald-800"/>
+            <input id="government-guide-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="যেমন: জন্ম নিবন্ধন, পাসপোর্ট, নামজারি" className="w-full min-w-0 border-0 bg-transparent py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400" aria-label="সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন"/>
+            {query ? <button type="button" onClick={()=>setQuery("")} className="shrink-0 px-2 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100" aria-label="অনুসন্ধান মুছুন">মুছুন</button> : null}
           </div>
-          <p className="mt-1.5 text-[10px] text-[#858078]">উদাহরণ: জন্ম নিবন্ধন · ই-পাসপোর্ট · নামজারি</p>
+          <p className="mt-1.5 text-[10px] text-slate-500">সেবার নাম অথবা সংশ্লিষ্ট দপ্তরের নাম লিখুন</p>
         </div>
       </div>
-    </div>
+    </header>
 
     <div className="mt-2.5 overflow-x-auto pb-1"><div className="flex w-max min-w-full gap-1.5">{categories.map(item=><button key={item} type="button" onClick={()=>setCategory(item)} className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[10px] font-bold transition ${category===item?"border-emerald-700 bg-emerald-700 text-white":"border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-800"}`}>{item}</button>)}</div></div>
 
