@@ -106,15 +106,94 @@ function ServiceDetail({ service, tr }) {
 
 export default function GovernmentServices() {
   const { slug } = useParams();
-  const [query,setQuery] = useState("");
-  const [category,setCategory] = useState("সব সেবা");
+  const { language } = useLanguage();
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("সব সেবা");
+  const [uiTranslations, setUiTranslations] = useState({});
+  const [translatedSummaries, setTranslatedSummaries] = useState([]);
+  const [translatedDetail, setTranslatedDetail] = useState(null);
+  const [translationLoading, setTranslationLoading] = useState(false);
+  const tr = (text) => language === "bn" ? text : (uiTranslations[text] || text);
   const service = slug ? governmentServices.find(item => item.slug === slug) : null;
-  useEffect(() => { document.title = service ? service.title + " | সরকারি সেবা গাইড | Digital Point" : "বাংলাদেশের সরকারি সেবা গাইড | Digital Point"; const meta = document.querySelector("meta[name=description]"); if (meta) meta.content = service ? service.short : "বাংলাদেশের সরকারি সেবার নিয়ম, প্রয়োজনীয় প্রস্তুতি, আবেদন প্রক্রিয়া ও অফিসিয়াল লিংক সহজ বাংলায় জানুন।"; }, [service]);
-  const filtered = useMemo(() => governmentServices.filter(item => (category === "সব সেবা" || item.category === category) && [item.title,item.short,item.category,item.officialName,item.eligibilityInfo,item.feeInfo,item.guideHelp?.purpose,...(item.guideHelp?.scenarios || [])].filter(Boolean).join(" ").toLowerCase().includes(query.trim().toLowerCase())),[category,query]);
+  const categories = ["সব সেবা", ...new Set(governmentServices.map(item => item.category))];
 
-  if (slug) return service ? (translationLoading && language === "en" ? <main className="container-shell grid min-h-[40vh] place-items-center text-sm font-semibold text-slate-500">Translating this service guide…</main> : <ServiceDetail service={displayService || service} tr={tr}/>) : <main className="container-shell py-10 text-center"><h1 className="text-2xl font-extrabold">{tr("সেবাটি পাওয়া যায়নি")}</h1><Link to="/government-services" className="mt-4 inline-flex items-center gap-2 font-bold text-emerald-700">{tr("সব সরকারি সেবা দেখুন")}<ArrowRight size={16}/></Link></main>;
+  useEffect(() => {
+    let active = true;
+    if (language === "bn") {
+      setUiTranslations({});
+      setTranslatedSummaries([]);
+      setTranslatedDetail(null);
+      setTranslationLoading(false);
+      return () => { active = false; };
+    }
+    setTranslationLoading(true);
+    const summarySource = governmentServices.map(item => ({
+      slug: item.slug,
+      icon: item.icon,
+      updatedAt: item.updatedAt,
+      title: item.title,
+      short: item.short,
+      category: item.category,
+      officialName: item.officialName
+    }));
+    Promise.all([
+      translateBengaliTexts(UI_TEXTS),
+      service ? translateGuideObject(service) : translateGuideObject(summarySource)
+    ]).then(([ui, translatedData]) => {
+      if (!active) return;
+      setUiTranslations(ui);
+      if (service) setTranslatedDetail(translatedData);
+      else setTranslatedSummaries(translatedData);
+    }).catch(() => {
+      if (!active) return;
+      setUiTranslations({});
+      if (service) setTranslatedDetail(service);
+      else setTranslatedSummaries(summarySource);
+    }).finally(() => {
+      if (active) setTranslationLoading(false);
+    });
+    return () => { active = false; };
+  }, [language, slug]);
 
-  const visibleServices = filtered.map(item => ({ ...item, ...(language === "bn" ? {} : (summaryBySlug[item.slug] || {})) }));
+  const displayService = language === "bn" ? service : (translatedDetail || service);
+  const summaryBySlug = useMemo(
+    () => Object.fromEntries(translatedSummaries.map(item => [item.slug, item])),
+    [translatedSummaries]
+  );
+  const filtered = useMemo(() => governmentServices.filter(item => {
+    const display = language === "bn" ? item : (summaryBySlug[item.slug] || item);
+    const matchesCategory = category === "সব সেবা" || item.category === category;
+    const searchable = [display.title, display.short, display.category, display.officialName]
+      .filter(Boolean).join(" ").toLowerCase();
+    return matchesCategory && searchable.includes(query.trim().toLowerCase());
+  }), [category, query, language, summaryBySlug]);
+  const visibleServices = filtered.map(item => ({
+    ...item,
+    ...(language === "bn" ? {} : (summaryBySlug[item.slug] || {}))
+  }));
+
+  useEffect(() => {
+    const title = displayService
+      ? displayService.title
+      : (language === "bn" ? "বাংলাদেশের সরকারি সেবা গাইড" : "Bangladesh Government Service Guide");
+    document.title = title + " | " + (language === "bn" ? "সরকারি সেবা গাইড" : "Government Service Guide") + " | Digital Point";
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.content = displayService
+      ? displayService.short
+      : (language === "bn"
+        ? "বাংলাদেশের সরকারি সেবার নিয়ম, প্রয়োজনীয় প্রস্তুতি, আবেদন প্রক্রিয়া ও অফিসিয়াল লিংক সহজ বাংলায় জানুন।"
+        : "Understand Bangladesh government services, eligibility, required documents, application steps, fees and official links.");
+  }, [displayService, language]);
+
+  if (slug) {
+    if (!service) return <main className="container-shell py-10 text-center">
+      <h1 className="text-2xl font-extrabold">{tr("সেবাটি পাওয়া যায়নি")}</h1>
+      <Link to="/government-services" className="mt-4 inline-flex items-center gap-2 font-bold text-emerald-700">{tr("সব সরকারি সেবা দেখুন")}<ArrowRight size={16}/></Link>
+    </main>;
+    if (translationLoading && language === "en") return <main className="container-shell grid min-h-[40vh] place-items-center text-sm font-semibold text-slate-500">Translating this service guide…</main>;
+    return <ServiceDetail service={displayService || service} tr={tr}/>;
+  }
+
   return <section className="container-shell py-3 sm:py-5">
     <header className="overflow-hidden rounded-2xl border border-[#cceee5] bg-white shadow-sm sm:rounded-3xl">
       <div className="h-1 bg-[#19c7a2]"/>
@@ -132,11 +211,11 @@ export default function GovernmentServices() {
           <div className="max-w-lg">
             <p className="text-xs font-black text-[#075b4e]">{tr("আপনার প্রয়োজনীয় সেবাটি খুঁজুন")}</p>
             <p className="mt-0.5 text-[10px] leading-4 text-[#47776b]">{tr("সেবার নাম বা সংশ্লিষ্ট সরকারি দপ্তরের নাম লিখুন।")}</p>
-            <label htmlFor="government-guide-search" className="sr-only">কোন সেবার তথ্য প্রয়োজন?</label>
+            <label htmlFor="government-guide-search" className="sr-only">{tr("কোন সেবার তথ্য প্রয়োজন?")}</label>
             <div className="mt-2 flex min-h-10 items-center gap-2.5 rounded-xl border border-[#b7e6d8] bg-white px-3.5 transition focus-within:border-[#087d69] focus-within:ring-2 focus-within:ring-[#19c7a2]/20">
-              <Search size={19} className="shrink-0 text-[#087d69]"/>
-              <input id="government-guide-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr("যেমন: জন্ম নিবন্ধন, পাসপোর্ট, নামজারি")} className="w-full min-w-0 border-0 bg-transparent py-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400" aria-label={tr("সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন")}/>
-              {query ? <button type="button" onClick={()=>setQuery("")} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[#087d69] hover:bg-[#e4f8f2]" aria-label="অনুসন্ধান মুছুন">{tr("মুছুন")}</button> : null}
+              <Search size={19} className="shrink-0 text-[#087d69}"/>
+              <input id="government-guide-search" value={query} onChange={e => setQuery(e.target.value)} placeholder={tr("যেমন: জন্ম নিবন্ধন, পাসপোর্ট, নামজারি")} className="w-full min-w-0 border-0 bg-transparent py-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400" aria-label={tr("সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন")}/>
+              {query ? <button type="button" onClick={() => setQuery("")} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[#087d69] hover:bg-[#e4f8f2]" aria-label={tr("মুছুন")}>{tr("মুছুন")}</button> : null}
             </div>
             <p className="mt-1.5 text-[9px] font-medium text-[#47776b]">{tr("উদাহরণ: ট্রেড লাইসেন্স · ড্রাইভিং লাইসেন্স · আয়কর রিটার্ন")}</p>
           </div>
@@ -144,10 +223,25 @@ export default function GovernmentServices() {
       </div>
     </header>
 
-    <div className="mt-2.5 overflow-x-auto pb-1"><div className="flex w-max min-w-full gap-1.5">{categories.map(item=><button key={item} type="button" onClick={()=>setCategory(item)} className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[10px] font-bold transition ${category===item?"border-[#087d69] bg-[#087d69] text-white":"border-slate-200 bg-white text-slate-600 hover:border-[#19c7a2] hover:text-[#087d69]"}`}>{item === "সব সেবা" ? tr("সব সেবা") : (language === "bn" ? item : (summaryBySlug[governmentServices.find(serviceItem => serviceItem.category === item)?.slug]?.category || item))}</button>)}</div></div>
+    <div className="mt-2.5 overflow-x-auto pb-1"><div className="flex w-max min-w-full gap-1.5">
+      {categories.map(item => <button key={item} type="button" onClick={() => setCategory(item)} className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[10px] font-bold transition ${category === item ? "border-[#087d69] bg-[#087d69] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-[#19c7a2] hover:text-[#087d69]"}`}>
+        {item === "সব সেবা" ? tr("সব সেবা") : (language === "bn" ? item : (summaryBySlug[governmentServices.find(serviceItem => serviceItem.category === item)?.slug]?.category || item))}
+      </button>)}
+    </div></div>
 
     <div className="mt-3 flex items-end justify-between gap-3"><div><p className="text-xs font-extrabold uppercase tracking-wider text-[#8b6b43]">{tr("সেবা তালিকা")}</p><h2 className="mt-1 text-base font-extrabold text-slate-900 sm:text-lg">{tr("কোন সেবা খুঁজছেন?")}</h2></div><span aria-live="polite" className="text-xs text-slate-500">{filtered.length} {tr("টি গাইড পাওয়া গেছে")}</span></div>
-    {translationLoading && language === "en" ? <p className="mt-4 text-center text-xs text-slate-500">Translating service guides…</p> : filtered.length ? <div className="mt-2 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">{visibleServices.map((item,index)=>{const Icon=iconMap[item.icon]||FileText;const tones=["border-[#a5eddd] bg-gradient-to-br from-[#d9fbf2] to-white","border-[#8de5d2] bg-gradient-to-br from-[#c9f5e9] to-white","border-[#b8f0e2] bg-gradient-to-br from-[#e5fcf6] to-white","border-[#75dfc8] bg-gradient-to-br from-[#bff3e7] to-white","border-[#9ce9d9] bg-gradient-to-br from-[#d0f8ef] to-white","border-[#c0f2e6] bg-gradient-to-br from-[#eafcf7] to-white"];const tone=tones[index%tones.length];return <Link key={item.slug} to={`/government-services/${item.slug}`} aria-label={`${item.title} — ${tr("বিস্তারিত গাইড পড়ুন")}`} className={`group flex min-w-0 flex-col rounded-xl border p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c7a2] sm:rounded-2xl sm:p-3 ${tone}`}><div className="flex items-start justify-between gap-1.5"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/90 text-[#087d69] shadow-sm transition group-hover:bg-[#087d69] group-hover:text-white sm:h-9 sm:w-9"><Icon size={17}/></span><span className="max-w-[68%] truncate rounded-full border border-white/80 bg-white/75 px-1.5 py-1 text-[9px] font-bold text-slate-700 sm:text-[10px]">{item.category}</span></div><h3 className="mt-2 line-clamp-2 text-xs font-extrabold leading-snug text-slate-950 group-hover:text-[#087d69] sm:text-sm">{item.title}</h3><p className="mt-1 line-clamp-2 min-h-[2.5rem] flex-1 text-[10px] leading-4 text-slate-700 sm:text-xs sm:leading-5">{item.short}</p><div className="mt-2 flex items-center justify-between gap-1 border-t border-white/80 pt-1.5"><span className="truncate text-[9px] font-medium text-slate-600 sm:text-[10px]">{tr("আপডেট:")} {item.updatedAt}</span><span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-extrabold text-[#087d69] sm:text-xs">{tr("পড়ুন")}<ChevronRight size={13}/></span></div></Link>;})}</div>:<div className="mt-4 rounded-2xl border border-dashed border-slate-300 py-10 text-center"><p className="text-sm text-slate-500">{tr("এই নামে কোনো গাইড মেলেনি। সেবার নাম বা সংশ্লিষ্ট দপ্তরের নাম দিয়ে আবার খুঁজুন।")}</p><button type="button" onClick={()=>{setQuery("");setCategory("সব সেবা");}} className="mt-3 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">{tr("সব গাইড দেখুন")}</button></div>}
+    {translationLoading && language === "en" ? <p className="mt-4 text-center text-xs text-slate-500">Translating service guides…</p> : filtered.length ? <div className="mt-2 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
+      {visibleServices.map((item, index) => {
+        const Icon = iconMap[item.icon] || FileText;
+        const tones = ["border-[#a5eddd] bg-gradient-to-br from-[#d9fbf2] to-white","border-[#8de5d2] bg-gradient-to-br from-[#c9f5e9] to-white","border-[#b8f0e2] bg-gradient-to-br from-[#e5fcf6] to-white","border-[#75dfc8] bg-gradient-to-br from-[#bff3e7] to-white","border-[#9ce9d9] bg-gradient-to-br from-[#d0f8ef] to-white","border-[#c0f2e6] bg-gradient-to-br from-[#eafcf7] to-white"];
+        return <Link key={item.slug} to={`/government-services/${item.slug}`} aria-label={`${item.title} — ${tr("বিস্তারিত গাইড পড়ুন")}`} className={`group flex min-w-0 flex-col rounded-xl border p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c7a2] sm:rounded-2xl sm:p-3 ${tones[index % tones.length]}`}>
+          <div className="flex items-start justify-between gap-1.5"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/90 text-[#087d69] shadow-sm transition group-hover:bg-[#087d69] group-hover:text-white sm:h-9 sm:w-9"><Icon size={17}/></span><span className="max-w-[68%] truncate rounded-full border border-white/80 bg-white/75 px-1.5 py-1 text-[9px] font-bold text-slate-700 sm:text-[10px]">{item.category}</span></div>
+          <h3 className="mt-2 line-clamp-2 text-xs font-extrabold leading-snug text-slate-950 group-hover:text-[#087d69] sm:text-sm">{item.title}</h3>
+          <p className="mt-1 line-clamp-2 min-h-[2.5rem] flex-1 text-[10px] leading-4 text-slate-700 sm:text-xs sm:leading-5">{item.short}</p>
+          <div className="mt-2 flex items-center justify-between gap-1 border-t border-white/80 pt-1.5"><span className="truncate text-[9px] font-medium text-slate-600 sm:text-[10px]">{tr("আপডেট:")} {item.updatedAt}</span><span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-extrabold text-[#087d69] sm:text-xs">{tr("পড়ুন")}<ChevronRight size={13}/></span></div>
+        </Link>;
+      })}
+    </div> : <div className="mt-4 rounded-2xl border border-dashed border-slate-300 py-10 text-center"><p className="text-sm text-slate-500">{tr("এই নামে কোনো গাইড মেলেনি। সেবার নাম বা সংশ্লিষ্ট দপ্তরের নাম দিয়ে আবার খুঁজুন।")}</p><button type="button" onClick={() => { setQuery(""); setCategory("সব সেবা"); }} className="mt-3 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">{tr("সব গাইড দেখুন")}</button></div>}
 
     <div className="mt-4 grid gap-3 md:grid-cols-2"><div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4"><h3 className="font-extrabold text-emerald-950">{tr("কীভাবে এই গাইড ব্যবহার করবেন?")}</h3><p className="mt-2 text-sm leading-6 text-emerald-900/75">{tr("প্রথমে আপনার প্রয়োজনীয় সেবাটি নির্বাচন করুন। প্রয়োজনীয় প্রস্তুতি ও ধাপগুলো পড়ুন, তারপর অফিসিয়াল সরকারি লিংকে গিয়ে আবেদন করুন।")}</p></div><div className="rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="font-extrabold text-slate-900">{tr("তথ্যের নির্ভরযোগ্যতা")}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{tr("গাইডে সরকারি পোর্টাল ও কর্তৃপক্ষের লিংক দেওয়া হয়েছে। ফি, যোগ্যতা, কাগজপত্র ও সময়সীমা পরিবর্তিত হতে পারে—চূড়ান্ত তথ্য সরকারি উৎস থেকে যাচাই করুন।")}</p></div></div>
   </section>;
