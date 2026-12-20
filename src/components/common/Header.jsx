@@ -6,7 +6,7 @@ import { useCommerce } from "../../context/CommerceContext";
 import { useSiteSettings } from "../../context/SiteSettingsContext";
 
 const navClass = ({ isActive }) =>
-  `text-sm font-semibold transition-colors ${isActive ? "text-brand-700" : "text-slate-600 hover:text-brand-700"}`;
+  `relative py-3 text-[13px] font-bold transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:origin-center after:scale-x-0 after:rounded-full after:bg-brand-600 after:transition-transform hover:text-brand-700 hover:after:scale-x-100 ${isActive ? "text-brand-700 after:scale-x-100" : "text-slate-600"}`;
 
 export default function Header() {
   const { language, setLanguage, t } = useLanguage();
@@ -36,78 +36,91 @@ export default function Header() {
 
   return (
     <>
-      {announcement?.enabled && (announcement.text?.[language] || announcement.text?.bn) && <div className="bg-emerald-700 px-4 py-2 text-center text-sm font-semibold text-white">{announcement.link ? <a href={announcement.link} target="_blank" rel="noreferrer" className="underline underline-offset-2">{announcement.text?.[language] || announcement.text?.bn}</a> : announcement.text?.[language] || announcement.text?.bn}</div>}
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 shadow-sm shadow-slate-900/[0.03] backdrop-blur-xl">
-        <div className="container-shell flex h-[62px] items-center justify-between gap-2 md:h-[68px] md:gap-3">
-          <Link to="/" onClick={closeMenu} className="group flex min-w-0 items-center gap-2 md:gap-2.5">
-            <img src={settings.logo || "/digital-point-original.webp?v=2"} alt={`${storeName} logo`} className="h-10 w-10 shrink-0 rounded-xl object-contain transition-transform group-hover:scale-105 md:h-12 md:w-12" />
-            <span className="truncate text-base font-extrabold tracking-tight text-slate-900 md:text-lg">{storeName}</span>
-          </Link>
-          <nav className="hidden items-center gap-7 md:flex" aria-label="Main navigation">
-            <NavLink to="/" end className={navClass}>{t("হোম", "Home")}</NavLink>
-            <NavLink to="/products" className={navClass}>{t("পণ্য", "Products")}</NavLink>
-            <NavLink to="/services" className={navClass}>{t("সার্ভিস", "Services")}</NavLink>
-            <NavLink to="/blog" className={navClass}>{t("ব্লগ", "Blog")}</NavLink>
-            <NavLink to="/about" className={navClass}>{t("আমাদের সম্পর্কে", "About")}</NavLink>
-            <NavLink to="/contact" className={navClass}>{t("যোগাযোগ", "Contact")}</NavLink>
-            <NavLink to="/account" className={navClass}>{t("অ্যাকাউন্ট", "Account")}</NavLink>
-            <NavLink to="/policies" className={navClass}>{t("নীতিমালা ও তথ্য", "Policies & Information")}</NavLink>
-          </nav>
-          <div className="flex shrink-0 items-center gap-1 md:gap-1.5">
-            <div className="hidden items-center gap-1 md:flex">
-              <Link to="/wishlist" aria-label={t("উইশলিস্ট", "Wishlist")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><Heart size={19}/></Link>
-              <Link to="/compare" aria-label={t("পণ্য তুলনা", "Compare products")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><GitCompareArrows size={19}/></Link>
-              <Link to="/order-lookup" aria-label={t("অর্ডার খুঁজুন", "Order lookup")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><Search size={19}/></Link>
-              <Link to="/account" aria-label={t("আমার অ্যাকাউন্ট", "My account")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700"><UserRound size={19} /></Link>
+      {announcement?.enabled && (announcement.text?.[language] || announcement.text?.bn) && (
+        <div className="bg-slate-950 px-4 py-2 text-center text-xs font-semibold tracking-wide text-white">
+          {announcement.link ? <a href={announcement.link} target="_blank" rel="noreferrer" className="underline underline-offset-2">{announcement.text?.[language] || announcement.text?.bn}</a> : announcement.text?.[language] || announcement.text?.bn}
+        </div>
+      )}
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+        <div className="container-shell">
+          <div className="flex min-h-[66px] items-center justify-between gap-3 md:min-h-[76px]">
+            <Link to="/" onClick={closeMenu} className="group flex min-w-0 items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-50 ring-1 ring-brand-100 md:h-11 md:w-11">
+                <img src={settings.logo || "/digital-point-original.webp?v=2"} alt={`${storeName} logo`} className="h-8 w-8 object-contain transition-transform duration-200 group-hover:scale-105 md:h-9 md:w-9" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[16px] font-black leading-tight tracking-tight text-slate-950 md:text-[19px]">{storeName}</span>
+                <span className="mt-0.5 hidden text-[10px] font-semibold tracking-[0.16em] text-slate-400 sm:block">SHOP · SERVICE · SOLUTIONS</span>
+              </span>
+            </Link>
+
+            <div className="hidden items-center gap-1.5 md:flex">
+              <Link to="/order-lookup" aria-label={t("অর্ডার খুঁজুন", "Track order")} title={t("অর্ডার খুঁজুন", "Track order")} className="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition hover:bg-brand-50 hover:text-brand-700"><Search size={18}/></Link>
+              <Link to="/wishlist" aria-label={t("উইশলিস্ট", "Wishlist")} title={t("উইশলিস্ট", "Wishlist")} className="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition hover:bg-brand-50 hover:text-brand-700"><Heart size={18}/></Link>
+              <Link to="/compare" aria-label={t("পণ্য তুলনা", "Compare products")} title={t("পণ্য তুলনা", "Compare products")} className="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition hover:bg-brand-50 hover:text-brand-700"><GitCompareArrows size={18}/></Link>
+              <Link to="/account" aria-label={t("আমার অ্যাকাউন্ট", "My account")} title={t("আমার অ্যাকাউন্ট", "My account")} className="grid h-10 w-10 place-items-center rounded-full text-slate-500 transition hover:bg-brand-50 hover:text-brand-700"><UserRound size={18}/></Link>
+              <span className="mx-2 h-7 w-px bg-slate-200"/>
+              <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-full border border-slate-200 px-3.5 py-2 text-xs font-extrabold text-slate-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700" aria-label={t("ভাষা পরিবর্তন করুন", "Change language")}>{language === "bn" ? "EN" : "বাংলা"}</button>
+              <Link to="/cart" aria-label={t("শপিং কার্ট", "Shopping cart")} className="relative ml-1 inline-flex h-10 items-center gap-2 rounded-full bg-slate-950 px-4 text-sm font-bold text-white transition hover:bg-brand-700">
+                <ShoppingCart size={17}/><span>{t("কার্ট", "Cart")}</span>
+                {cartCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-black text-white">{cartCount}</span>}
+              </Link>
             </div>
-            <Link to="/download" className="hidden items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700 md:inline-flex" aria-label={t("অ্যাপ ডাউনলোড করুন", "Download app")}><Download size={15}/>{t("অ্যাপ ডাউনলোড", "Download App")}</Link>
-            <Link to="/cart" aria-label={t("শপিং কার্ট", "Shopping cart")} className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700">
-              <ShoppingCart size={20} />
-              {cartCount > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{cartCount}</span>}
-            </Link>
-            <Link to="/blog" onClick={closeMenu} aria-label={t("ব্লগ", "Blog")} title={t("ব্লগ", "Blog")} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 transition hover:bg-brand-50 hover:text-brand-700 md:hidden">
-              <BookOpen size={20}/>
-            </Link>
-            <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="hidden rounded-xl border border-brand-100 bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 transition hover:border-brand-300 hover:bg-brand-100 md:inline-flex" aria-label={t("ভাষা পরিবর্তন করুন", "Change language")}>{language === "bn" ? "EN" : "বাংলা"}</button>
-            <button type="button" onClick={() => setMenuOpen((open) => !open)} className={`grid h-10 w-10 place-items-center rounded-xl border transition focus:outline-none focus:ring-2 focus:ring-brand-300 md:hidden ${menuOpen ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"}`} aria-label={menuOpen ? t("মেনু বন্ধ করুন", "Close menu") : t("মেনু খুলুন", "Open menu")} aria-expanded={menuOpen} aria-controls="mobile-navigation">
-              {menuOpen ? <X size={21} /> : <Menu size={21} />}
-            </button>
+
+            <div className="flex shrink-0 items-center gap-1 md:hidden">
+              <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-full border border-slate-200 px-2.5 py-2 text-[11px] font-extrabold text-slate-600" aria-label={t("ভাষা পরিবর্তন করুন", "Change language")}>{language === "bn" ? "EN" : "বাংলা"}</button>
+              <Link to="/cart" aria-label={t("শপিং কার্ট", "Shopping cart")} className="relative grid h-10 w-10 place-items-center rounded-full text-slate-700 hover:bg-brand-50"><ShoppingCart size={20}/>{cartCount > 0 && <span className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{cartCount}</span>}</Link>
+              <button type="button" onClick={() => setMenuOpen((open) => !open)} className="grid h-10 w-10 place-items-center rounded-full bg-slate-950 text-white transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-300" aria-label={menuOpen ? t("মেনু বন্ধ করুন", "Close menu") : t("মেনু খুলুন", "Open menu")} aria-expanded={menuOpen} aria-controls="mobile-navigation">
+                {menuOpen ? <X size={20}/> : <Menu size={20}/>}
+              </button>
+            </div>
+          </div>
+
+          <div className="hidden items-center justify-between border-t border-slate-100 md:flex">
+            <nav className="flex items-center gap-7" aria-label="Main navigation">
+              <NavLink to="/" end className={navClass}>{t("হোম", "Home")}</NavLink>
+              <NavLink to="/products" className={navClass}>{t("পণ্য", "Products")}</NavLink>
+              <NavLink to="/services" className={navClass}>{t("সার্ভিস", "Services")}</NavLink>
+              <NavLink to="/blog" className={navClass}>{t("ব্লগ", "Blog")}</NavLink>
+              <NavLink to="/about" className={navClass}>{t("আমাদের সম্পর্কে", "About")}</NavLink>
+              <NavLink to="/contact" className={navClass}>{t("যোগাযোগ", "Contact")}</NavLink>
+              <NavLink to="/account" className={navClass}>{t("অ্যাকাউন্ট", "Account")}</NavLink>
+              <NavLink to="/policies" className={navClass}>{t("নীতিমালা", "Policies")}</NavLink>
+            </nav>
+            <Link to="/download" className="mb-1 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3.5 py-2 text-xs font-extrabold text-brand-800 transition hover:bg-brand-100"><Download size={15}/>{t("অ্যাপ ডাউনলোড", "Get the app")}<ChevronRight size={14}/></Link>
           </div>
         </div>
+
         {menuOpen && (
-          <div id="mobile-navigation" className="border-t border-slate-100 bg-slate-50/95 px-4 pb-5 pt-4 shadow-lg shadow-slate-900/10 md:hidden">
+          <div id="mobile-navigation" className="border-t border-slate-200 bg-white px-4 pb-5 pt-4 shadow-xl shadow-slate-900/10 md:hidden">
             <div className="container-shell">
               <div className="mb-3 flex items-center justify-between">
                 <div>
                   <p className="text-sm font-extrabold text-slate-900">{t("আপনার প্রয়োজনীয় সেবা", "Explore Digital Point")}</p>
                   <p className="mt-0.5 text-xs text-slate-500">{t("পণ্য, সার্ভিস ও অর্ডার এক জায়গায়", "Products, services and orders in one place")}</p>
                 </div>
-                <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-white px-3 py-2 text-xs font-bold text-brand-700 shadow-sm"><Languages size={14}/>{language === "bn" ? "English" : "বাংলা"}</button>
+                <span className="rounded-full bg-brand-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-brand-700">DIGITAL POINT</span>
               </div>
               <nav aria-label="Mobile navigation">
                 <div className="grid grid-cols-2 gap-2">
                   {mobileLinks.map(({ to, label, icon: Icon }) => (
-                    <NavLink key={to} to={to} end={to === "/"} onClick={closeMenu} className={({ isActive }) => `flex min-h-[54px] items-center gap-2.5 rounded-xl border px-3 py-3 text-sm font-bold transition ${isActive ? "border-brand-200 bg-brand-50 text-brand-700 shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:text-brand-700"}`}>
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700"><Icon size={17}/></span><span>{label}</span>
+                    <NavLink key={to} to={to} end={to === "/"} onClick={closeMenu} className={({ isActive }) => `flex min-h-[52px] items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm font-bold transition ${isActive ? "border-brand-200 bg-brand-50 text-brand-700" : "border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:text-brand-700"}`}>
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600"><Icon size={17}/></span><span>{label}</span>
                     </NavLink>
                   ))}
                 </div>
-                <p className="mb-2 mt-5 px-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-400">{t("দ্রুত অ্যাক্সেস", "Quick access")}</p>
+                <p className="mb-2 mt-5 px-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">{t("দ্রুত অ্যাক্সেস", "Quick access")}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {quickLinks.map(({ to, label, icon: Icon }) => (
-                    <NavLink key={to} to={to} onClick={closeMenu} className={({ isActive }) => `flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold transition ${isActive ? "bg-brand-100 text-brand-700" : "bg-white text-slate-600 hover:bg-brand-50 hover:text-brand-700"}`}>
+                    <NavLink key={to} to={to} onClick={closeMenu} className={({ isActive }) => `flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold transition ${isActive ? "bg-brand-100 text-brand-700" : "bg-slate-50 text-slate-600 hover:bg-brand-50 hover:text-brand-700"}`}>
                       <Icon size={17} className="shrink-0"/><span>{label}</span><ChevronRight size={15} className="ml-auto text-slate-300"/>
                     </NavLink>
                   ))}
                 </div>
-<Link to="/download" onClick={closeMenu} className="mt-3 flex items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-left shadow-sm transition hover:bg-brand-100">
+                <Link to="/download" onClick={closeMenu} className="mt-3 flex items-center gap-3 rounded-xl bg-brand-50 px-4 py-3 text-left transition hover:bg-brand-100">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-white"><Download size={19}/></span>
                   <span className="min-w-0 flex-1"><span className="block text-sm font-extrabold text-slate-900">{t("Digital Point Android অ্যাপ ডাউনলোড", "Download Digital Point Android App")}</span><span className="mt-0.5 block text-xs text-slate-500">{t("APK ফাইল ডাউনলোড করে ইনস্টল করুন", "Download the APK file and install it")}</span></span>
                   <ChevronRight size={18} className="text-brand-600"/>
-                </Link>
-                <Link to="/cart" onClick={closeMenu} className="mt-3 flex items-center justify-between rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-900/10">
-                  <span className="flex items-center gap-2"><ShoppingCart size={18}/>{t("শপিং কার্ট", "Shopping cart")}</span>
-                  <span className="flex items-center gap-2"><span className="rounded-full bg-white/20 px-2.5 py-1 text-xs">{cartCount} {t("টি পণ্য", "items")}</span><ChevronRight size={17}/></span>
                 </Link>
               </nav>
             </div>
