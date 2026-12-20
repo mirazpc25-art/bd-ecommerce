@@ -67,11 +67,13 @@ export default function Header() {
               </Link>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1 md:hidden">
-              <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-full border border-slate-200 px-2.5 py-2 text-[11px] font-extrabold text-slate-600" aria-label={t("ভাষা পরিবর্তন করুন", "Change language")}>{language === "bn" ? "EN" : "বাংলা"}</button>
-              <Link to="/cart" aria-label={t("শপিং কার্ট", "Shopping cart")} className="relative grid h-10 w-10 place-items-center rounded-full text-slate-700 hover:bg-brand-50"><ShoppingCart size={20}/>{cartCount > 0 && <span className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{cartCount}</span>}</Link>
-              <button type="button" onClick={() => setMenuOpen((open) => !open)} className="grid h-10 w-10 place-items-center rounded-full bg-slate-950 text-white transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-300" aria-label={menuOpen ? t("মেনু বন্ধ করুন", "Close menu") : t("মেনু খুলুন", "Open menu")} aria-expanded={menuOpen} aria-controls="mobile-navigation">
-                {menuOpen ? <X size={20}/> : <Menu size={20}/>}
+            <div className="flex shrink-0 items-center gap-0.5 md:hidden">
+              <Link to="/order-lookup" aria-label={t("অর্ডার খুঁজুন", "Track order")} className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-brand-50 hover:text-brand-700"><Search size={17}/></Link>
+              <Link to="/wishlist" aria-label={t("উইশলিস্ট", "Wishlist")} className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-brand-50 hover:text-brand-700"><Heart size={17}/></Link>
+              <button type="button" onClick={() => setLanguage(language === "bn" ? "en" : "bn")} className="rounded-full border border-slate-200 px-2 py-1.5 text-[10px] font-extrabold text-slate-600" aria-label={t("ভাষা পরিবর্তন করুন", "Change language")}>{language === "bn" ? "EN" : "বাংলা"}</button>
+              <Link to="/cart" aria-label={t("শপিং কার্ট", "Shopping cart")} className="relative grid h-9 w-9 place-items-center rounded-full text-slate-700 hover:bg-brand-50"><ShoppingCart size={18}/>{cartCount > 0 && <span className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">{cartCount}</span>}</Link>
+              <button type="button" onClick={() => setMenuOpen((open) => !open)} className="grid h-9 w-9 place-items-center rounded-full bg-slate-950 text-white transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-300" aria-label={menuOpen ? t("মেনু বন্ধ করুন", "Close menu") : t("মেনু খুলুন", "Open menu")} aria-expanded={menuOpen} aria-controls="mobile-navigation">
+                {menuOpen ? <X size={19}/> : <Menu size={19}/>}
               </button>
             </div>
           </div>
@@ -89,6 +91,17 @@ export default function Header() {
             </nav>
             <Link to="/download" className="mb-1 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3.5 py-2 text-xs font-extrabold text-brand-800 transition hover:bg-brand-100"><Download size={15}/>{t("অ্যাপ ডাউনলোড", "Get the app")}<ChevronRight size={14}/></Link>
           </div>
+
+          <nav className="flex items-center gap-1 overflow-x-auto border-t border-slate-100 py-0 md:hidden" aria-label="Main mobile navigation" style={{ scrollbarWidth: "none" }}>
+            <NavLink to="/" end className={({ isActive }) => `relative shrink-0 whitespace-nowrap px-3 py-3 text-xs font-bold transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brand-600 ${isActive ? "text-brand-700 after:scale-x-100" : "text-slate-600 after:scale-x-0"}`}>{t("হোম", "Home")}</NavLink>
+            <NavLink to="/products" className={({ isActive }) => `relative shrink-0 whitespace-nowrap px-3 py-3 text-xs font-bold transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brand-600 ${isActive ? "text-brand-700 after:scale-x-100" : "text-slate-600 after:scale-x-0"}`}>{t("পণ্য", "Products")}</NavLink>
+            <NavLink to="/services" className={({ isActive }) => `relative shrink-0 whitespace-nowrap px-3 py-3 text-xs font-bold transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brand-600 ${isActive ? "text-brand-700 after:scale-x-100" : "text-slate-600 after:scale-x-0"}`}>{t("সার্ভিস", "Services")}</NavLink>
+            <NavLink to="/blog" className={({ isActive }) => `relative shrink-0 whitespace-nowrap px-3 py-3 text-xs font-bold transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brand-600 ${isActive ? "text-brand-700 after:scale-x-100" : "text-slate-600 after:scale-x-0"}`}>{t("ব্লগ", "Blog")}</NavLink>
+            <NavLink to="/about" className={({ isActive }) => `relative shrink-0 whitespace-nowrap px-3 py-3 text-xs font-bold transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brand-600 ${isActive ? "text-brand-700 after:scale-x-100" : "text-slate-600 after:scale-x-0"}`}>{t("আমাদের সম্পর্কে", "About")}</NavLink>
+            <NavLink to="/contact" className={({ isActive }) => `relative shrink-0 whitespace-nowrap px-3 py-3 text-xs font-bold transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brand-600 ${isActive ? "text-brand-700 after:scale-x-100" : "text-slate-600 after:scale-x-0"}`}>{t("যোগাযোগ", "Contact")}</NavLink>
+            <NavLink to="/policies" className={({ isActive }) => `relative shrink-0 whitespace-nowrap px-3 py-3 text-xs font-bold transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brand-600 ${isActive ? "text-brand-700 after:scale-x-100" : "text-slate-600 after:scale-x-0"}`}>{t("নীতিমালা", "Policies")}</NavLink>
+            <Link to="/download" className="mr-2 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-brand-50 px-3 py-2 text-[11px] font-extrabold text-brand-800"><Download size={13}/>{t("অ্যাপ", "App")}</Link>
+          </nav>
         </div>
 
         {menuOpen && (
