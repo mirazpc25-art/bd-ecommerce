@@ -26,40 +26,17 @@ async function readSettings(env) {
 }
 
 function validateHomepageBanners(value) {
-  if (!value || typeof value !== "object" || !Array.isArray(value.slides)) {
-    throw new Error("ব্যানার সেটিংস সঠিক নয়।");
-  }
-  if (value.slides.length > 8) throw new Error("সর্বোচ্চ ৮টি ব্যানার রাখা যাবে।");
+  if (!value || typeof value !== "object" || !Array.isArray(value.slides)) throw new Error("ব্যানার সেটিংস সঠিক নয়।");
+  if (value.slides.length > 10) throw new Error("সর্বোচ্চ ১০টি ব্যানার ছবি রাখা যাবে।");
   const slides = value.slides.map((slide, index) => {
-    const cleanText = (input, max) => String(input ?? "").trim().slice(0, max);
-    const safeLink = cleanText(slide.buttonLink || "/", 500);
-    const safeSecondaryLink = cleanText(slide.secondaryButtonLink || "", 500);
-    const safeImage = cleanText(slide.imageUrl || "", 1500);
-    const validLink = link => !link || link.startsWith("/") || /^https:\/\//i.test(link);
-    if (!validLink(safeLink) || !validLink(safeSecondaryLink)) {
-      throw new Error("ব্যানার বাটনের লিংক / অথবা https:// দিয়ে শুরু হতে হবে।");
-    }
-    if (safeImage && !(safeImage.startsWith("/") || /^https:\/\//i.test(safeImage))) {
-      throw new Error("ছবির লিংক / অথবা https:// দিয়ে শুরু হতে হবে।");
-    }
-    const bilingual = key => ({
-      bn: cleanText(slide[key]?.bn, key === "description" ? 500 : 120),
-      en: cleanText(slide[key]?.en, key === "description" ? 500 : 120)
-    });
-    return {
-      id: cleanText(slide.id, 60) || ("slide-" + (index + 1)),
-      active: slide.active !== false,
-      title: bilingual("title"),
-      description: bilingual("description"),
-      imageUrl: safeImage,
-      buttonText: bilingual("buttonText"),
-      buttonLink: safeLink || "/products",
-      secondaryButtonText: bilingual("secondaryButtonText"),
-      secondaryButtonLink: safeSecondaryLink
-    };
+    const clean = (input, max = 1500) => String(input ?? "").trim().slice(0, max);
+    const imageUrl = clean(slide.imageUrl);
+    const link = clean(slide.link || slide.buttonLink || "", 500);
+    if (!imageUrl || !(imageUrl.startsWith("/") || /^https:\/\//i.test(imageUrl))) throw new Error("প্রতিটি ব্যানারের জন্য একটি ছবি আপলোড করুন।");
+    if (!link || !(link.startsWith("/") || /^https:\/\//i.test(link))) throw new Error("প্রতিটি ব্যানারের Shop Now লিংক / অথবা https:// দিয়ে শুরু হতে হবে।");
+    return { id: clean(slide.id, 60) || ("slide-" + (index + 1)), active: slide.active !== false, imageUrl, link };
   });
-  const intervalSeconds = Math.max(3, Math.min(15, Math.round(Number(value.intervalSeconds) || 5)));
-  return { enabled: value.enabled !== false, autoplay: value.autoplay !== false, intervalSeconds, slides };
+  return { enabled: value.enabled !== false, autoplay: value.autoplay !== false, intervalSeconds: Math.max(3, Math.min(15, Math.round(Number(value.intervalSeconds) || 5))), slides };
 }
 
 async function writeActivity(env, action, details) {
