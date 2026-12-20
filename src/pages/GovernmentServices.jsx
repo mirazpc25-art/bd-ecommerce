@@ -111,16 +111,25 @@ export default function GovernmentServices() {
   if (slug) return service ? <ServiceDetail service={service}/> : <main className="container-shell py-10 text-center"><h1 className="text-2xl font-extrabold">সেবাটি পাওয়া যায়নি</h1><Link to="/government-services" className="mt-4 inline-flex items-center gap-2 font-bold text-emerald-700">সব সরকারি সেবা দেখুন<ArrowRight size={16}/></Link></main>;
 
   return <section className="container-shell py-3 sm:py-5">
-    <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-emerald-950 to-teal-800 px-3.5 py-3 text-white sm:px-5 sm:py-3.5">
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold text-emerald-100"><Landmark size={13}/> সরকারি সেবা গাইড</span>
-          <h1 className="mt-1.5 text-xl font-extrabold leading-tight sm:text-2xl">সরকারি সেবা বুঝুন, সঠিকভাবে এগিয়ে যান</h1>
-          <p className="mt-1 text-[11px] leading-5 text-emerald-50/85 sm:text-xs">প্রয়োজনীয় কাগজপত্র, আবেদন প্রক্রিয়া ও অফিসিয়াল লিংক—এক জায়গায়।</p>
+    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-emerald-950 to-teal-800 px-4 py-3 text-white sm:px-5 sm:py-3.5">
+      <div className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-emerald-400/10 blur-2xl"/>
+      <div className="pointer-events-none absolute -bottom-20 left-1/3 h-32 w-32 rounded-full bg-teal-300/10 blur-2xl"/>
+      <div className="relative grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(250px,34%)] sm:gap-5">
+        <div className="min-w-0">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/20 bg-white/10 px-2.5 py-1 text-[10px] font-bold leading-none text-emerald-100"><Landmark size={13}/> সরকারি সেবা গাইড</span>
+          <h1 className="mt-2 text-lg font-extrabold leading-snug tracking-tight sm:text-[22px]">সরকারি সেবা বুঝুন, সঠিকভাবে এগিয়ে যান</h1>
+          <p className="mt-1 max-w-xl text-[11px] leading-[1.55] text-emerald-50/85 sm:text-xs">প্রয়োজনীয় তথ্য, আবেদন প্রক্রিয়া ও সরকারি লিংক—সহজ বাংলায়, এক জায়গায়।</p>
+          <p className="mt-2 text-[10px] font-medium leading-4 text-emerald-100/65">তথ্যভিত্তিক গাইড <span className="mx-1.5 text-emerald-300/60">•</span> আবেদন সরাসরি সরকারি পোর্টালে</p>
         </div>
-        <div className="flex w-full shrink-0 items-center gap-2 rounded-xl bg-white px-3 py-2 text-slate-500 shadow sm:w-[min(38%,320px)]"><Search size={17} className="shrink-0"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="সেবা, দপ্তর বা কাজ লিখে খুঁজুন..." className="w-full min-w-0 border-0 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" aria-label="সেবা, দপ্তর বা কাজ লিখে সরকারি গাইড খুঁজুন"/>{query && <button type="button" onClick={()=>setQuery("")} className="shrink-0 rounded-md px-1.5 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-50" aria-label="অনুসন্ধান মুছুন">মুছুন</button>}</div>
+        <div className="min-w-0">
+          <label htmlFor="government-guide-search" className="mb-1.5 block text-[10px] font-bold tracking-wide text-emerald-100/85">আপনার প্রয়োজনীয় সেবা খুঁজুন</label>
+          <div className="flex min-h-11 items-center gap-2 rounded-xl border border-white/70 bg-white px-3 py-2 text-slate-500 shadow-md shadow-slate-950/10 focus-within:ring-2 focus-within:ring-emerald-300">
+            <Search size={17} className="shrink-0 text-emerald-700"/>
+            <input id="government-guide-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="সেবা বা দপ্তরের নাম লিখুন" className="w-full min-w-0 border-0 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400" aria-label="সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন"/>
+            {query && <button type="button" onClick={()=>setQuery("")} className="shrink-0 rounded-md px-1.5 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-50" aria-label="অনুসন্ধান মুছুন">মুছুন</button>}
+          </div>
+        </div>
       </div>
-      <p className="mt-2 border-t border-white/10 pt-1.5 text-[10px] text-emerald-100/75">তথ্যভিত্তিক গাইড · আবেদন সরাসরি সরকারি পোর্টালে</p>
     </div>
 
     <div className="mt-2.5 overflow-x-auto pb-1"><div className="flex w-max min-w-full gap-1.5">{categories.map(item=><button key={item} type="button" onClick={()=>setCategory(item)} className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[10px] font-bold transition ${category===item?"border-emerald-700 bg-emerald-700 text-white":"border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-800"}`}>{item}</button>)}</div></div>
