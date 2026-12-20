@@ -15,7 +15,7 @@ export default function Products() {
   const { language, t } = useLanguage();
   const { recentlyViewed } = useCommerce();
   const [searchParams] = useSearchParams();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(searchParams.get("q") || "");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [category, setCategory] = useState(searchParams.get("category") || "all");
   const [brand, setBrand] = useState("all");

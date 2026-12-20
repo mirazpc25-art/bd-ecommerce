@@ -41,30 +41,30 @@ export default function BannerCarousel() {
 
   return <section
     aria-label={t("হোমপেজ প্রচার ব্যানার", "Homepage promotional banners")}
-    className="container-shell pt-3 pb-2 md:pt-5 md:pb-4"
+    className="container-shell pt-2 pb-2 md:pt-3 md:pb-3"
     onMouseEnter={() => setPaused(true)}
     onMouseLeave={() => setPaused(false)}
     onFocusCapture={() => setPaused(true)}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false); }}
   >
-    <div className="relative isolate min-h-[300px] overflow-hidden rounded-[24px] bg-slate-900 text-white shadow-xl shadow-slate-900/10 sm:min-h-[330px] md:min-h-[390px] md:rounded-[30px]">
+    <div className="relative isolate min-h-[218px] overflow-hidden rounded-[20px] bg-slate-900 text-white shadow-sm sm:min-h-[250px] md:min-h-[300px] md:rounded-[24px]">
       <div className="absolute inset-0 -z-20" style={{ background: themes[currentIndex % themes.length] }}/>
       {slide.imageUrl && <img key={slide.imageUrl} src={slide.imageUrl} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full object-cover" loading="eager" />}
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/15"/>
       <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full border-[34px] border-white/10 md:h-[28rem] md:w-[28rem]"/>
       <div className="pointer-events-none absolute -bottom-32 right-[20%] h-72 w-72 rounded-full bg-teal-300/20 blur-3xl"/>
-      <div key={slide.id || active} className="relative z-10 flex min-h-[300px] items-center px-5 py-10 sm:min-h-[330px] sm:px-9 md:min-h-[390px] md:px-14">
+      <div key={slide.id || active} className="relative z-10 flex min-h-[218px] items-center px-5 py-7 sm:min-h-[250px] sm:px-8 md:min-h-[300px] md:px-12">
         <div className="max-w-2xl dp-banner-enter">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold tracking-wide text-white/90 backdrop-blur sm:text-xs">
             <Sparkles size={14}/>{t("আপনার বিশ্বস্ত ডিজিটাল শপ", "YOUR TRUSTED DIGITAL SHOP")}
           </span>
-          <h1 className="mt-4 max-w-2xl text-[1.8rem] font-black leading-[1.2] tracking-tight sm:text-3xl md:text-5xl">
+          <h1 className="mt-4 max-w-2xl text-[1.45rem] font-black leading-[1.18] tracking-tight sm:text-2xl md:text-4xl">
             {textOf(slide.title, language)}
           </h1>
-          <p className="mt-3 max-w-xl text-xs leading-6 text-white/90 sm:text-sm md:text-base md:leading-7">
+          <p className="mt-2 max-w-md text-[11px] leading-5 text-white/90 sm:text-xs md:text-sm md:leading-6">
             {textOf(slide.description, language)}
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap gap-2">
             {textOf(slide.buttonText, language) && (String(slide.buttonLink || "/products").startsWith("http") ? <a href={slide.buttonLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-teal-50 sm:text-sm">{textOf(slide.buttonText, language)}<ArrowRight size={16}/></a> : <Link to={slide.buttonLink || "/products"} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-extrabold text-slate-900 shadow-lg transition hover:-translate-y-0.5 hover:bg-teal-50 sm:text-sm">{textOf(slide.buttonText, language)}<ArrowRight size={16}/></Link>)}
             {textOf(slide.secondaryButtonText, language) && slide.secondaryButtonLink && <a href={slide.secondaryButtonLink} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/45 bg-white/10 px-5 py-3 text-xs font-bold text-white backdrop-blur transition hover:bg-white/20 sm:text-sm">
               {textOf(slide.secondaryButtonText, language)}<ArrowLeft size={15}/>
