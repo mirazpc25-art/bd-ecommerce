@@ -45,7 +45,7 @@ export default function Header() {
         <div className="container-shell">
           <div className="flex min-h-[66px] items-center justify-between gap-3 md:min-h-[76px]">
             <Link to="/" onClick={closeMenu} className="group flex min-w-0 items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-50 ring-1 ring-brand-100 md:h-11 md:w-11">
+              <span className="grid h-10 w-10 shrink-0 place-items-center md:h-11 md:w-11">
                 <img src={settings.logo || "/digital-point-original.webp?v=2"} alt={`${storeName} logo`} className="h-8 w-8 object-contain transition-transform duration-200 group-hover:scale-105 md:h-9 md:w-9" />
               </span>
               <span className="min-w-0">
