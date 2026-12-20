@@ -55,15 +55,9 @@ function ServiceDetail({ service }) {
       <section id="documents" className="scroll-mt-24 rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 sm:p-5">
         <SectionTitle eyebrow="প্রস্তুতি · ০১" icon={FileText}>প্রয়োজনীয় কাগজপত্র ও প্রস্তুতির বিস্তারিত তালিকা</SectionTitle>
         <p className="mb-4 rounded-xl border border-emerald-100 bg-white/80 px-3 py-2.5 text-xs leading-5 text-slate-600">আবেদন শুরু করার আগে প্রয়োজনীয় কাগজপত্র, ব্যক্তিগত তথ্য ও প্রস্তুতির বিষয়গুলো এক জায়গায় গুছিয়ে নিন। আবেদন ধরন বা ব্যক্তির অবস্থাভেদে অতিরিক্ত নথি চাইতে পারে।</p>
-        <div className="space-y-4">
-          <div>
-            <h3 className="mb-2 text-sm font-extrabold text-emerald-900">প্রয়োজনীয় তথ্য</h3>
-            <InfoList items={service.documents || service.before}/>
-          </div>
-          {guide?.checklist?.length > 0 && <div className="border-t border-emerald-200 pt-4">
-            <h3 className="mb-2 text-sm font-extrabold text-emerald-900">কাগজপত্র প্রস্তুত করার বিস্তারিত তালিকা</h3>
-            <InfoList items={guide.checklist} tone="sky"/>
-          </div>}
+        <div>
+          <h3 className="mb-2 text-sm font-extrabold text-emerald-900">প্রয়োজনীয় তথ্য ও কাগজপত্র</h3>
+          <InfoList items={guide?.checklist?.length ? guide.checklist : (service.documents?.length ? service.documents : service.before)}/>
         </div>
       </section>
       <section id="steps" className="scroll-mt-24 rounded-3xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-4 sm:p-5">
