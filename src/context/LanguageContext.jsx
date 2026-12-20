@@ -1,20 +1,23 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
 const LanguageContext = createContext(null);
 
 export function LanguageProvider({ children }) {
-  const [language, setLanguage] = useState("en");
+  const [language, setLanguageState] = useState(() => {
+    try { return localStorage.getItem("digital-point-language") === "bn" ? "bn" : "en"; }
+    catch { return "en"; }
+  });
+  const setLanguage = useCallback((nextLanguage) => {
+    setLanguageState(nextLanguage);
+    try { localStorage.setItem("digital-point-language", nextLanguage); } catch { /* Ignore storage restrictions. */ }
+  }, []);
   const value = useMemo(() => ({
     language,
     setLanguage,
     t: (bn, en) => language === "bn" ? bn : en
-  }), [language]);
+  }), [language, setLanguage]);
 
-  return (
-    <LanguageContext.Provider value={value}>
-      {children}
-    </LanguageContext.Provider>
-  );
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
 export function useLanguage() {
