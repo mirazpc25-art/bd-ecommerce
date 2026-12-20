@@ -213,7 +213,7 @@ export default function GovernmentServices() {
             <p className="mt-0.5 text-[10px] leading-4 text-[#47776b]">{tr("সেবার নাম বা সংশ্লিষ্ট সরকারি দপ্তরের নাম লিখুন।")}</p>
             <label htmlFor="government-guide-search" className="sr-only">{tr("কোন সেবার তথ্য প্রয়োজন?")}</label>
             <div className="mt-2 flex min-h-10 items-center gap-2.5 rounded-xl border border-[#b7e6d8] bg-white px-3.5 transition focus-within:border-[#087d69] focus-within:ring-2 focus-within:ring-[#19c7a2]/20">
-              <Search size={19} className="shrink-0 text-[#087d69}"/>
+              <Search size={19} className="shrink-0 text-[#087d69]"/>
               <input id="government-guide-search" value={query} onChange={e => setQuery(e.target.value)} placeholder={tr("যেমন: জন্ম নিবন্ধন, পাসপোর্ট, নামজারি")} className="w-full min-w-0 border-0 bg-transparent py-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400" aria-label={tr("সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন")}/>
               {query ? <button type="button" onClick={() => setQuery("")} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[#087d69] hover:bg-[#e4f8f2]" aria-label={tr("মুছুন")}>{tr("মুছুন")}</button> : null}
             </div>
