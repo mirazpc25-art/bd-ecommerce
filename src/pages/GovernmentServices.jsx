@@ -86,10 +86,11 @@ function ServiceDetail({ service }) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-3xl border border-violet-200 bg-violet-50/60 p-4 sm:p-5"><SectionTitle eyebrow="জমা দেওয়ার আগে" icon={CheckCircle2}>আবেদনের আগে যা মিলিয়ে নেবেন</SectionTitle><InfoList items={guide.verify} tone="sky"/></section>
-        <section className="rounded-3xl border border-teal-200 bg-teal-50/60 p-4 sm:p-5"><SectionTitle eyebrow="আবেদন সম্পন্ন হলে" icon={ShieldCheck}>আবেদন জমার পর করণীয়</SectionTitle><InfoList items={guide.after}/></section>
       </div>
       <section className="rounded-3xl border border-rose-200 bg-gradient-to-br from-rose-50 to-white p-4 sm:p-5"><SectionTitle eyebrow="সতর্ক থাকুন" icon={AlertCircle}>যে ভুলগুলো এড়িয়ে চলবেন</SectionTitle><ul className="grid gap-2 sm:grid-cols-2">{guide.pitfalls.map((item,i)=><li key={i} className="flex gap-2.5 rounded-xl border border-rose-100 bg-white/80 p-3 text-sm leading-6 text-rose-950/85"><AlertCircle size={16} className="mt-1 shrink-0 text-rose-600"/><span>{item}</span></li>)}</ul></section>
     </div>}
+
+    {service.postSubmissionActions?.length > 0 && <section className="mt-5 rounded-3xl border border-teal-200 bg-teal-50/60 p-4 sm:p-5"><SectionTitle eyebrow="আবেদন সম্পন্ন হলে" icon={ShieldCheck}>আবেদন জমার পর করণীয়</SectionTitle><InfoList items={service.postSubmissionActions}/></section>}
 
     <section className="mt-5 rounded-3xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5"><SectionTitle eyebrow="গুরুত্বপূর্ণ" icon={AlertCircle}>আবেদনের আগে এই সতর্কতাগুলো পড়ুন</SectionTitle><ul className="space-y-2">{service.notes.map((line,i)=><li key={i} className="flex gap-2.5 text-sm leading-6 text-amber-950/85"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600"/><span>{line}</span></li>)}</ul></section>
 
