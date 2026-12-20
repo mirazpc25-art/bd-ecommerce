@@ -112,49 +112,28 @@ export default function GovernmentServices() {
 
   return <section className="container-shell py-3 sm:py-5">
     <style>{`
-      @keyframes dp-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-9px) } }
-      @keyframes dp-drift { 0% { transform: translate3d(0,0,0) rotate(0deg) } 50% { transform: translate3d(12px,-10px,0) rotate(8deg) } 100% { transform: translate3d(0,0,0) rotate(0deg) } }
-      @keyframes dp-shimmer { 0% { background-position: 0% 50% } 100% { background-position: 200% 50% } }
-      @keyframes dp-pulse-ring { 0% { transform: scale(.86); opacity:.65 } 100% { transform: scale(1.22); opacity:0 } }
-      @media (prefers-reduced-motion: reduce) { .dp-motion, .dp-motion * { animation: none !important; transition: none !important } }
+      @keyframes dp-sweep { 0% { transform: translateX(-110%) } 100% { transform: translateX(220%) } }
+      @keyframes dp-orbit { to { transform: rotate(360deg) } }
+      @media (prefers-reduced-motion: reduce) { .dp-compact-hero, .dp-compact-hero * { animation: none !important; transition: none !important } }
     `}</style>
-    <div className="dp-motion relative isolate overflow-hidden rounded-[1.7rem] border border-[#193d55] bg-[#071c2c] px-4 py-5 shadow-[0_18px_50px_rgba(7,28,44,.18)] sm:px-7 sm:py-7 lg:px-9">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_8%,rgba(20,184,166,.30),transparent_34%),radial-gradient(ellipse_at_88%_82%,rgba(59,130,246,.28),transparent_36%),linear-gradient(115deg,#071c2c_0%,#0c3042_55%,#102b4a_100%)]"/>
-      <div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full border border-cyan-200/10" style={{animation:"dp-drift 12s ease-in-out infinite"}}/>
-      <div className="pointer-events-none absolute -right-5 -top-12 -z-10 h-52 w-52 rounded-full border border-cyan-200/15"/>
-      <div className="pointer-events-none absolute right-[22%] top-4 -z-10 h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_18px_5px_rgba(103,232,249,.45)]" style={{animation:"dp-float 4s ease-in-out infinite"}}/>
-      <div className="pointer-events-none absolute bottom-5 left-[42%] -z-10 h-1.5 w-1.5 rounded-full bg-teal-300 shadow-[0_0_15px_4px_rgba(94,234,212,.4)]" style={{animation:"dp-float 5s ease-in-out infinite .7s"}}/>
-      <div className="relative grid items-center gap-6 lg:grid-cols-[1.12fr_.88fr] lg:gap-10">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-2 rounded-full border border-teal-200/20 bg-teal-200/[0.09] px-3 py-1.5 text-[10px] font-extrabold tracking-[.14em] text-teal-200 sm:text-[11px]">
-            <span className="relative grid h-2 w-2 place-items-center"><span className="absolute h-2 w-2 rounded-full bg-teal-300" style={{animation:"dp-pulse-ring 1.8s ease-out infinite"}}/><span className="h-1.5 w-1.5 rounded-full bg-teal-300"/></span>
-            DIGITAL POINT <span className="text-teal-100/40">/</span> SMART SERVICE GUIDE
-          </div>
-          <h1 className="mt-4 max-w-2xl text-[26px] font-black leading-[1.2] tracking-tight text-white sm:text-4xl lg:text-[42px]">সরকারি কাজের <span className="bg-gradient-to-r from-teal-200 via-cyan-200 to-sky-300 bg-clip-text text-transparent" style={{backgroundSize:"200% 100%",animation:"dp-shimmer 5s linear infinite"}}>সহজ পথনির্দেশ</span></h1>
-          <p className="mt-3 max-w-xl text-sm leading-7 text-slate-300 sm:text-[15px]">কোন সেবায় কী লাগবে, কোথায় আবেদন করবেন, কত ফি—জেনে নিন ধাপে ধাপে। সিদ্ধান্ত নিন সঠিক তথ্যের ভিত্তিতে, আবেদন করুন সরকারি ওয়েবসাইটে।</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-2 text-[11px] font-bold text-slate-200"><FileCheck size={14} className="text-teal-300"/> প্রয়োজনীয় কাগজপত্র</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-2 text-[11px] font-bold text-slate-200"><Clock3 size={14} className="text-cyan-300"/> আবেদন ধাপ</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-2 text-[11px] font-bold text-slate-200"><ShieldCheck size={14} className="text-sky-300"/> সরকারি উৎস</span>
-          </div>
+    <div className="dp-compact-hero relative isolate overflow-hidden rounded-2xl border border-slate-200 bg-[#f7fbfc] px-4 py-4 shadow-sm sm:px-6 sm:py-5">
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_90%_0%,rgba(45,212,191,.16),transparent_38%),linear-gradient(110deg,#f8fbfc,#eef8f7_55%,#f4f8ff)]"/>
+      <div className="pointer-events-none absolute -right-10 -top-16 -z-10 h-44 w-44 rounded-full border-[18px] border-teal-100/60" style={{animation:"dp-orbit 24s linear infinite"}}/>
+      <div className="pointer-events-none absolute bottom-0 left-0 h-[3px] w-1/3 bg-gradient-to-r from-transparent via-teal-400 to-transparent" style={{animation:"dp-sweep 7s ease-in-out infinite"}}/>
+      <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
+        <div className="min-w-0 md:flex-1">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold tracking-[.13em] text-teal-800"><span className="grid h-7 w-7 place-items-center rounded-lg bg-teal-700 text-white shadow-sm"><Landmark size={15}/></span> DIGITAL POINT <span className="text-teal-300">/</span> সেবা সহায়িকা</div>
+          <h1 className="mt-2 text-xl font-black leading-tight tracking-tight text-slate-900 sm:text-2xl">সরকারি সেবা বুঝুন, <span className="text-teal-700">নিজেই এগিয়ে যান</span></h1>
+          <p className="mt-1.5 max-w-xl text-xs leading-5 text-slate-600 sm:text-sm">কাগজপত্র, যোগ্যতা, ফি ও আবেদন পদ্ধতি—সহজ বাংলায় এক নজরে।</p>
         </div>
-        <div className="relative mx-auto w-full max-w-md lg:ml-auto">
-          <div className="pointer-events-none absolute -inset-3 rounded-[1.8rem] border border-cyan-200/15" style={{animation:"dp-pulse-ring 4s ease-out infinite"}}/>
-          <div className="relative overflow-hidden rounded-[1.4rem] border border-white/15 bg-white/[0.97] p-4 shadow-[0_22px_55px_rgba(0,0,0,.28)] sm:p-5">
-            <div className="flex items-center justify-between gap-3">
-              <div><p className="text-[10px] font-extrabold tracking-[.15em] text-teal-700">FIND YOUR SERVICE</p><h2 className="mt-1 text-lg font-black text-slate-900 sm:text-xl">আপনার কাজটি খুঁজুন</h2></div>
-              <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-teal-500 to-sky-600 text-white shadow-lg shadow-teal-900/20" style={{animation:"dp-float 4s ease-in-out infinite"}}><Search size={21}/><span className="absolute -inset-1 rounded-2xl border border-teal-400/50"/></div>
-            </div>
-            <p className="mt-2 text-xs leading-5 text-slate-500">সেবার নাম, কাজ বা দপ্তরের নাম লিখে ১০০টি গাইডের মধ্যে খুঁজুন।</p>
-            <label htmlFor="government-guide-search" className="sr-only">সরকারি সেবা খুঁজুন</label>
-            <div className="mt-4 flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 transition focus-within:border-teal-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-teal-500/10">
-              <Search size={18} className="shrink-0 text-teal-700"/>
-              <input id="government-guide-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="যেমন: জন্ম নিবন্ধন, জমির নামজারি..." className="w-full min-w-0 border-0 bg-transparent py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400" aria-label="সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন"/>
-              {query ? <button type="button" onClick={()=>setQuery("")} className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-50" aria-label="অনুসন্ধান মুছুন">মুছুন</button> : null}
-            </div>
-            <div className="mt-3 flex items-center justify-between gap-3 text-[11px]"><span className="text-slate-500">জনপ্রিয়: পাসপোর্ট · ট্রেড লাইসেন্স · ড্রাইভিং</span><span className="inline-flex shrink-0 items-center gap-1 font-extrabold text-teal-700"><Landmark size={13}/> সরকারি গাইড</span></div>
+        <div className="w-full md:max-w-[390px] md:flex-1">
+          <label htmlFor="government-guide-search" className="mb-1.5 block text-[11px] font-extrabold text-slate-700">কোন সেবার তথ্য প্রয়োজন?</label>
+          <div className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 shadow-sm transition focus-within:border-teal-500 focus-within:ring-4 focus-within:ring-teal-500/10">
+            <Search size={17} className="shrink-0 text-teal-700"/>
+            <input id="government-guide-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="সেবার নাম লিখে খুঁজুন..." className="w-full min-w-0 border-0 bg-transparent py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400" aria-label="সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন"/>
+            {query ? <button type="button" onClick={()=>setQuery("")} className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold text-teal-700 hover:bg-teal-50" aria-label="অনুসন্ধান মুছুন">মুছুন</button> : null}
           </div>
-          <div className="pointer-events-none absolute -bottom-3 -left-3 hidden rounded-xl border border-white/20 bg-[#12394a] px-3 py-2 text-[10px] font-bold text-teal-100 shadow-lg sm:block" style={{animation:"dp-float 4.8s ease-in-out infinite .5s"}}><CheckCircle2 size={13} className="mr-1 inline"/> সহজ ভাষায়, ধাপে ধাপে</div>
+          <p className="mt-1.5 text-[10px] text-slate-500">যেমন: জন্ম নিবন্ধন · পাসপোর্ট · জমির নামজারি</p>
         </div>
       </div>
     </div>
