@@ -1,4 +1,5 @@
 import { lazy, Suspense, useLayoutEffect } from "react";
+import { useLanguage } from "./context/LanguageContext";
 import { Routes, Route, useLocation } from "react-router-dom";
 import AnalyticsTracker from "./components/AnalyticsTracker";
 import AppExperience from "./components/AppExperience";
@@ -29,7 +30,8 @@ function ScrollToTop() {
  return null;
 }
 export default function App() {
- return <><AnalyticsTracker/>{new URLSearchParams(window.location.search).get("app") === "1" && <AppExperience/>}<ScrollToTop/><Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-50"><div className="flex items-center gap-3 text-sm font-semibold text-slate-500"><span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600"/><span>লোড হচ্ছে...</span></div></main>}>
+ const { t } = useLanguage();
+ return <><AnalyticsTracker/>{new URLSearchParams(window.location.search).get("app") === "1" && <AppExperience/>}<ScrollToTop/><Suspense fallback={<main className="grid min-h-screen place-items-center bg-slate-50"><div className="flex items-center gap-3 text-sm font-semibold text-slate-500"><span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600"/><span>{t("লোড হচ্ছে...", "Loading...")}</span></div></main>}>
   <Routes>
    <Route path="/admin" element={<AdminDashboard/>}/><Route path="/admin/orders" element={<AdminDashboard/>}/><Route path="/admin/settings" element={<AdminDashboard/>}/><Route path="/admin/banners" element={<AdminDashboard/>}/><Route path="/admin/products" element={<AdminDashboard/>}/><Route path="/admin/services" element={<AdminDashboard/>}/><Route path="/admin/categories" element={<AdminDashboard/>}/><Route path="/admin/inventory" element={<AdminDashboard/>}/><Route path="/admin/customers" element={<AdminDashboard/>}/><Route path="/admin/reports" element={<AdminDashboard/>}/><Route path="/admin/activity" element={<AdminDashboard/>}/><Route path="/admin/security" element={<AdminDashboard/>}/><Route path="/admin/promotions" element={<AdminDashboard/>}/><Route path="/admin/blog" element={<AdminDashboard/>}/>
    <Route element={<SiteLayout/>}>
