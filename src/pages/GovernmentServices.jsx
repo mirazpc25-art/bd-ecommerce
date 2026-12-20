@@ -111,29 +111,30 @@ export default function GovernmentServices() {
   if (slug) return service ? <ServiceDetail service={service}/> : <main className="container-shell py-10 text-center"><h1 className="text-2xl font-extrabold">সেবাটি পাওয়া যায়নি</h1><Link to="/government-services" className="mt-4 inline-flex items-center gap-2 font-bold text-emerald-700">সব সরকারি সেবা দেখুন<ArrowRight size={16}/></Link></main>;
 
   return <section className="container-shell py-3 sm:py-5">
-    <header className="relative overflow-hidden rounded-2xl border border-[#8ce8d5] bg-gradient-to-br from-[#d7fbf2] via-[#effffb] to-[#c9f5e9] px-3 py-3.5 shadow-sm sm:rounded-3xl sm:px-5 sm:py-5">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#19c7a2] via-[#13b99a] to-[#078d78]"/>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[.16em] text-slate-500">
-          <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-[#19c7a2] to-[#078d78] text-white shadow-sm"><Landmark size={15}/></span>
-          <span className="text-[#075b4e]">Digital Point</span><span className="text-[#7adfca]">/</span><span className="font-semibold tracking-normal text-[#087d69]">সরকারি তথ্যকেন্দ্র</span>
-        </div>
-        <span className="rounded-full border border-white/90 bg-white/75 px-2.5 py-1 text-[10px] font-bold text-[#087d69]">বাংলাদেশের সরকারি সেবা · সহজ বাংলা নির্দেশিকা</span>
-      </div>
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:items-end lg:gap-8">
-        <div className="min-w-0">
-          <p className="text-[10px] font-extrabold tracking-[.14em] text-[#087d69]">জানুন · প্রস্তুতি নিন · সরকারি উৎসে আবেদন করুন</p>
-          <h1 className="mt-1.5 max-w-3xl text-[1.65rem] font-black leading-[1.16] tracking-tight text-slate-950 sm:text-3xl">সরকারি সেবা নিতে কী লাগবে, <span className="bg-gradient-to-r from-[#087d69] via-[#0b9e83] to-[#19c7a2] bg-clip-text text-transparent">জেনে নিন আগে থেকেই</span></h1>
-          <p className="mt-2 max-w-2xl text-xs leading-5 text-slate-700 sm:text-sm">যোগ্যতা, প্রয়োজনীয় কাগজপত্র, আবেদন ধাপ, সরকারি ফি ও আবেদন-পরবর্তী করণীয়—সেবা অনুযায়ী সাজানো তথ্য।</p>
-        </div>
-        <div className="min-w-0">
-          <label htmlFor="government-guide-search" className="mb-1.5 block text-xs font-extrabold text-[#075b4e]">কোন সেবার তথ্য প্রয়োজন?</label>
-          <div className="flex min-h-11 items-center gap-2.5 rounded-xl border border-white/90 border-b-2 border-b-[#19c7a2] bg-white/90 px-3.5 shadow-sm transition focus-within:border-b-[#087d69] focus-within:bg-white">
-            <Search size={18} className="shrink-0 text-[#087d69]"/>
-            <input id="government-guide-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="যেমন: জন্ম নিবন্ধন, পাসপোর্ট, নামজারি" className="w-full min-w-0 border-0 bg-transparent py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400" aria-label="সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন"/>
-            {query ? <button type="button" onClick={()=>setQuery("")} className="shrink-0 px-2 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100" aria-label="অনুসন্ধান মুছুন">মুছুন</button> : null}
+    <header className="overflow-hidden rounded-2xl border border-[#cceee5] bg-white shadow-sm sm:rounded-3xl">
+      <div className="h-1.5 bg-[#19c7a2]"/>
+      <div className="grid lg:grid-cols-[1.1fr_.9fr]">
+        <div className="px-4 py-5 sm:px-7 sm:py-7">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold tracking-[.16em] text-[#087d69]">
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#e4f8f2] text-[#087d69]"><Landmark size={15}/></span>
+            <span> DIGITAL POINT</span><span className="text-[#9bdccc]">/</span><span className="font-semibold tracking-normal">সরকারি তথ্যকেন্দ্র</span>
           </div>
-          <p className="mt-1.5 text-[10px] text-[#087d69]">সেবার নাম অথবা সংশ্লিষ্ট দপ্তরের নাম লিখুন</p>
+          <p className="mt-5 inline-flex items-center gap-2 border-l-[3px] border-[#19c7a2] pl-2.5 text-[10px] font-extrabold tracking-[.12em] text-[#087d69]">জানুন · প্রস্তুতি নিন · সরকারি উৎসে আবেদন করুন</p>
+          <h1 className="mt-2 max-w-2xl text-[1.7rem] font-black leading-[1.2] tracking-tight text-[#123b33] sm:text-3xl">সরকারি সেবা নিতে কী লাগবে, <span className="text-[#0b9b7d]">জেনে নিন আগে থেকেই</span></h1>
+          <p className="mt-3 max-w-xl text-xs leading-6 text-slate-600 sm:text-sm">যোগ্যতা, প্রয়োজনীয় কাগজপত্র, আবেদন ধাপ, সরকারি ফি ও আবেদন-পরবর্তী করণীয়—সেবা অনুযায়ী সাজানো তথ্য।</p>
+        </div>
+        <div className="flex flex-col justify-center bg-[#e9f8f3] px-4 py-5 sm:px-7 sm:py-6">
+          <div className="max-w-lg">
+            <p className="text-sm font-black text-[#075b4e]">আপনার প্রয়োজনীয় সেবাটি খুঁজুন</p>
+            <p className="mt-1 text-xs leading-5 text-[#47776b]">সেবার নাম বা সংশ্লিষ্ট সরকারি দপ্তরের নাম লিখুন।</p>
+            <label htmlFor="government-guide-search" className="sr-only">কোন সেবার তথ্য প্রয়োজন?</label>
+            <div className="mt-3 flex min-h-12 items-center gap-2.5 rounded-xl border border-[#b7e6d8] bg-white px-3.5 transition focus-within:border-[#087d69] focus-within:ring-2 focus-within:ring-[#19c7a2]/20">
+              <Search size={19} className="shrink-0 text-[#087d69]"/>
+              <input id="government-guide-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="যেমন: জন্ম নিবন্ধন, পাসপোর্ট, নামজারি" className="w-full min-w-0 border-0 bg-transparent py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400" aria-label="সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন"/>
+              {query ? <button type="button" onClick={()=>setQuery("")} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[#087d69] hover:bg-[#e4f8f2]" aria-label="অনুসন্ধান মুছুন">মুছুন</button> : null}
+            </div>
+            <p className="mt-2 text-[10px] font-medium text-[#47776b]">উদাহরণ: ট্রেড লাইসেন্স · ড্রাইভিং লাইসেন্স · আয়কর রিটার্ন</p>
+          </div>
         </div>
       </div>
     </header>
