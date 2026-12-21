@@ -57,34 +57,21 @@ export default function Products() {
   };
 
   return <main className="container-shell py-4 md:py-6">
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-      <div>
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-brand-600">{t("আমাদের কালেকশন", "OUR COLLECTION")}</p>
-        <h1 className="mt-0.5 text-2xl font-extrabold leading-tight text-slate-900 sm:text-3xl">{t("সকল পণ্য", "All Products")}</h1>
-        <p className="mt-1 text-xs text-slate-500 sm:text-sm">{t("আপনার প্রয়োজনীয় পণ্য সহজেই খুঁজে নিন।", "Find the products you need.")}</p>
-      </div>
-      <span className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700">{activeProducts.length} {t("টি পণ্য", "products")}</span>
-    </div>
-
     <BundlesSection />
 
-    {categories.length > 1 && <nav aria-label={t("পণ্যের ক্যাটাগরি", "Product categories")} className="mb-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {categories.map(value => <button key={value} type="button" onClick={() => setCategory(value)} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${category === value ? "border-brand-600 bg-brand-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700"}`}>{value === "all" ? t("সব পণ্য", "All") : value}</button>)}
-    </nav>}
-
-    <div className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm sm:p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-[180px] flex-1">
+    <div className="mb-3 overflow-hidden rounded-xl border border-slate-200 bg-white px-2 py-2 shadow-sm">
+      <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><div className="flex shrink-0 items-center gap-2 pr-1"><h1 className="whitespace-nowrap text-sm font-extrabold text-slate-900">{t("সকল পণ্য","All Products")}</h1><span className="whitespace-nowrap rounded-full bg-brand-50 px-2 py-1 text-[10px] font-bold text-brand-700">{activeProducts.length}</span></div>{categories.length > 1 && <nav aria-label={t("পণ্যের ক্যাটাগরি", "Product categories")} className="flex shrink-0 items-center gap-1.5">{categories.map(value => <button key={value} type="button" onClick={() => setCategory(value)} className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-2 text-[10px] font-bold transition ${category === value ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 bg-white text-slate-600"}`}>{value === "all" ? t("সব", "All") : value}</button>)}</nav>}
+        <label className="relative w-40 shrink-0 sm:w-56">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"/>
-          <input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("পণ্যের নাম বা SKU দিয়ে খুঁজুন","Search products or SKU")} className="w-full rounded-lg border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand-500"/>
+          <input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("পণ্যের নাম বা SKU দিয়ে খুঁজুন","Search products or SKU")} className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-xs outline-none focus:border-brand-500"/>
         </label>
-        <label className="min-w-[125px] flex-1 sm:max-w-[190px]">
+        <label className="w-32 shrink-0 sm:w-40">
           <span className="sr-only">{t("সাজান", "Sort products")}</span>
-          <select value={sort} onChange={e=>setSort(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-brand-500">
+          <select value={sort} onChange={e=>setSort(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-semibold text-slate-700 outline-none focus:border-brand-500">
             <option value="newest">{t("নতুন আগে","Newest first")}</option><option value="price-low">{t("দাম: কম থেকে বেশি","Price: low to high")}</option><option value="price-high">{t("দাম: বেশি থেকে কম","Price: high to low")}</option><option value="popular">{t("জনপ্রিয়তা","Popularity")}</option>
           </select>
         </label>
-        <button type="button" onClick={()=>setFiltersOpen(v=>!v)} aria-expanded={filtersOpen} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-700 hover:border-brand-500 hover:text-brand-700">
+        <button type="button" onClick={()=>setFiltersOpen(v=>!v)} aria-expanded={filtersOpen} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-2 text-[11px] font-bold text-slate-700 hover:border-brand-500 hover:text-brand-700">
           <SlidersHorizontal size={15}/><span>{t("ফিল্টার","Filters")}</span><ChevronDown size={14} className={filtersOpen?"rotate-180 transition-transform":"transition-transform"}/>
         </button>
         {hasFilters && <button type="button" onClick={resetFilters} className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"><RotateCcw size={13}/>{t("রিসেট","Reset")}</button>}
@@ -97,9 +84,9 @@ export default function Products() {
       </div>}
     </div>
 
-    <section className="mt-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">{category === "all" ? t("সকল পণ্য", "All Products") : category}</h2>
+    <section className="mt-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-extrabold text-slate-900 sm:text-base">{category === "all" ? t("পণ্যসমূহ", "Products") : category}</h2>
         <span className="text-xs font-semibold text-slate-500">{filtered.length} {t("টি পাওয়া গেছে","found")}</span>
       </div>
       {activeProducts.length===0 ? <div className="rounded-xl border border-dashed border-slate-200 p-10 text-center text-slate-500"><PackageSearch size={30} className="mx-auto mb-2 text-slate-300"/>{t("শিগগিরই পণ্য যোগ করা হবে।","Products will be added soon.")}</div> : filtered.length===0 ? <div className="rounded-xl bg-slate-50 p-8 text-center"><PackageSearch size={30} className="mx-auto mb-2 text-slate-300"/><p className="text-sm font-semibold text-slate-600">{t("কোনো পণ্য পাওয়া যায়নি।","No products found.")}</p><p className="mt-1 text-xs text-slate-400">{t("সার্চ বা ফিল্টার পরিবর্তন করে আবার চেষ্টা করুন।","Try changing your search or filters.")}</p><button type="button" onClick={resetFilters} className="mt-3 rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white">{t("সব পণ্য দেখুন","Show all products")}</button></div> : <ProductGrid items={filtered}/>}
