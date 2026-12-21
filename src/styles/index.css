@@ -30,7 +30,7 @@ body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 
 /* Refined animated persistent navigation */
 .dp-bottom-nav {
-  position: fixed; z-index: 70; left: 0; right: 0; bottom: 0;
+  display: block !important; position: fixed !important; z-index: 1000 !important; left: 0; right: 0; bottom: 0;
   border-top: 1px solid rgba(226,232,240,.78);
   background: rgba(255,255,255,.91);
   box-shadow: 0 -10px 34px rgba(15,23,42,.10);
