@@ -39,7 +39,7 @@ body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
 .dp-bottom-nav-inner {
   width: min(100%, 560px); height: 68px; margin: 0 auto;
-  padding: 0 5px; display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
+  padding: 0 5px; display: grid; grid-template-columns: repeat(6,minmax(0,1fr));
 }
 .dp-nav-item {
   position: relative; min-width: 0; border: 0; background: transparent;
