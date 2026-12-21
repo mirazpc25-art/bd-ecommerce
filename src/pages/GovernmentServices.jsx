@@ -199,7 +199,7 @@ export default function GovernmentServices() {
       <div className="h-1 bg-[#19c7a2]"/>
       <div className="grid items-stretch lg:grid-cols-[1fr_.9fr]">
         <div className="flex flex-col justify-center px-3 py-3 sm:px-5 sm:py-4">
-          <h1 className="text-lg font-black leading-tight tracking-tight text-[#123b33] sm:text-2xl">{tr("কোন সরকারি সেবা নিতে কী লাগবে?")}</h1>
+          <h1 className="text-lg font-black leading-tight tracking-tight text-[#123b33] sm:text-2xl">{tr("সরকারি সেবায় কী লাগবে?")}</h1>
           <p className="mt-1 text-[11px] leading-5 text-slate-600 sm:text-sm">{tr("প্রয়োজনীয় তথ্য ও আবেদন নির্দেশনা—সব এক জায়গায়।")}</p>
         </div>
         <div className="flex items-center bg-[#e9f8f3] px-3 py-3 sm:px-5 sm:py-4">
