@@ -49,10 +49,10 @@ export default function Home() {
 
   return <div>
     <section className="container-shell pt-3 pb-1 md:pt-5">
-      <form onSubmit={event => { event.preventDefault(); const term = homeSearch.trim(); navigate("/products" + (term ? "?q=" + encodeURIComponent(term) : "")); }} className="flex h-12 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-sm focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
-        <Search size={19} className="shrink-0 text-slate-500"/>
+      <form onSubmit={event => { event.preventDefault(); const term = homeSearch.trim(); navigate("/products" + (term ? "?q=" + encodeURIComponent(term) : "")); }} className="flex h-11 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 shadow-sm focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
+        <Search size={18} className="shrink-0 text-slate-500"/>
         <input aria-label={t("পণ্য ও সার্ভিস খুঁজুন","Search products and services")} value={homeSearch} onChange={event=>setHomeSearch(event.target.value)} placeholder={t("পণ্য, ব্র্যান্ড বা সার্ভিস খুঁজুন...","Search products, brands and services...")} className="min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"/>
-        <button type="submit" aria-label={t("খুঁজুন","Search")} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700"><Search size={17}/></button>
+        <button type="submit" aria-label={t("খুঁজুন","Search")} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700"><Search size={17}/></button>
       </form>
     </section>
     <BannerCarousel />
