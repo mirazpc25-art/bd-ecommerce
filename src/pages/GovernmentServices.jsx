@@ -195,17 +195,19 @@ export default function GovernmentServices() {
   }
 
   return <section className="container-shell py-3 sm:py-5">
-    <header className="overflow-hidden rounded-2xl border border-[#cceee5] bg-white shadow-sm sm:rounded-3xl">
-      <div className="h-1 bg-[#19c7a2]"/>
+    <header className="overflow-hidden rounded-2xl border border-[#cceee5] bg-gradient-to-r from-[#f0fbf7] via-white to-[#e9f8f3] shadow-sm sm:rounded-3xl">
       <div className="grid items-stretch lg:grid-cols-[1fr_.9fr]">
-        <div className="flex flex-col justify-center px-3 py-3 sm:px-5 sm:py-4">
-          <h1 className="text-lg font-black leading-tight tracking-tight text-[#123b33] sm:text-2xl">{tr("সরকারি সেবায় কী লাগবে?")}</h1>
-          <p className="mt-1 text-[11px] leading-5 text-slate-600 sm:text-sm">{tr("প্রয়োজনীয় তথ্য ও আবেদন নির্দেশনা—সব এক জায়গায়।")}</p>
+        <div className="flex items-center gap-3 px-3 py-3 sm:px-5 sm:py-4">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#087d69] text-white shadow-sm sm:h-11 sm:w-11"><Landmark size={21}/></span>
+          <div className="min-w-0">
+            <h1 className="text-lg font-black leading-tight tracking-tight text-[#123b33] sm:text-2xl">{tr("সরকারি সেবা, সহজ নির্দেশনা")}</h1>
+            <p className="mt-1 text-[11px] leading-5 text-slate-600 sm:text-sm">{tr("প্রয়োজনীয় তথ্য ও আবেদন নির্দেশনা—সব এক জায়গায়।")}</p>
+          </div>
         </div>
-        <div className="flex items-center bg-[#e9f8f3] px-3 py-3 sm:px-5 sm:py-4">
+        <div className="flex items-center px-3 py-3 sm:px-5 sm:py-4">
           <div className="w-full">
             <label htmlFor="government-guide-search" className="sr-only">{tr("কোন সেবার তথ্য প্রয়োজন?")}</label>
-            <div className="flex min-h-10 items-center gap-2.5 rounded-xl border border-[#b7e6d8] bg-white px-3.5 transition focus-within:border-[#087d69] focus-within:ring-2 focus-within:ring-[#19c7a2]/20">
+            <div className="flex min-h-10 items-center gap-2.5 rounded-xl border border-[#b7e6d8] bg-white/90 px-3.5 shadow-sm transition focus-within:border-[#087d69] focus-within:ring-2 focus-within:ring-[#19c7a2]/20">
               <Search size={19} className="shrink-0 text-[#087d69]"/>
               <input id="government-guide-search" value={query} onChange={e => setQuery(e.target.value)} placeholder={tr("সেবার নাম লিখে খুঁজুন—যেমন: জন্ম নিবন্ধন, পাসপোর্ট")} className="w-full min-w-0 border-0 bg-transparent py-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400" aria-label={tr("সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন")}/>
               {query ? <button type="button" onClick={() => setQuery("")} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[#087d69] hover:bg-[#e4f8f2]" aria-label={tr("মুছুন")}>{tr("মুছুন")}</button> : null}
