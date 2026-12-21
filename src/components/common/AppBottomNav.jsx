@@ -11,7 +11,7 @@ export default function AppBottomNav() {
   const { t } = useLanguage();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const mainPaths = ["/", "/products", "/services", "/government-services"];
+  const mainPaths = ["/", "/products", "/services", "/government-services", "/tools"];
   const menuActive = !mainPaths.includes(location.pathname);
   const closeMenu = () => setMenuOpen(false);
 
