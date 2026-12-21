@@ -141,16 +141,27 @@ export default function ToolConverter() {
         for (let i=0; i<files.length; i++) {
           const file=files[i], img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=reject;el.src=URL.createObjectURL(file);});
           let w=img.naturalWidth, h=img.naturalHeight;
+          const rotation=tool==="image-rotate"?Number(angle):0;
+          let sx=0,sy=0,sw=w,sh=h;
+          if(tool==="image-crop"){sx=Math.max(0,Math.min(w-1,Number(cropX)||0));sy=Math.max(0,Math.min(h-1,Number(cropY)||0));sw=Math.max(1,Math.min(w-sx,Number(cropW)||w));sh=Math.max(1,Math.min(h-sy,Number(cropH)||h));w=sw;h=sh;}
+          if(rotation===90||rotation===270)[w,h]=[h,w];
           if (tool==="image-resizer") {
             const targetW=Math.max(1,Number(width)||w), targetH=Math.max(0,Number(height)||0);
             const ratio=Math.min(targetW/w,targetH>0?targetH/h:Infinity,1);
             w=Math.max(1,Math.round(w*ratio)); h=Math.max(1,Math.round(h*ratio));
           }
           const canvas=document.createElement("canvas"); canvas.width=w; canvas.height=h;
-          const ctx=canvas.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,w,h); ctx.drawImage(img,0,0,w,h); URL.revokeObjectURL(img.src);
-          const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",tool==="image-compressor"?quality/100:0.92));
+          const ctx=canvas.getContext("2d");
+          if(["png-to-jpg","image-compressor"].includes(tool)){ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);}
+          if(tool==="image-rotate"){ctx.translate(w/2,h/2);ctx.rotate(rotation*Math.PI/180);ctx.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);}
+          else if(tool==="image-crop")ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+          else{if(tool==="grayscale-image")ctx.filter="grayscale(1)";ctx.drawImage(img,0,0,w,h);}
+          URL.revokeObjectURL(img.src);
+          const png=["jpg-to-png","webp-to-png"].includes(tool), mime=png?"image/png":"image/jpeg";
+          const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,tool==="image-compressor"?quality/100:0.92));
           if(!blob) throw new Error("Could not process image.");
-          saveBlob(blob,`${safeName(file.name)}-${tool==="png-to-jpg"?"converted":tool==="image-resizer"?"resized":"compressed"}.jpg`);
+          const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped"}[tool]||"processed";
+          saveBlob(blob,safeName(file.name)+"-"+suffix+(png?".png":".jpg"));
           canvas.width=0; canvas.height=0; setProgress(Math.round((i+1)/files.length*100));
         }
         setStatus(tr("ছবি প্রক্রিয়া সম্পন্ন হয়েছে।","Image processing completed."));
