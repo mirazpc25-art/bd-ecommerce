@@ -197,27 +197,19 @@ export default function GovernmentServices() {
   return <section className="container-shell py-3 sm:py-5">
     <header className="overflow-hidden rounded-2xl border border-[#cceee5] bg-white shadow-sm sm:rounded-3xl">
       <div className="h-1 bg-[#19c7a2]"/>
-      <div className="grid lg:grid-cols-[1.1fr_.9fr]">
-        <div className="px-3 py-3 sm:px-5 sm:py-4">
-          <div className="flex items-center gap-2 text-[10px] font-extrabold tracking-[.16em] text-[#087d69]">
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#e4f8f2] text-[#087d69]"><Landmark size={15}/></span>
-            <span> DIGITAL POINT</span><span className="text-[#9bdccc]">/</span><span className="font-semibold tracking-normal">{tr("সরকারি তথ্যকেন্দ্র")}</span>
-          </div>
-          <p className="mt-3 inline-flex items-center gap-2 border-l-[3px] border-[#19c7a2] pl-2.5 text-[10px] font-extrabold tracking-[.12em] text-[#087d69]">{tr("জানুন · প্রস্তুতি নিন · সরকারি উৎসে আবেদন করুন")}</p>
-          <h1 className="mt-2 max-w-2xl text-xl font-black leading-tight tracking-tight text-[#123b33] sm:text-2xl">{tr("কোন সরকারি সেবা নিতে কী লাগবে,")} <span className="text-[#0b9b7d]">{tr("জেনে নিন আগে থেকেই")}</span></h1>
-          <p className="mt-2 max-w-xl text-[11px] leading-5 text-slate-600 sm:text-sm">{tr("যোগ্যতা, প্রয়োজনীয় কাগজপত্র, আবেদন ধাপ, সরকারি ফি ও আবেদন-পরবর্তী করণীয়—সেবা অনুযায়ী সাজানো তথ্য।")}</p>
+      <div className="grid items-stretch lg:grid-cols-[1fr_.9fr]">
+        <div className="flex flex-col justify-center px-3 py-3 sm:px-5 sm:py-4">
+          <h1 className="text-lg font-black leading-tight tracking-tight text-[#123b33] sm:text-2xl">{tr("কোন সরকারি সেবা নিতে কী লাগবে?")}</h1>
+          <p className="mt-1 text-[11px] leading-5 text-slate-600 sm:text-sm">{tr("প্রয়োজনীয় তথ্য ও আবেদন নির্দেশনা—সব এক জায়গায়।")}</p>
         </div>
-        <div className="flex flex-col justify-center bg-[#e9f8f3] px-3 py-3 sm:px-5 sm:py-4">
-          <div className="max-w-lg">
-            <p className="text-xs font-black text-[#075b4e]">{tr("আপনার প্রয়োজনীয় সেবাটি খুঁজুন")}</p>
-            <p className="mt-0.5 text-[10px] leading-4 text-[#47776b]">{tr("সেবার নাম বা সংশ্লিষ্ট সরকারি দপ্তরের নাম লিখুন।")}</p>
+        <div className="flex items-center bg-[#e9f8f3] px-3 py-3 sm:px-5 sm:py-4">
+          <div className="w-full">
             <label htmlFor="government-guide-search" className="sr-only">{tr("কোন সেবার তথ্য প্রয়োজন?")}</label>
-            <div className="mt-2 flex min-h-10 items-center gap-2.5 rounded-xl border border-[#b7e6d8] bg-white px-3.5 transition focus-within:border-[#087d69] focus-within:ring-2 focus-within:ring-[#19c7a2]/20">
+            <div className="flex min-h-10 items-center gap-2.5 rounded-xl border border-[#b7e6d8] bg-white px-3.5 transition focus-within:border-[#087d69] focus-within:ring-2 focus-within:ring-[#19c7a2]/20">
               <Search size={19} className="shrink-0 text-[#087d69]"/>
-              <input id="government-guide-search" value={query} onChange={e => setQuery(e.target.value)} placeholder={tr("যেমন: জন্ম নিবন্ধন, পাসপোর্ট, নামজারি")} className="w-full min-w-0 border-0 bg-transparent py-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400" aria-label={tr("সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন")}/>
+              <input id="government-guide-search" value={query} onChange={e => setQuery(e.target.value)} placeholder={tr("সেবার নাম লিখে খুঁজুন—যেমন: জন্ম নিবন্ধন, পাসপোর্ট")} className="w-full min-w-0 border-0 bg-transparent py-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400" aria-label={tr("সেবা বা দপ্তরের নাম লিখে সরকারি গাইড খুঁজুন")}/>
               {query ? <button type="button" onClick={() => setQuery("")} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-[#087d69] hover:bg-[#e4f8f2]" aria-label={tr("মুছুন")}>{tr("মুছুন")}</button> : null}
             </div>
-            <p className="mt-1.5 text-[9px] font-medium text-[#47776b]">{tr("উদাহরণ: ট্রেড লাইসেন্স · ড্রাইভিং লাইসেন্স · আয়কর রিটার্ন")}</p>
           </div>
         </div>
       </div>
@@ -234,13 +226,11 @@ export default function GovernmentServices() {
       {visibleServices.map((item, index) => {
         const Icon = iconMap[item.icon] || FileText;
         const tones = ["border-[#a5eddd] bg-gradient-to-br from-[#d9fbf2] to-white","border-[#8de5d2] bg-gradient-to-br from-[#c9f5e9] to-white","border-[#b8f0e2] bg-gradient-to-br from-[#e5fcf6] to-white","border-[#75dfc8] bg-gradient-to-br from-[#bff3e7] to-white","border-[#9ce9d9] bg-gradient-to-br from-[#d0f8ef] to-white","border-[#c0f2e6] bg-gradient-to-br from-[#eafcf7] to-white"];
-        return <Link key={item.slug} to={`/government-services/${item.slug}`} aria-label={`${item.title} — ${tr("বিস্তারিত গাইড পড়ুন")}`} className={`group flex min-w-0 items-center gap-2.5 rounded-xl border p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c7a2] sm:rounded-2xl sm:p-3 ${tones[index % tones.length]}`}>
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/90 text-[#087d69] shadow-sm transition group-hover:bg-[#087d69] group-hover:text-white sm:h-10 sm:w-10"><Icon size={19}/></span>
-          <span className="min-w-0 flex-1">
-            <span className="block line-clamp-1 text-xs font-extrabold leading-5 text-slate-950 group-hover:text-[#087d69] sm:text-sm">{item.title}</span>
-            <span className="mt-0.5 block line-clamp-1 text-[10px] leading-4 text-slate-600 sm:text-xs">{item.short}</span>
-          </span>
-          <ChevronRight size={15} className="shrink-0 text-[#087d69]"/>
+        return <Link key={item.slug} to={`/government-services/${item.slug}`} aria-label={`${item.title} — ${tr("বিস্তারিত গাইড পড়ুন")}`} className={`group flex min-w-0 flex-col rounded-xl border p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c7a2] sm:rounded-2xl sm:p-3 ${tones[index % tones.length]}`}>
+          <div className="flex items-start justify-between gap-1.5"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/90 text-[#087d69] shadow-sm transition group-hover:bg-[#087d69] group-hover:text-white sm:h-9 sm:w-9"><Icon size={17}/></span><span className="max-w-[68%] truncate rounded-full border border-white/80 bg-white/75 px-1.5 py-1 text-[9px] font-bold text-slate-700 sm:text-[10px]">{item.category}</span></div>
+          <h3 className="mt-2 line-clamp-2 text-xs font-extrabold leading-snug text-slate-950 group-hover:text-[#087d69] sm:text-sm">{item.title}</h3>
+          <p className="mt-1 line-clamp-2 min-h-[2.5rem] flex-1 text-[10px] leading-4 text-slate-700 sm:text-xs sm:leading-5">{item.short}</p>
+          <div className="mt-2 flex items-center justify-between gap-1 border-t border-white/80 pt-1.5"><span className="truncate text-[9px] font-medium text-slate-600 sm:text-[10px]">{tr("আপডেট:")} {item.updatedAt}</span><span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-extrabold text-[#087d69] sm:text-xs">{tr("পড়ুন")}<ChevronRight size={13}/></span></div>
         </Link>;
       })}
     </div> : <div className="mt-4 rounded-2xl border border-dashed border-slate-300 py-10 text-center"><p className="text-sm text-slate-500">{tr("এই নামে কোনো গাইড মেলেনি। সেবার নাম বা সংশ্লিষ্ট দপ্তরের নাম দিয়ে আবার খুঁজুন।")}</p><button type="button" onClick={() => { setQuery(""); setCategory("সব সেবা"); }} className="mt-3 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">{tr("সব গাইড দেখুন")}</button></div>}
