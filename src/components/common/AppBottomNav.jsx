@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  Home, Package, BriefcaseBusiness, Menu, X, UserRound,
+  Home, Package, BriefcaseBusiness, Menu, X, UserRound, Wrench,
   Heart, GitCompareArrows, Search, BookOpen, FileText, MessageCircle,
   Download, ChevronRight, Sparkles, Landmark
 } from "lucide-react";
@@ -33,6 +33,7 @@ export default function AppBottomNav() {
     { to: "/products", label: t("পণ্য", "Shop"), Icon: Package },
     { to: "/services", label: t("সার্ভিস", "Services"), Icon: BriefcaseBusiness },
     { to: "/government-services", label: t("সরকারি সেবা", "Govt. Guide"), Icon: Landmark },
+    { to: "/tools", label: t("টুলস", "Tools"), Icon: Wrench },
   ];
 
   return (
