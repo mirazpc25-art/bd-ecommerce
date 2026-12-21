@@ -5,7 +5,7 @@ import { useLanguage } from "../context/LanguageContext";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { jsPDF } from "jspdf";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, degrees } from "pdf-lib";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
@@ -18,6 +18,16 @@ const CONFIG = {
   "image-resizer": { title: ["ইমেজ রিসাইজার", "Image Resizer"], description: ["ছবির প্রস্থ ও উচ্চতা পরিবর্তন করুন।", "Change image width and height."], accept: "image/*", Icon: FileImage, mode: "image", multiple: true },
   "merge-pdf": { title: ["PDF মার্জ", "Merge PDF"], description: ["দুই বা তার বেশি PDF একটি ফাইলে যুক্ত করুন।", "Combine two or more PDF files into one."], accept: "application/pdf,.pdf", Icon: FileOutput, mode: "merge", multiple: true },
   "split-pdf": { title: ["PDF স্প্লিটার", "Split PDF"], description: ["প্রতিটি পৃষ্ঠা আলাদা PDF ফাইল হিসেবে ডাউনলোড করুন।", "Download each page as a separate PDF file."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "split" },
+  "jpg-to-png": { title: ["JPG to PNG","JPG to PNG"], description: ["JPG ছবিকে PNG করুন।","Convert JPG to PNG."], accept: "image/jpeg,.jpg,.jpeg", Icon: FileImage, mode: "image", multiple: true },
+  "webp-to-png": { title: ["WebP to PNG","WebP to PNG"], description: ["WebP ছবিকে PNG করুন।","Convert WebP to PNG."], accept: "image/webp,.webp", Icon: FileImage, mode: "image", multiple: true },
+  "image-rotate": { title: ["ইমেজ রোটেট","Image Rotate"], description: ["ছবি ঘোরান।","Rotate an image."], accept: "image/*", Icon: FileImage, mode: "image", multiple: true },
+  "grayscale-image": { title: ["সাদা-কালো ছবি","Grayscale Image"], description: ["ছবিকে সাদা-কালো করুন।","Convert image to grayscale."], accept: "image/*", Icon: FileImage, mode: "image", multiple: true },
+  "image-crop": { title: ["ইমেজ ক্রপ","Image Crop"], description: ["ছবির অংশ কেটে নিন।","Crop part of an image."], accept: "image/*", Icon: FileImage, mode: "image" },
+  "qr-generator": { title: ["QR কোড জেনারেটর","QR Code Generator"], description: ["লিংক বা লেখা থেকে QR তৈরি করুন।","Create a QR code."], accept: "", Icon: FileOutput, mode: "qr" },
+  "pdf-info": { title: ["PDF তথ্য","PDF Info"], description: ["PDF-এর পৃষ্ঠা ও তথ্য দেখুন।","View PDF information."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "pdfinfo" },
+  "rotate-pdf": { title: ["PDF রোটেট","Rotate PDF"], description: ["PDF-এর সব পৃষ্ঠা ৯০° ঘোরান।","Rotate all PDF pages."], accept: "application/pdf,.pdf", Icon: FileOutput, mode: "rotatepdf" },
+  "pdf-to-text": { title: ["PDF to Text","PDF to Text"], description: ["PDF থেকে লেখা বের করুন।","Extract text from PDF."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "pdftotext" },
+  "text-to-pdf": { title: ["Text to PDF","Text to PDF"], description: ["ইংরেজি/ল্যাটিন লেখা দিয়ে PDF তৈরি করুন।","Create PDF from English/Latin text."], accept: "", Icon: FileOutput, mode: "textpdf" },
 };
 
 function saveBlob(blob, name) {
