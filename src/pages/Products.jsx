@@ -56,10 +56,10 @@ export default function Products() {
     setSort("newest");
   };
 
-  return <main className="container-shell py-4 md:py-6">
+  return <main className="container-shell pt-1 pb-4 md:pt-3 md:pb-6">
     <BundlesSection />
 
-    <div className="mb-3 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
+    <div className="mb-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
       <div className="flex min-w-0 items-center gap-1.5">
         <div className="flex shrink-0 items-center gap-1"><h1 className="whitespace-nowrap text-xs font-extrabold text-slate-900 sm:text-sm">{t("পণ্য","Products")}</h1><span className="rounded-full bg-brand-50 px-1.5 py-1 text-[9px] font-bold text-brand-700">{activeProducts.length}</span></div>
         <label className="min-w-0 flex-1"><span className="sr-only">{t("ক্যাটাগরি","Category")}</span><select value={category} onChange={e=>setCategory(e.target.value)} className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-1.5 py-2 text-[10px] font-semibold text-slate-700 outline-none focus:border-brand-500"><option value="all">{t("সব ক্যাটাগরি","Categories")}</option>{categories.filter(x=>x!=="all").map(value=><option key={value} value={value}>{value}</option>)}</select></label>
