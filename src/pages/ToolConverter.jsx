@@ -26,7 +26,7 @@ function saveBlob(blob, name) {
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-const safeName = (name) => name.replace(/\\.[^.]+$/, "").replace(/[^a-z0-9-_]+/gi, "-").slice(0, 60) || "file";
+const safeName = (name) => name.replace(/\.[^.]+$/, "").replace(/[^a-z0-9-_]+/gi, "-").slice(0, 60) || "file";
 
 export default function ToolConverter() {
   const { tool } = useParams();
