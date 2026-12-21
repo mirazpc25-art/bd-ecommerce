@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, GitCompareArrows, Search, Landmark, MessageCircle, BookOpen, Wrench } from "lucide-react";
+import { ArrowRight, GitCompareArrows, Search, Landmark, MessageCircle, BookOpen, Wrench, ScanText, FileImage, FileOutput } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 
 export default function Tools() {
@@ -10,6 +10,9 @@ export default function Tools() {
     { to: "/government-services", title: t("সরকারি সেবা গাইড", "Government Service Guide"), desc: t("বিভিন্ন সরকারি সেবার আবেদন প্রক্রিয়া ও প্রয়োজনীয় তথ্য জানুন।", "Find application steps and information for government services."), Icon: Landmark },
     { to: "/faq", title: t("সাহায্য ও প্রশ্নোত্তর", "Help & FAQs"), desc: t("অর্ডার, ডেলিভারি ও সার্ভিস বিষয়ে উত্তর দেখুন।", "Find answers about orders, delivery and services."), Icon: MessageCircle },
     { to: "/blog", title: t("তথ্য ও পরামর্শ", "Tips & Information"), desc: t("প্রযুক্তি, পণ্য ও প্রয়োজনীয় সেবা বিষয়ে পড়ুন।", "Read about technology, products and useful services."), Icon: BookOpen },
+    { to: "/tools/image-to-text", title: t("ইমেজ টু টেক্সট", "Image to Text"), desc: t("ছবি থেকে বাংলা ও ইংরেজি লেখা বের করুন।", "Extract Bengali and English text from images."), Icon: ScanText },
+    { to: "/tools/jpg-to-pdf", title: t("JPG to PDF", "JPG to PDF"), desc: t("এক বা একাধিক ছবি দিয়ে PDF তৈরি করুন।", "Create a PDF from one or more images."), Icon: FileOutput },
+    { to: "/tools/pdf-to-jpg", title: t("PDF to JPG", "PDF to JPG"), desc: t("PDF-এর প্রতিটি পৃষ্ঠা JPG ছবিতে রূপান্তর করুন।", "Convert each PDF page into a JPG image."), Icon: FileImage },
   ];
   return <main className="container-shell py-6 md:py-10">
     <div className="mb-6 flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-50 text-brand-700"><Wrench size={22}/></span><div><h1 className="text-2xl font-extrabold text-slate-900">{t("টুলস","Tools")}</h1><p className="mt-1 text-sm text-slate-500">{t("Digital Point-এর প্রয়োজনীয় সহায়ক টুলস ও দ্রুত লিংক।","Useful tools and quick links from Digital Point.")}</p></div></div>
