@@ -52,6 +52,13 @@ export default function ToolConverter() {
   const [quality, setQuality] = useState(75);
   const [width, setWidth] = useState("1200");
   const [height, setHeight] = useState("");
+  const [angle, setAngle] = useState("90");
+  const [cropX, setCropX] = useState("0");
+  const [cropY, setCropY] = useState("0");
+  const [cropW, setCropW] = useState("500");
+  const [cropH, setCropH] = useState("500");
+  const [textInput, setTextInput] = useState("");
+  const [qrInput, setQrInput] = useState("");
   const inputRef = useRef(null);
   const tr = (bn, en) => t(bn, en);
 
@@ -71,11 +78,37 @@ export default function ToolConverter() {
   };
 
   const runTool = async () => {
-    if (!files.length) { setError(tr("প্রথমে ফাইল নির্বাচন করুন।","Please select a file first.")); return; }
+    if (mode === "qr" && !qrInput.trim()) { setError(tr("লিংক বা লেখা লিখুন।","Enter text or a link.")); return; }
+    if (mode === "textpdf" && !textInput.trim()) { setError(tr("লেখা লিখুন।","Enter some text.")); return; }
+    if (!["qr","textpdf"].includes(mode) && !files.length) { setError(tr("প্রথমে ফাইল নির্বাচন করুন।","Please select a file first.")); return; }
     if (mode === "merge" && files.length < 2) { setError(tr("PDF মার্জ করতে অন্তত ২টি ফাইল নির্বাচন করুন।","Select at least 2 PDF files to merge.")); return; }
     setBusy(true); setError(""); setStatus(""); setProgress(0);
     try {
-      if (mode === "ocr") {
+      if (mode === "qr") {
+        const qr = (await import("qrcode")).default;
+        const data = await qr.toDataURL(qrInput.trim(), {width:400, margin:2});
+        const blob = await (await fetch(data)).blob();
+        saveBlob(blob,"digital-point-qr.png"); setResultText(data); setStatus(tr("QR কোড তৈরি হয়েছে।","QR code created.")); setProgress(100);
+      } else if (mode === "textpdf") {
+        const doc = new jsPDF({unit:"pt",format:"a4"});
+        const lines = doc.splitTextToSize(textInput,495); let y=48;
+        lines.forEach(line=>{if(y>790){doc.addPage();y=48;}doc.text(line,50,y);y+=16;});
+        doc.save("digital-point-text.pdf"); setStatus(tr("PDF তৈরি হয়েছে। ডিফল্ট ফন্টে বাংলা অক্ষর নাও দেখা যেতে পারে।","PDF created. Bengali glyphs may not render with the default font.")); setProgress(100);
+      } else if (mode === "pdfinfo") {
+        const pdf=await pdfjsLib.getDocument({data:await files[0].arrayBuffer()}).promise;
+        const meta=await pdf.getMetadata();
+        setResultText(["File: "+files[0].name,"Size: "+(files[0].size/1048576).toFixed(2)+" MB","Pages: "+pdf.numPages,"PDF version: "+(meta.info?.PDFFormatVersion||"Unknown"),"Title: "+(meta.info?.Title||"Not available"),"Author: "+(meta.info?.Author||"Not available")].join("\n"));
+        setStatus(tr("PDF-এর তথ্য পাওয়া গেছে।","PDF information loaded."));setProgress(100);
+      } else if (mode === "pdftotext") {
+        const pdf=await pdfjsLib.getDocument({data:await files[0].arrayBuffer()}).promise;const pages=[];
+        for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n);const content=await page.getTextContent();pages.push("--- Page "+n+" --- "+content.items.map(x=>x.str).join(" "));setProgress(Math.round(n/pdf.numPages*100));}
+        setResultText(pages.join("\n\n"));setStatus(tr("PDF থেকে লেখা বের করা হয়েছে।","Text extracted from PDF."));
+      } else if (mode === "rotatepdf") {
+        const pdf=await PDFDocument.load(await files[0].arrayBuffer());
+        pdf.getPages().forEach(page=>page.setRotation(degrees((page.getRotation().angle+90)%360)));
+        saveBlob(new Blob([await pdf.save()],{type:"application/pdf"}),safeName(files[0].name)+"-rotated.pdf");
+        setStatus(tr("PDF-এর পৃষ্ঠা ঘোরানো হয়েছে।","PDF pages rotated."));setProgress(100);
+      } else if (mode === "ocr") {
         setStatus(tr("OCR ইঞ্জিন প্রস্তুত হচ্ছে…","Preparing OCR engine…"));
         const { createWorker } = await import("tesseract.js");
         const worker = await createWorker(ocrLanguage, 1, { logger: m => { if (m.status) setStatus(m.status === "recognizing text" ? tr("ছবি থেকে লেখা পড়া হচ্ছে…","Recognizing text…") : m.status); if (m.progress != null) setProgress(Math.round(m.progress * 100)); } });
