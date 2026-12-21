@@ -104,7 +104,7 @@ export default function ToolConverter() {
             w=Math.max(1,Math.round(w*ratio)); h=Math.max(1,Math.round(h*ratio));
           }
           const canvas=document.createElement("canvas"); canvas.width=w; canvas.height=h;
-          canvas.getContext("2d").drawImage(img,0,0,w,h); URL.revokeObjectURL(img.src);
+          const ctx=canvas.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,w,h); ctx.drawImage(img,0,0,w,h); URL.revokeObjectURL(img.src);
           const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",tool==="image-compressor"?quality/100:0.92));
           if(!blob) throw new Error("Could not process image.");
           saveBlob(blob,`${safeName(file.name)}-${tool==="png-to-jpg"?"converted":tool==="image-resizer"?"resized":"compressed"}.jpg`);
