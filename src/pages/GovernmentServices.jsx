@@ -234,11 +234,13 @@ export default function GovernmentServices() {
       {visibleServices.map((item, index) => {
         const Icon = iconMap[item.icon] || FileText;
         const tones = ["border-[#a5eddd] bg-gradient-to-br from-[#d9fbf2] to-white","border-[#8de5d2] bg-gradient-to-br from-[#c9f5e9] to-white","border-[#b8f0e2] bg-gradient-to-br from-[#e5fcf6] to-white","border-[#75dfc8] bg-gradient-to-br from-[#bff3e7] to-white","border-[#9ce9d9] bg-gradient-to-br from-[#d0f8ef] to-white","border-[#c0f2e6] bg-gradient-to-br from-[#eafcf7] to-white"];
-        return <Link key={item.slug} to={`/government-services/${item.slug}`} aria-label={`${item.title} — ${tr("বিস্তারিত গাইড পড়ুন")}`} className={`group flex min-w-0 flex-col rounded-xl border p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c7a2] sm:rounded-2xl sm:p-3 ${tones[index % tones.length]}`}>
-          <div className="flex items-start justify-between gap-1.5"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/90 text-[#087d69] shadow-sm transition group-hover:bg-[#087d69] group-hover:text-white sm:h-9 sm:w-9"><Icon size={17}/></span><span className="max-w-[68%] truncate rounded-full border border-white/80 bg-white/75 px-1.5 py-1 text-[9px] font-bold text-slate-700 sm:text-[10px]">{item.category}</span></div>
-          <h3 className="mt-2 line-clamp-2 text-xs font-extrabold leading-snug text-slate-950 group-hover:text-[#087d69] sm:text-sm">{item.title}</h3>
-          <p className="mt-1 line-clamp-2 min-h-[2.5rem] flex-1 text-[10px] leading-4 text-slate-700 sm:text-xs sm:leading-5">{item.short}</p>
-          <div className="mt-2 flex items-center justify-between gap-1 border-t border-white/80 pt-1.5"><span className="truncate text-[9px] font-medium text-slate-600 sm:text-[10px]">{tr("আপডেট:")} {item.updatedAt}</span><span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-extrabold text-[#087d69] sm:text-xs">{tr("পড়ুন")}<ChevronRight size={13}/></span></div>
+        return <Link key={item.slug} to={`/government-services/${item.slug}`} aria-label={`${item.title} — ${tr("বিস্তারিত গাইড পড়ুন")}`} className={`group flex min-w-0 items-center gap-2.5 rounded-xl border p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19c7a2] sm:rounded-2xl sm:p-3 ${tones[index % tones.length]}`}>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/90 text-[#087d69] shadow-sm transition group-hover:bg-[#087d69] group-hover:text-white sm:h-10 sm:w-10"><Icon size={19}/></span>
+          <span className="min-w-0 flex-1">
+            <span className="block line-clamp-1 text-xs font-extrabold leading-5 text-slate-950 group-hover:text-[#087d69] sm:text-sm">{item.title}</span>
+            <span className="mt-0.5 block line-clamp-1 text-[10px] leading-4 text-slate-600 sm:text-xs">{item.short}</span>
+          </span>
+          <ChevronRight size={15} className="shrink-0 text-[#087d69]"/>
         </Link>;
       })}
     </div> : <div className="mt-4 rounded-2xl border border-dashed border-slate-300 py-10 text-center"><p className="text-sm text-slate-500">{tr("এই নামে কোনো গাইড মেলেনি। সেবার নাম বা সংশ্লিষ্ট দপ্তরের নাম দিয়ে আবার খুঁজুন।")}</p><button type="button" onClick={() => { setQuery(""); setCategory("সব সেবা"); }} className="mt-3 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">{tr("সব গাইড দেখুন")}</button></div>}
