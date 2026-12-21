@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, GitCompareArrows, Search, Landmark, MessageCircle, BookOpen, Wrench, ScanText, FileImage, FileOutput } from "lucide-react";
+import { ArrowRight, GitCompareArrows, Search, Landmark, MessageCircle, BookOpen, Wrench, ScanText, FileImage, FileOutput, Images, ImageDown, Maximize2, Files, Scissors } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 
 export default function Tools() {
@@ -13,6 +13,11 @@ export default function Tools() {
     { to: "/tools/image-to-text", title: t("ইমেজ টু টেক্সট", "Image to Text"), desc: t("ছবি থেকে বাংলা ও ইংরেজি লেখা বের করুন।", "Extract Bengali and English text from images."), Icon: ScanText },
     { to: "/tools/jpg-to-pdf", title: t("JPG to PDF", "JPG to PDF"), desc: t("এক বা একাধিক ছবি দিয়ে PDF তৈরি করুন।", "Create a PDF from one or more images."), Icon: FileOutput },
     { to: "/tools/pdf-to-jpg", title: t("PDF to JPG", "PDF to JPG"), desc: t("PDF-এর প্রতিটি পৃষ্ঠা JPG ছবিতে রূপান্তর করুন।", "Convert each PDF page into a JPG image."), Icon: FileImage },
+    { to: "/tools/png-to-jpg", title: t("PNG to JPG", "PNG to JPG"), desc: t("PNG ছবি JPG ফরম্যাটে রূপান্তর করুন।", "Convert PNG images to JPG format."), Icon: Images },
+    { to: "/tools/image-compressor", title: t("ইমেজ কমপ্রেসর", "Image Compressor"), desc: t("ছবির ফাইল সাইজ কমিয়ে সহজে শেয়ার করুন।", "Reduce image file size for easier sharing."), Icon: ImageDown },
+    { to: "/tools/image-resizer", title: t("ইমেজ রিসাইজার", "Image Resizer"), desc: t("ছবির প্রস্থ ও উচ্চতা প্রয়োজনমতো পরিবর্তন করুন।", "Resize images to your required dimensions."), Icon: Maximize2 },
+    { to: "/tools/merge-pdf", title: t("PDF মার্জ", "Merge PDF"), desc: t("একাধিক PDF এক ফাইলে যুক্ত করুন।", "Combine multiple PDF files into one."), Icon: Files },
+    { to: "/tools/split-pdf", title: t("PDF স্প্লিটার", "Split PDF"), desc: t("PDF-এর প্রতিটি পৃষ্ঠা আলাদা PDF হিসেবে নিন।", "Save each PDF page as a separate PDF."), Icon: Scissors },
   ];
   return <main className="container-shell py-6 md:py-10">
     <div className="mb-6 flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-50 text-brand-700"><Wrench size={22}/></span><div><h1 className="text-2xl font-extrabold text-slate-900">{t("টুলস","Tools")}</h1><p className="mt-1 text-sm text-slate-500">{t("Digital Point-এর প্রয়োজনীয় সহায়ক টুলস ও দ্রুত লিংক।","Useful tools and quick links from Digital Point.")}</p></div></div>
