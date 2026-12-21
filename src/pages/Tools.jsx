@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, GitCompareArrows, Search, Landmark, MessageCircle, BookOpen, Wrench, ScanText, FileImage, FileOutput, Images, ImageDown, Maximize2, Files, Scissors } from "lucide-react";
+import { ArrowRight, GitCompareArrows, Search, Landmark, MessageCircle, BookOpen, Wrench, ScanText, FileImage, FileOutput, Images, ImageDown, Maximize2, Files, Scissors, RotateCw, Palette, Crop, QrCode, FileText, Info, FileSearch } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 
 export default function Tools() {
@@ -18,6 +18,16 @@ export default function Tools() {
     { to: "/tools/image-resizer", title: t("ইমেজ রিসাইজার", "Image Resizer"), desc: t("ছবির প্রস্থ ও উচ্চতা প্রয়োজনমতো পরিবর্তন করুন।", "Resize images to your required dimensions."), Icon: Maximize2 },
     { to: "/tools/merge-pdf", title: t("PDF মার্জ", "Merge PDF"), desc: t("একাধিক PDF এক ফাইলে যুক্ত করুন।", "Combine multiple PDF files into one."), Icon: Files },
     { to: "/tools/split-pdf", title: t("PDF স্প্লিটার", "Split PDF"), desc: t("PDF-এর প্রতিটি পৃষ্ঠা আলাদা PDF হিসেবে নিন।", "Save each PDF page as a separate PDF."), Icon: Scissors },
+    { to: "/tools/jpg-to-png", title: t("JPG to PNG", "JPG to PNG"), desc: t("JPG ছবি PNG ফরম্যাটে রূপান্তর।", "Convert JPG images to PNG."), Icon: Images },
+    { to: "/tools/webp-to-png", title: t("WebP to PNG", "WebP to PNG"), desc: t("WebP ছবি PNG ফরম্যাটে রূপান্তর।", "Convert WebP images to PNG."), Icon: Images },
+    { to: "/tools/image-rotate", title: t("ইমেজ রোটেট", "Image Rotate"), desc: t("ছবি ৯০°, ১৮০° বা ২৭০° ঘোরান।", "Rotate images."), Icon: RotateCw },
+    { to: "/tools/grayscale-image", title: t("সাদা-কালো ছবি", "Grayscale Image"), desc: t("ছবিকে সাদা-কালো করুন।", "Convert images to grayscale."), Icon: Palette },
+    { to: "/tools/image-crop", title: t("ইমেজ ক্রপ", "Image Crop"), desc: t("ছবির নির্দিষ্ট অংশ কেটে নিন।", "Crop an image."), Icon: Crop },
+    { to: "/tools/qr-generator", title: t("QR কোড জেনারেটর", "QR Code Generator"), desc: t("লিংক বা লেখা থেকে QR কোড তৈরি করুন।", "Create a QR code."), Icon: QrCode },
+    { to: "/tools/pdf-info", title: t("PDF তথ্য", "PDF Info"), desc: t("PDF-এর পৃষ্ঠা সংখ্যা ও তথ্য দেখুন।", "View PDF information."), Icon: Info },
+    { to: "/tools/rotate-pdf", title: t("PDF রোটেট", "Rotate PDF"), desc: t("PDF-এর সব পৃষ্ঠা ঘোরান।", "Rotate PDF pages."), Icon: RotateCw },
+    { to: "/tools/pdf-to-text", title: t("PDF to Text", "PDF to Text"), desc: t("PDF থেকে লেখা বের করুন।", "Extract text from PDF."), Icon: FileSearch },
+    { to: "/tools/text-to-pdf", title: t("Text to PDF", "Text to PDF"), desc: t("লেখা দিয়ে PDF তৈরি করুন।", "Create PDF from text."), Icon: FileText },
   ];
   return <main className="container-shell py-6 md:py-10">
     <div className="mb-6 flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-50 text-brand-700"><Wrench size={22}/></span><div><h1 className="text-2xl font-extrabold text-slate-900">{t("টুলস","Tools")}</h1><p className="mt-1 text-sm text-slate-500">{t("Digital Point-এর প্রয়োজনীয় সহায়ক টুলস ও দ্রুত লিংক।","Useful tools and quick links from Digital Point.")}</p></div></div>
