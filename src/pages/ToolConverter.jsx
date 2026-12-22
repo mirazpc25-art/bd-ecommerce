@@ -237,15 +237,16 @@ export default function ToolConverter() {
         saveBlob(new Blob([await pdf.save()],{type:"application/pdf"}),safeName(files[0].name)+"-rotated.pdf");
         setStatus(tr("PDF-এর পৃষ্ঠা ঘোরানো হয়েছে।","PDF pages rotated."));setProgress(100);
       } else if (mode === "passport") {
-        // Free, on-device AI segmentation: no paid API and no image upload to our server.
+        // MODNet is a supported Transformers.js portrait-matting model.
+        // It returns a transparent cutout directly; no unsupported IS-Net config is used.
         const { pipeline } = await import("@huggingface/transformers");
-        let segmenter;
+        let remover;
         try {
           setStatus(tr("AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing the AI model on GPU…"));
-          segmenter = await pipeline("image-segmentation", "Saimon8420/ormbg-web", { device: "webgpu", dtype: "fp16" });
-        } catch {
+          remover = await pipeline("background-removal", "Xenova/modnet", { device: "webgpu", dtype: "fp16" });
+        } catch (gpuError) {
           setStatus(tr("GPU পাওয়া যায়নি; CPU-তে AI মডেল প্রস্তুত হচ্ছে…", "GPU unavailable; preparing the AI model on CPU…"));
-          segmenter = await pipeline("image-segmentation", "Saimon8420/ormbg-web", { dtype: "q8" });
+          remover = await pipeline("background-removal", "Xenova/modnet", { dtype: "q8" });
         }
         const outputWidth = passportFormat === "square" ? 600 : 413;
         const outputHeight = passportFormat === "square" ? 600 : 531;
@@ -253,50 +254,33 @@ export default function ToolConverter() {
         for (let i = 0; i < files.length; i++) {
           setStatus(tr(`ছবি ${i + 1}/${files.length}: AI দিয়ে বিষয়বস্তু আলাদা করা হচ্ছে…`, `Image ${i + 1} of ${files.length}: extracting the subject with AI…`));
           const sourceBitmap = await createImageBitmap(files[i]);
+          let cutoutCanvas;
           try {
-            const output = await segmenter(sourceBitmap);
-            if (!Array.isArray(output) || !output[0]?.mask) throw new Error("AI foreground mask unavailable.");
-            const mask = output[0].mask;
-            const maskCanvas = document.createElement("canvas");
-            maskCanvas.width = Math.max(1, mask.width); maskCanvas.height = Math.max(1, mask.height);
-            const maskCtx = maskCanvas.getContext("2d");
-            if (typeof mask.toCanvas === "function") maskCtx.drawImage(mask.toCanvas(), 0, 0, maskCanvas.width, maskCanvas.height);
-            else if (mask.data) {
-              const channels = mask.channels || Math.max(1, Math.floor(mask.data.length / (mask.width * mask.height)));
-              const rgba = new Uint8ClampedArray(mask.width * mask.height * 4);
-              for (let p = 0, q = 0; p < mask.data.length; p += channels, q += 4) {
-                const v = mask.data[p] <= 1 ? mask.data[p] * 255 : mask.data[p];
-                rgba[q] = rgba[q + 1] = rgba[q + 2] = v; rgba[q + 3] = 255;
-              }
-              maskCtx.putImageData(new ImageData(rgba, maskCanvas.width, maskCanvas.height), 0, 0);
-            } else throw new Error("Unsupported AI mask.");
-            const subjectCanvas = document.createElement("canvas");
-            subjectCanvas.width = sourceBitmap.width; subjectCanvas.height = sourceBitmap.height;
-            const subjectCtx = subjectCanvas.getContext("2d");
-            subjectCtx.drawImage(sourceBitmap, 0, 0);
-            const scaledMask = document.createElement("canvas");
-            scaledMask.width = sourceBitmap.width; scaledMask.height = sourceBitmap.height;
-            scaledMask.getContext("2d").drawImage(maskCanvas, 0, 0, scaledMask.width, scaledMask.height);
-            subjectCtx.globalCompositeOperation = "destination-in";
-            subjectCtx.drawImage(scaledMask, 0, 0);
-            subjectCtx.globalCompositeOperation = "source-over";
+            const output = await remover(sourceBitmap);
+            const cutout = Array.isArray(output) ? output[0] : output;
+            if (!cutout || typeof cutout.toCanvas !== "function") throw new Error("AI did not return a transparent portrait.");
+            cutoutCanvas = cutout.toCanvas();
             const ratio = outputWidth / outputHeight;
-            let sx = 0, sy = 0, sw = sourceBitmap.width, sh = sourceBitmap.height;
-            if (sw / sh > ratio) { sw = sh * ratio; sx = (sourceBitmap.width - sw) / 2; }
-            else { sh = sw / ratio; sy = Math.max(0, (sourceBitmap.height - sh) * 0.28); }
+            let sx = 0, sy = 0, sw = cutoutCanvas.width, sh = cutoutCanvas.height;
+            if (sw / sh > ratio) { sw = sh * ratio; sx = (cutoutCanvas.width - sw) / 2; }
+            else { sh = sw / ratio; sy = Math.max(0, (cutoutCanvas.height - sh) * 0.28); }
             const canvas = document.createElement("canvas");
             canvas.width = outputWidth; canvas.height = outputHeight;
             const ctx = canvas.getContext("2d");
+            if (!ctx) throw new Error("Could not create passport photo canvas.");
             ctx.fillStyle = passportBackground; ctx.fillRect(0, 0, outputWidth, outputHeight);
-            ctx.drawImage(subjectCanvas, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
+            ctx.drawImage(cutoutCanvas, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
             const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("Could not export passport photo.")), "image/jpeg", 0.94));
             const originalUrl = URL.createObjectURL(files[i]);
             const resultUrl = URL.createObjectURL(blob);
             passportUrlsRef.current.push(originalUrl, resultUrl);
             results.push({ name: safeName(files[i].name) + "-passport.jpg", originalUrl, resultUrl, blob });
             setPassportResults([...results]);
-            [maskCanvas, scaledMask, subjectCanvas, canvas].forEach(el => { el.width = 0; el.height = 0; });
-          } finally { sourceBitmap.close?.(); }
+            canvas.width = 0; canvas.height = 0;
+          } finally {
+            if (cutoutCanvas) { cutoutCanvas.width = 0; cutoutCanvas.height = 0; }
+            sourceBitmap.close?.();
+          }
           setProgress(Math.round(((i + 1) / files.length) * 100));
         }
         setStatus(tr("পাসপোর্ট সাইজ ছবি তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।", "Passport-size photo created. Review the result and download it."));
