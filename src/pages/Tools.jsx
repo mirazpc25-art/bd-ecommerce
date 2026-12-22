@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Wrench, ScanText, FileImage, FileOutput, Images, ImageDown, Maximize2, Files, Scissors, RotateCw, Palette, Crop, QrCode, FileText, Info, FileSearch, Eraser, Scan, WandSparkles } from "lucide-react";
+import { ArrowRight, Wrench, ScanText, UserRound, FileImage, FileOutput, Images, ImageDown, Maximize2, Files, Scissors, RotateCw, Palette, Crop, QrCode, FileText, Info, FileSearch, Eraser, Scan, WandSparkles } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 const groups = [
  {name:["ছবি এডিট ও উন্নতকরণ","Image Editing & Enhancement"],note:["ছবি সুন্দর করুন, ব্যাকগ্রাউন্ড সরান ও স্ক্যানের মতো পরিষ্কার করুন।","Enhance photos, remove backgrounds and clean up document scans."],tools:[
+ ["passport-photo","পাসপোর্ট সাইজ ছবি","Passport Size Photo","AI দিয়ে ব্যাকগ্রাউন্ড সরিয়ে পাসপোর্ট সাইজ ছবি তৈরি করুন।","Create a passport-size photo with AI background removal.",UserRound,"blue"],
  ["image-enhance","ইমেজ এনহান্স","Image Enhance","ছবির উজ্জ্বলতা, কনট্রাস্ট ও রঙ উন্নত করুন।","Improve brightness, contrast and color.",WandSparkles,"violet"],
  ["background-remove","ব্যাকগ্রাউন্ড রিমুভ","Background Remover","ছবির বিষয়বস্তু রেখে ব্যাকগ্রাউন্ড সরান।","Remove the background while keeping the subject.",Eraser,"rose"],
  ["image-scan","ডকুমেন্ট স্ক্যান","Document Scanner","ডকুমেন্টের ছবি পরিষ্কার ও পড়ার উপযোগী করুন।","Clean up document photos for easier reading.",Scan,"cyan"],
