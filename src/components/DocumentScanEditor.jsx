@@ -247,14 +247,24 @@ export default function DocumentScanEditor() {
     const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.96));
     canvas.width = 0; canvas.height = 0;
     if (!blob) { setCameraError(tr("ছবি তোলা যায়নি।","Could not capture photo.")); return; }
-    const file = new File([blob], "camera-scan-" + Date.now() + ".jpg", { type:"image/jpeg" });
-    setCameraOpen(false);
+    const step = idCardCaptureStep;
+    const file = new File([blob], (step ? "id-card-" + step : "camera-scan") + "-" + Date.now() + ".jpg", { type:"image/jpeg" });
     await addFiles({ target: { files: [file], value: "" } });
+    if (step === "front") {
+      setIdCardCaptureStep("back");
+      setStatus(tr("সামনের পাশ সংরক্ষিত। এবার পেছনের পাশ তুলুন।","Front captured. Now capture the back."));
+    } else if (step === "back") {
+      setIdCardCaptureStep("");
+      setCameraOpen(false);
+      setExportSettings(value => ({...value,idCardSheet:true}));
+      setStatus(tr("ID Card-এর দুই পাশ যোগ হয়েছে। PDF-এ পাশাপাশি বসবে।","Both ID card sides added. They will be placed side-by-side in the PDF."));
+    } else setCameraOpen(false);
   };
   const closeCamera = () => {
     cameraStreamRef.current?.getTracks?.().forEach(track => track.stop());
     cameraStreamRef.current = null;
     setCameraOpen(false);
+    setIdCardCaptureStep("");
   };
   const updateActive = patch => setPages(current => current.map(page => page.id === active?.id ? { ...page, ...patch } : page));
   const updateAllPages = patch => setPages(current => current.map(page => ({ ...page, ...patch })));
