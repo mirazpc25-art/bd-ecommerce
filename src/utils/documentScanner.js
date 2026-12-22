@@ -188,20 +188,7 @@ function findPageCorners(cv, src) {
     }
 
     if (!best) {
-      // CamScanner-style graceful fallback: never reject a usable photo only
-      // because automatic page-edge detection failed. Use a near-full-frame
-      // quadrilateral so perspective correction and document enhancement
-      // can still run; users can retake/crop externally if the page is not framed.
-      const insetX = Math.max(0, Math.round(src.cols * 0.008));
-      const insetY = Math.max(0, Math.round(src.rows * 0.008));
-      best = {
-        points: [
-          { x: insetX, y: insetY },
-          { x: src.cols - 1 - insetX, y: insetY },
-          { x: src.cols - 1 - insetX, y: src.rows - 1 - insetY },
-          { x: insetX, y: src.rows - 1 - insetY }
-        ]
-      };
+      throw new Error("কাগজের চারটি কোণা শনাক্ত করা যায়নি। কাগজটি পুরো ফ্রেমে রাখুন, চারপাশে ফাঁকা জায়গা রাখুন এবং সমান আলোতে ছবি তুলুন।");
     }
     return best.points;
   } finally {
@@ -311,8 +298,8 @@ export async function scanDocumentImage(file, scanMode = "color") {
       input.height = 0;
     }
   } catch (opencvError) {
-    // Keep valid image uploads usable when OpenCV/WASM fails in a browser.
-    return await scanDocumentFallback(file, scanMode);
+    // Never return the original, uncropped photo as a successful scan.
+    throw new Error(opencvError?.message || "ডকুমেন্ট স্ক্যান করা যায়নি। আবার চেষ্টা করুন।");
   } finally {
     bitmap?.close?.();
   }
