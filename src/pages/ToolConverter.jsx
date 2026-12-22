@@ -143,31 +143,20 @@ async function prepareBackgroundInput(file) {
 }
 
 
-function rawImageToCanvas(image) {
-  const width = Math.max(1, image.width);
-  const height = Math.max(1, image.height);
-  const channels = image.channels || 4;
-  const expectedLength = width * height * channels;
-  if (!image.data || image.data.length < expectedLength) throw new Error("AI returned incomplete image pixels.");
-  const rgba = new Uint8ClampedArray(width * height * 4);
-  if (channels === 4) {
-    rgba.set(image.data.subarray ? image.data.subarray(0, rgba.length) : Array.from(image.data).slice(0, rgba.length));
-  } else {
-    for (let src = 0, dst = 0; src < expectedLength; src += channels, dst += 4) {
-      const value = image.data[src];
-      rgba[dst] = value;
-      rgba[dst + 1] = channels > 1 ? image.data[src + 1] : value;
-      rgba[dst + 2] = channels > 2 ? image.data[src + 2] : value;
-      rgba[dst + 3] = channels > 3 ? image.data[src + 3] : 255;
-    }
+function createAlphaCutoutCanvas(sourceImage, mask) {
+  const sourceCanvas = sourceImage.toCanvas();
+  const sourceContext = sourceCanvas.getContext("2d", { willReadFrequently: true });
+  if (!sourceContext || !mask?.data || !mask.width || !mask.height) throw new Error("AI returned an invalid foreground mask.");
+  const pixels = sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+  const expected = sourceCanvas.width * sourceCanvas.height;
+  if (mask.data.length < expected) throw new Error("AI foreground mask dimensions do not match the source image.");
+  // Keep fine edge transitions but suppress very weak background haze.
+  for (let i = 0, p = 0; i < expected; i++, p += 4) {
+    const alpha = Math.max(0, Math.min(255, mask.data[i]));
+    pixels.data[p + 3] = alpha < 22 ? 0 : alpha;
   }
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Could not create AI output canvas.");
-  context.putImageData(new ImageData(rgba, width, height), 0, 0);
-  return canvas;
+  sourceContext.putImageData(pixels, 0, 0);
+  return sourceCanvas;
 }
 
 export default function ToolConverter() {
@@ -265,26 +254,33 @@ export default function ToolConverter() {
         saveBlob(new Blob([await pdf.save()],{type:"application/pdf"}),safeName(files[0].name)+"-rotated.pdf");
         setStatus(tr("PDF-এর পৃষ্ঠা ঘোরানো হয়েছে।","PDF pages rotated."));setProgress(100);
       } else if (mode === "passport") {
-        // MODNet accepts a Transformers.js RawImage, not an ImageBitmap object.
-        const { pipeline, RawImage } = await import("@huggingface/transformers");
-        let remover;
+        // BiRefNet-Lite provides a stronger foreground mask for clothing and portrait edges.
+        const { AutoModel, AutoProcessor, RawImage } = await import("@huggingface/transformers");
+        const modelId = "vikasghodke/bg-remover-512";
+        let model, processor;
         try {
-          setStatus(tr("AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing the AI model on GPU…"));
-          remover = await pipeline("background-removal", "Xenova/modnet", { device: "webgpu", dtype: "fp16" });
+          setStatus(tr("উন্নত AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing enhanced AI model on GPU…"));
+          [model, processor] = await Promise.all([
+            AutoModel.from_pretrained(modelId, { device: "webgpu", dtype: "fp16" }),
+            AutoProcessor.from_pretrained(modelId)
+          ]);
         } catch (gpuError) {
-          setStatus(tr("GPU পাওয়া যায়নি; CPU-তে AI মডেল প্রস্তুত হচ্ছে…", "GPU unavailable; preparing the AI model on CPU…"));
-          remover = await pipeline("background-removal", "Xenova/modnet", { dtype: "q8" });
+          setStatus(tr("GPU পাওয়া যায়নি; CPU মডেল প্রস্তুত হচ্ছে…", "GPU unavailable; preparing AI model on CPU…"));
+          [model, processor] = await Promise.all([
+            AutoModel.from_pretrained(modelId, { device: "wasm", dtype: "q8" }),
+            AutoProcessor.from_pretrained(modelId)
+          ]);
         }
         const outputWidth = passportFormat === "square" ? 600 : 413;
         const outputHeight = passportFormat === "square" ? 600 : 531;
         const results = [];
         for (let i = 0; i < files.length; i++) {
-          setStatus(tr(`ছবি ${i + 1}/${files.length}: AI দিয়ে বিষয়বস্তু আলাদা করা হচ্ছে…`, `Image ${i + 1} of ${files.length}: extracting the subject with AI…`));
-          const inputImage = await RawImage.fromBlob(files[i]);
-          const output = await remover(inputImage);
-          const cutout = Array.isArray(output) ? output[0] : output;
-          if (!cutout?.data || !cutout.width || !cutout.height) throw new Error("AI did not return a valid transparent portrait.");
-          const cutoutCanvas = rawImageToCanvas(cutout);
+          setStatus(tr(`ছবি ${i + 1}/${files.length}: উন্নত AI দিয়ে মানুষ ও পোশাক আলাদা করা হচ্ছে…`, `Image ${i + 1} of ${files.length}: refining person and clothing edges…`));
+          const sourceImage = await RawImage.fromBlob(files[i]);
+          const { pixel_values } = await processor(sourceImage);
+          const { output_image } = await model({ input_image: pixel_values });
+          const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8")).resize(sourceImage.width, sourceImage.height);
+          const cutoutCanvas = createAlphaCutoutCanvas(sourceImage, mask);
           try {
             const ratio = outputWidth / outputHeight;
             let sx = 0, sy = 0, sw = cutoutCanvas.width, sh = cutoutCanvas.height;
@@ -296,7 +292,7 @@ export default function ToolConverter() {
             if (!ctx) throw new Error("Could not create passport photo canvas.");
             ctx.fillStyle = passportBackground; ctx.fillRect(0, 0, outputWidth, outputHeight);
             ctx.drawImage(cutoutCanvas, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
-            const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("Could not export passport photo.")), "image/jpeg", 0.94));
+            const blob = await new Promise((resolve, reject) => canvas.toBlob(v => v ? resolve(v) : reject(new Error("Could not export passport photo.")), "image/jpeg", 0.95));
             const originalUrl = URL.createObjectURL(files[i]);
             const resultUrl = URL.createObjectURL(blob);
             passportUrlsRef.current.push(originalUrl, resultUrl);
@@ -310,29 +306,35 @@ export default function ToolConverter() {
         }
         setStatus(tr("পাসপোর্ট সাইজ ছবি তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।", "Passport-size photo created. Review the result and download it."));
       } else if (mode === "background") {
-        // MODNet returns a transparent RGBA RawImage. Pass a supported image input,
-        // rather than an ImageBitmap object, to Transformers.js.
-        const { pipeline, RawImage } = await import("@huggingface/transformers");
-        let remover;
+        // Use the same BiRefNet-Lite model for cleaner foreground edges.
+        const { AutoModel, AutoProcessor, RawImage } = await import("@huggingface/transformers");
+        const modelId = "vikasghodke/bg-remover-512";
+        let model, processor;
         try {
-          setStatus(tr("AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing AI model on GPU…"));
-          remover = await pipeline("background-removal", "Xenova/modnet", { device: "webgpu", dtype: "fp16" });
+          setStatus(tr("উন্নত AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing enhanced AI model on GPU…"));
+          [model, processor] = await Promise.all([
+            AutoModel.from_pretrained(modelId, { device: "webgpu", dtype: "fp16" }),
+            AutoProcessor.from_pretrained(modelId)
+          ]);
         } catch (gpuError) {
-          setStatus(tr("GPU সমর্থন নেই; CPU মডেল প্রস্তুত হচ্ছে…", "GPU unavailable; preparing CPU model…"));
-          remover = await pipeline("background-removal", "Xenova/modnet", { dtype: "q8" });
+          setStatus(tr("GPU সমর্থন নেই; CPU মডেল প্রস্তুত হচ্ছে…", "GPU unavailable; preparing AI model on CPU…"));
+          [model, processor] = await Promise.all([
+            AutoModel.from_pretrained(modelId, { device: "wasm", dtype: "q8" }),
+            AutoProcessor.from_pretrained(modelId)
+          ]);
         }
         let completed = 0;
         const failed = [];
         const results = [];
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
-          setStatus(tr(`ছবি ${i + 1}/${files.length}: দ্রুত AI প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: AI processing…`));
+          setStatus(tr(`ছবি ${i + 1}/${files.length}: উন্নত AI প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: enhanced AI processing…`));
           try {
-            const inputImage = await RawImage.fromBlob(file);
-            const output = await remover(inputImage);
-            const cutout = Array.isArray(output) ? output[0] : output;
-            if (!cutout?.data || !cutout.width || !cutout.height) throw new Error("AI did not return a transparent image.");
-            const canvas = rawImageToCanvas(cutout);
+            const sourceImage = await RawImage.fromBlob(file);
+            const { pixel_values } = await processor(sourceImage);
+            const { output_image } = await model({ input_image: pixel_values });
+            const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8")).resize(sourceImage.width, sourceImage.height);
+            const canvas = createAlphaCutoutCanvas(sourceImage, mask);
             const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png"));
             canvas.width = 0; canvas.height = 0;
             if (!(blob instanceof Blob) || !blob.size || !(await hasVisibleForeground(blob))) throw new Error(tr("AI ফলাফল সঠিক নয়। অন্য ছবি দিয়ে চেষ্টা করুন।", "The AI result was invalid. Please try another image."));
