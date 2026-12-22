@@ -42,6 +42,25 @@ function saveBlob(blob, name) {
 }
 const safeName = (name) => name.replace(/\.[^.]+$/, "").replace(/[^a-z0-9-_]+/gi, "-").slice(0, 60) || "file";
 
+async function hasVisibleForeground(blob) {
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 128 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return false;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let visible = 0;
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 12) visible++;
+    canvas.width = 0;
+    canvas.height = 0;
+    return visible > pixels.length / 4 * 0.002;
+  } finally { bitmap.close?.(); }
+}
+
 async function prepareBackgroundInput(file) {
   const bitmap = await createImageBitmap(file);
   try {
@@ -178,6 +197,18 @@ export default function ToolConverter() {
               output: { format: "image/png", quality: 1, type: "foreground" }, progress
             });
             if (!(blob instanceof Blob) || !blob.size || blob.type !== "image/png") throw new Error("AI did not return a valid transparent PNG.");
+            // Some accelerated/model combinations can return an entirely transparent
+            // PNG without throwing. Detect that and retry once with the full CPU model.
+            if (!(await hasVisibleForeground(blob))) {
+              setStatus(tr("ফলাফল ফাঁকা এসেছে, উন্নত মডেলে আবার চেষ্টা হচ্ছে…", "The first result was empty; retrying with the high-quality model…"));
+              blob = await removeBackground(optimizedFile, {
+                model: "isnet", device: "cpu",
+                output: { format: "image/png", quality: 1, type: "foreground" }, progress
+              });
+              if (!(blob instanceof Blob) || !blob.size || blob.type !== "image/png" || !(await hasVisibleForeground(blob))) {
+                throw new Error(tr("AI ছবির মূল বিষয়বস্তু শনাক্ত করতে পারেনি। অন্য/আরও পরিষ্কার ছবি দিয়ে চেষ্টা করুন।", "The AI could not detect the foreground. Please try a clearer image."));
+              }
+            }
             const originalUrl = URL.createObjectURL(file);
             const resultUrl = URL.createObjectURL(blob);
             backgroundUrlsRef.current.push(originalUrl, resultUrl);
