@@ -395,10 +395,12 @@ export default function DocumentScanEditor() {
         bitmap.close?.();
         setStatus(tr(`PDF তৈরি হচ্ছে: ${i+1}/${pages.length} পৃষ্ঠা`, `Building PDF: page ${i+1} of ${pages.length}`));
       }
-      if (exportSettings.idCardSheet && pages.length >= 2) {
+      const taggedCardPages = pages.filter(page => page.idCardSide === "front" || page.idCardSide === "back");
+      if (exportSettings.idCardSheet && (taggedCardPages.length === 2 || pages.length >= 2)) {
+        const cardPages = taggedCardPages.length === 2 ? [taggedCardPages.find(page=>page.idCardSide==="front"),taggedCardPages.find(page=>page.idCardSide==="back")] : pages.slice(0,2);
         const firstTwo = [];
         for (let i = 0; i < 2; i++) {
-          const p = pages[i];
+          const p = cardPages[i];
           const raw = await renderDocumentScan(p.file, p.corners, p.filter, p.rotation);
           const b = await decorateScanBlob(raw, watermark, signature, exportSettings.quality);
           firstTwo.push(await new Promise((resolve, reject) => {
@@ -412,7 +414,8 @@ export default function DocumentScanEditor() {
         cardPdf.addImage(firstTwo[0], "JPEG", 18, 78, 85.6, 54);
         cardPdf.addImage(firstTwo[1], "JPEG", 106.5, 78, 85.6, 54);
         cardPdf.setDrawColor(190); cardPdf.rect(18,78,85.6,54); cardPdf.rect(106.5,78,85.6,54);
-        const extraPages = pages.slice(2);
+        const cardIds = new Set(cardPages.map(page=>page.id));
+        const extraPages = pages.filter(page=>!cardIds.has(page.id));
         for (let i=0;i<extraPages.length;i++) {
           const p=extraPages[i], raw=await renderDocumentScan(p.file,p.corners,p.filter,p.rotation), b=await decorateScanBlob(raw,watermark,signature,exportSettings.quality);
           const d=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(b);});
