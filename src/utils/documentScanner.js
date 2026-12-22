@@ -65,20 +65,15 @@ function findPageCorners(cv, src) {
       if (!best || score > best.score) best = { points: ordered, area, score };
     };
 
+    // Run a small, fast edge-search first. The adaptive/threshold fallbacks below
+    // are reserved for difficult low-contrast pages instead of running on every photo.
     const passes = [
-      () => cv.Canny(blurred, edges, 20, 75),
-      () => cv.Canny(blurred, edges, 35, 110),
-      () => cv.Canny(blurred, edges, 55, 165),
-      () => cv.Canny(blurred, edges, 80, 220),
+      () => cv.Canny(blurred, edges, 25, 85),
+      () => cv.Canny(blurred, edges, 45, 135),
       () => {
         threshold = new cv.Mat();
         cv.adaptiveThreshold(enhanced, threshold, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, 35, 11);
         cv.Canny(threshold, edges, 20, 85);
-      },
-      () => {
-        threshold = new cv.Mat();
-        cv.threshold(enhanced, threshold, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
-        cv.Canny(threshold, edges, 20, 90);
       }
     ];
 
@@ -131,7 +126,7 @@ function findPageCorners(cv, src) {
       hierarchy = new cv.Mat();
       threshold?.delete();
       threshold = null;
-      if (best && best.area > imageArea * 0.82 && best.score > 0.88) break;
+      if (best && best.area > imageArea * 0.58 && best.score > 0.84) break;
     }
 
     // Fallback for low-contrast pages: threshold both light and dark paper edges,
@@ -243,7 +238,7 @@ export async function scanDocumentImage(file, scanMode = "color") {
   try {
     const cv = await getCv();
     bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 2800 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
     const input = document.createElement("canvas");
     input.width = Math.max(1, Math.round(bitmap.width * scale));
     input.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -316,7 +311,7 @@ export async function detectDocumentCorners(file) {
   let src;
   const canvas = document.createElement("canvas");
   try {
-    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, 1500 / Math.max(bitmap.width, bitmap.height));
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const context = canvas.getContext("2d", { willReadFrequently: true });

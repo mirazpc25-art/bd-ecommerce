@@ -90,6 +90,8 @@ export default function DocumentScanEditor() {
     const added = [];
     for (let i = 0; i < chosen.length; i++) {
       const file = chosen[i];
+      // Let the browser paint the progress update between pages on large batches.
+      await new Promise(resolve => requestAnimationFrame(() => resolve()));
       const originalUrl = URL.createObjectURL(file);
       try {
         const bitmap = await createImageBitmap(file);
@@ -169,6 +171,8 @@ export default function DocumentScanEditor() {
     try {
       let pdf = null;
       for (let i = 0; i < pages.length; i++) {
+        // Yield between page renders so progress remains responsive on mobile.
+        await new Promise(resolve => requestAnimationFrame(() => resolve()));
         const page = pages[i];
         const blob = await renderDocumentScan(page.file, page.corners, page.filter, page.rotation);
         const dataUrl = await new Promise((resolve, reject) => {
