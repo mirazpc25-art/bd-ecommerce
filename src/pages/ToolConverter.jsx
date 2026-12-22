@@ -417,7 +417,6 @@ export default function ToolConverter() {
     : mode === "merge" ? tr("কমপক্ষে ২টি PDF · ফাইলের ক্রম অনুযায়ী যুক্ত হবে","At least 2 PDFs · merged in selected order")
     : mode === "jpgpdf" ? tr("একাধিক ছবি দেওয়া যাবে · প্রতিটি ছবি একটি PDF পৃষ্ঠা","Multiple images · one image per PDF page")
     : tr("ফাইল আপনার ব্রাউজারেই প্রসেস হবে","Your file is processed in your browser");
-  const isImageTool = config.accept.startsWith("image/");
   return <main className="container-shell max-w-5xl py-4 sm:py-7">
     <Link to="/tools" className="mb-3 inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold text-slate-600 transition hover:bg-slate-100 hover:text-brand-700"><ArrowLeft size={17}/>{tr("সব টুলস","All tools")}</Link>
     <section className={`overflow-hidden rounded-[1.6rem] border border-slate-200 bg-gradient-to-br ${visual.shell} shadow-sm`}>
