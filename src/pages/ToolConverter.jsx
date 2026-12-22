@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Upload, ScanText, FileImage, FileOutput, Download, Copy, X, LoaderCircle, CheckCircle2, Eraser, Scan, WandSparkles } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { scanDocumentImage } from "../utils/documentScanner";
+import DocumentScanEditor from "../components/DocumentScanEditor";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { jsPDF } from "jspdf";
@@ -206,6 +207,7 @@ export default function ToolConverter() {
   if (!config) return <main className="container-shell py-10"><Link to="/tools" className="text-sm font-bold text-brand-700">{tr("টুলসে ফিরে যান","Back to Tools")}</Link><p className="mt-5">{tr("এই টুলটি পাওয়া যায়নি।","This tool was not found.")}</p></main>;
   const Icon = config.Icon;
   const mode = config.mode;
+  if (tool === "image-scan") return <DocumentScanEditor />;
 
   const onSelect = (event) => {
     const chosen = Array.from(event.target.files || []);
@@ -386,7 +388,7 @@ export default function ToolConverter() {
         let completed = 0;
         const failed = [];
         for (let i = 0; i < files.length; i++) {
-          setStatus(tr(`ছবি ${i + 1}/${files.length}: স্ক্যান করা হচ্ছে…`, `Scanning image ${i + 1} of ${files.length}…`));
+          setStatus(tr(`ছবি ${i + 1}/${files.length}: কাগজের কোণা শনাক্ত ও ক্রপ করা হচ্ছে…`, `Image ${i + 1} of ${files.length}: detecting page edges and cropping…`));
           try {
             const blob = await scanDocumentImage(files[i], scanMode);
             const dataUrl = await new Promise((resolve, reject) => {
@@ -419,7 +421,7 @@ export default function ToolConverter() {
         if (!completed) throw new Error(tr("কোনো ছবিই স্ক্যান করা যায়নি। কাগজের চারপাশ স্পষ্ট আছে এমন ছবি দিন।","No images could be scanned. Use photos with clearly visible page edges."));
         const scannedBlob = pdf.output("blob"); setDownloadResults([{ name: "digital-point-scanned-documents.pdf", blob: scannedBlob, kind: "pdf" }]);
         setStatus(tr(`${completed}টি ছবি স্ক্যান করে ${completed} পৃষ্ঠার PDF তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।`, `${completed} images scanned into a ${completed}-page PDF. Review and download it.`));
-        if (failed.length) setError(tr(`${failed.length}টি ছবি স্ক্যান করা যায়নি: ${failed.slice(0, 3).join(", ")}`, `${failed.length} image(s) could not be scanned: ${failed.slice(0, 3).join(", ")}`));
+        if (failed.length) setError(tr(`${failed.length}টি ছবি স্ক্যান করা যায়নি: ${failed.slice(0, 3).map(item => item.name + " — " + item.message).join("; ")}`, `${failed.length} image(s) could not be scanned: ${failed.slice(0, 3).map(item => item.name + " — " + item.message).join("; ")}`));
       } else if (tool === "image-enhance") {
         const { pipeline } = await import("@huggingface/transformers");
         // Fast mode uses a smaller model; quality mode uses the larger classical model.
