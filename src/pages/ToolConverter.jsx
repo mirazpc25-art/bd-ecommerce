@@ -166,12 +166,17 @@ export default function ToolConverter() {
         saveBlob(new Blob([await pdf.save()],{type:"application/pdf"}),safeName(files[0].name)+"-rotated.pdf");
         setStatus(tr("PDF-এর পৃষ্ঠা ঘোরানো হয়েছে।","PDF pages rotated."));setProgress(100);
       } else if (mode === "background") {
-        const backgroundRemovalModule = await import("@imgly/background-removal");
-        // Resolve either export shape to support ESM/bundler interop.
-        const removeBackground =
-          backgroundRemovalModule.removeBackground ||
-          backgroundRemovalModule.default;
-        if (typeof removeBackground !== "function") throw new Error("Background removal engine could not be loaded. Refresh and try again.");
+        // Compact ORMBG model (~44 MB) runs locally in the browser; no paid API.
+        // WebGPU first, quantized WASM fallback. Model weights are cached by the browser.
+        const { pipeline } = await import("@huggingface/transformers");
+        let segmenter;
+        try {
+          setStatus(tr("ছোট AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing compact AI model on GPU…"));
+          segmenter = await pipeline("image-segmentation", "Saimon8420/ormbg-web", { device: "webgpu", dtype: "fp16" });
+        } catch (gpuError) {
+          setStatus(tr("GPU সমর্থন নেই; CPU মডেল প্রস্তুত হচ্ছে…", "GPU unavailable; preparing CPU model…"));
+          segmenter = await pipeline("image-segmentation", "Saimon8420/ormbg-web", { dtype: "q8" });
+        }
         let completed = 0;
         const failed = [];
         const results = [];
@@ -179,41 +184,46 @@ export default function ToolConverter() {
           const file = files[i];
           setStatus(tr(`ছবি ${i + 1}/${files.length}: দ্রুত AI প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: fast AI processing…`));
           try {
-            const optimizedFile = await prepareBackgroundInput(file);
-            const progress = (key, current, total) => {
-              if (total) {
-                const pct = Math.round(current / total * 100);
-                setStatus(tr(`AI মডেল প্রস্তুত/প্রসেস হচ্ছে… ${pct}%`, `Preparing/running AI model… ${pct}%`));
+            const bitmap = await createImageBitmap(file);
+            const output = await segmenter(bitmap);
+            bitmap.close?.();
+            if (!Array.isArray(output) || !output.length || !output[0].mask) throw new Error("AI did not return a foreground mask.");
+            const mask = output[0].mask;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, mask.width); canvas.height = Math.max(1, mask.height);
+            const ctx = canvas.getContext("2d", { willReadFrequently: true });
+            if (!ctx) throw new Error("Could not create transparency canvas.");
+            if (typeof mask.toCanvas === "function") ctx.drawImage(mask.toCanvas(), 0, 0, canvas.width, canvas.height);
+            else if (mask.data && mask.width && mask.height) {
+              const channels = mask.channels || Math.max(1, Math.floor(mask.data.length / (mask.width * mask.height)));
+              const rgba = new Uint8ClampedArray(mask.width * mask.height * 4);
+              for (let i = 0, j = 0; i < mask.data.length; i += channels, j += 4) {
+                const value = mask.data[i] <= 1 ? mask.data[i] * 255 : mask.data[i];
+                rgba[j] = rgba[j + 1] = rgba[j + 2] = value; rgba[j + 3] = 255;
               }
-            };
-            let blob;
-            if (typeof navigator !== "undefined" && navigator.gpu) {
-              try {
-                blob = await removeBackground(optimizedFile, {
-                  model: "isnet_fp16", device: "gpu",
-                  output: { format: "image/png", quality: 1, type: "foreground" }, progress
-                });
-              } catch {
-                setStatus(tr("GPU-তে চালানো যায়নি, দ্রুত CPU মডেলে চেষ্টা হচ্ছে…", "GPU unavailable; retrying with the faster CPU model…"));
-              }
-            }
-            if (!blob) blob = await removeBackground(optimizedFile, {
-              model: "isnet_quint8", device: "cpu",
-              output: { format: "image/png", quality: 1, type: "foreground" }, progress
-            });
-            if (!(blob instanceof Blob) || !blob.size || blob.type !== "image/png") throw new Error("AI did not return a valid transparent PNG.");
-            // Some accelerated/model combinations can return an entirely transparent
-            // PNG without throwing. Detect that and retry once with the full CPU model.
-            if (!(await hasVisibleForeground(blob))) {
-              setStatus(tr("ফলাফল ফাঁকা এসেছে, উন্নত মডেলে আবার চেষ্টা হচ্ছে…", "The first result was empty; retrying with the high-quality model…"));
-              blob = await removeBackground(optimizedFile, {
-                model: "isnet", device: "cpu",
-                output: { format: "image/png", quality: 1, type: "foreground" }, progress
-              });
-              if (!(blob instanceof Blob) || !blob.size || blob.type !== "image/png" || !(await hasVisibleForeground(blob))) {
-                throw new Error(tr("AI ছবির মূল বিষয়বস্তু শনাক্ত করতে পারেনি। অন্য/আরও পরিষ্কার ছবি দিয়ে চেষ্টা করুন।", "The AI could not detect the foreground. Please try a clearer image."));
-              }
-            }
+              ctx.putImageData(new ImageData(rgba, canvas.width, canvas.height), 0, 0);
+            } else throw new Error("Unsupported AI mask output.");
+            const maskPixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const sourceBitmap = await createImageBitmap(file);
+            const sourceCanvas = document.createElement("canvas");
+            sourceCanvas.width = sourceBitmap.width; sourceCanvas.height = sourceBitmap.height;
+            const sourceCtx = sourceCanvas.getContext("2d", { willReadFrequently: true });
+            if (!sourceCtx) throw new Error("Could not read source image.");
+            sourceCtx.drawImage(sourceBitmap, 0, 0); sourceBitmap.close?.();
+            const sourcePixels = sourceCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+            const maskCanvas = document.createElement("canvas"); maskCanvas.width = canvas.width; maskCanvas.height = canvas.height;
+            const maskCtx = maskCanvas.getContext("2d");
+            const maskImage = new ImageData(maskPixels.data, canvas.width, canvas.height);
+            maskCtx.putImageData(maskImage, 0, 0);
+            const scaledMask = document.createElement("canvas"); scaledMask.width = sourceCanvas.width; scaledMask.height = sourceCanvas.height;
+            const scaledCtx = scaledMask.getContext("2d");
+            scaledCtx.drawImage(maskCanvas, 0, 0, scaledMask.width, scaledMask.height);
+            const alpha = scaledCtx.getImageData(0, 0, scaledMask.width, scaledMask.height).data;
+            for (let px = 0, k = 0; px < sourcePixels.data.length; px += 4, k += 4) sourcePixels.data[px + 3] = alpha[k];
+            sourceCtx.putImageData(sourcePixels, 0, 0);
+            const blob = await new Promise((resolve, reject) => sourceCanvas.toBlob(value => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png"));
+            [canvas, sourceCanvas, maskCanvas, scaledMask].forEach(node => { node.width = 0; node.height = 0; });
+            if (!(blob instanceof Blob) || !blob.size || !(await hasVisibleForeground(blob))) throw new Error(tr("AI ফলাফল সঠিক নয়। অন্য ছবি দিয়ে চেষ্টা করুন।", "The AI result was invalid. Please try another image."));
             const originalUrl = URL.createObjectURL(file);
             const resultUrl = URL.createObjectURL(blob);
             backgroundUrlsRef.current.push(originalUrl, resultUrl);
