@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Upload, ScanText, FileImage, FileOutput, Download, Copy, X, LoaderCircle, CheckCircle2, Eraser, Scan, WandSparkles } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { scanDocumentImage } from "../utils/documentScanner";
+import DocumentScanEditor from "../components/DocumentScanEditor";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { jsPDF } from "jspdf";
@@ -206,6 +207,7 @@ export default function ToolConverter() {
   if (!config) return <main className="container-shell py-10"><Link to="/tools" className="text-sm font-bold text-brand-700">{tr("টুলসে ফিরে যান","Back to Tools")}</Link><p className="mt-5">{tr("এই টুলটি পাওয়া যায়নি।","This tool was not found.")}</p></main>;
   const Icon = config.Icon;
   const mode = config.mode;
+  if (tool === "image-scan") return <DocumentScanEditor />;
 
   const onSelect = (event) => {
     const chosen = Array.from(event.target.files || []);
