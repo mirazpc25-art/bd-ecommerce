@@ -55,6 +55,7 @@ export default function ToolConverter() {
   const [ocrLanguage, setOcrLanguage] = useState("ben+eng");
   const [quality, setQuality] = useState(75);
   const [enhance, setEnhance] = useState(65);
+  const [backgroundModel, setBackgroundModel] = useState("isnet");
   const [width, setWidth] = useState("1200");
   const [height, setHeight] = useState("");
   const [angle, setAngle] = useState("90");
@@ -123,7 +124,7 @@ export default function ToolConverter() {
           setStatus(tr(`ছবি ${i + 1}/${files.length}: AI দিয়ে ব্যাকগ্রাউন্ড সরানো হচ্ছে… প্রথমবার মডেল ডাউনলোড হতে পারে।`, `Image ${i + 1} of ${files.length}: removing background with AI… The model may download on first use.`));
           try {
             const blob = await removeBackground(file, {
-              model: "isnet_quint8",
+              model: backgroundModel,
               device: "cpu",
               output: { format: "image/png", quality: 1, type: "foreground" },
               progress: (key, current, total) => {
@@ -277,6 +278,7 @@ export default function ToolConverter() {
         {tool==="image-crop" && <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[[cropX,setCropX,"X"],[cropY,setCropY,"Y"],[cropW,setCropW,"Width"],[cropH,setCropH,"Height"]].map(([v,set,n])=><label key={n} className="text-xs font-bold">{n} (px)<input type="number" min="0" value={v} onChange={e=>set(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>)}</div>}
         {files.length>0 && <div className="mt-3 space-y-2">{files.map((f,i)=><div key={f.name+f.size+i} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs"><span className="min-w-0 flex-1 truncate font-semibold text-slate-700">{f.name}</span><span className="shrink-0 text-slate-400">{(f.size/1048576).toFixed(2)} MB</span><button type="button" onClick={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))} aria-label={tr("ফাইল সরান","Remove file")} className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><X size={15}/></button></div>)}</div>}
         {mode==="ocr" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}</label><select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:max-w-xs"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select></div>}
+        {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><label className="block text-xs font-bold text-slate-700">{tr("AI প্রসেসিং মান","AI processing quality")}<select value={backgroundModel} onChange={e=>setBackgroundModel(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-violet-200 bg-white px-3 text-sm sm:max-w-sm"><option value="isnet">{tr("সর্বোচ্চ মান — বড় মডেল, বেশি সময় লাগবে","Highest quality — larger model, slower")}</option><option value="isnet_fp16">{tr("ভারসাম্যপূর্ণ মান — দ্রুততর","Balanced quality — faster")}</option></select></label><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("সর্বোচ্চ মানের মডেলটি বেশি সূক্ষ্ম প্রান্ত ও চুলের মতো ডিটেইল ধরতে সাহায্য করে, তবে ডিভাইস ও ছবিভেদে ফল ভিন্ন হতে পারে।","The higher-quality model can better preserve fine edges and hair detail, but results still vary by image and device.")}</p></div>}
         {tool==="image-enhance" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("উন্নত করার মাত্রা","Enhancement level")}: {enhance}%</label><input type="range" min="10" max="100" value={enhance} onChange={e=>setEnhance(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
         {tool==="image-scan" && <p className="mt-3 rounded-xl bg-cyan-50 px-3 py-2 text-xs text-cyan-800">{tr("একসঙ্গে সর্বোচ্চ ৩০টি ছবি নির্বাচন করুন। প্রতিটি ছবির কাগজের চারটি কোণা শনাক্ত করে সোজা করা হবে এবং সবগুলো একত্রে একটি PDF-এ থাকবে। কাগজের চারপাশ স্পষ্ট রাখুন।","Select up to 30 images at once. The four page corners are detected and straightened, then all scans are combined into one PDF. Keep page edges clearly visible.")}</p>}
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
