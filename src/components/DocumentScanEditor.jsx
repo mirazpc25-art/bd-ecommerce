@@ -122,6 +122,7 @@ export default function DocumentScanEditor() {
   const [cameraError, setCameraError] = useState("");
   const [idCardCaptureStep, setIdCardCaptureStep] = useState("");
   const [ocrBusy, setOcrBusy] = useState(false);
+  const [batchOcrBusy, setBatchOcrBusy] = useState(false);
   const [ocrText, setOcrText] = useState("");
   const [showHistory, setShowHistory] = useState(false);
   const [historyItems, setHistoryItems] = useState([]);
@@ -287,6 +288,35 @@ export default function DocumentScanEditor() {
     if (!ocrText) return;
     try { await navigator.clipboard.writeText(ocrText); setStatus(tr("লেখা কপি হয়েছে।","Text copied.")); }
     catch { setError(tr("কপি করা যায়নি। লেখাটি সিলেক্ট করে কপি করুন।","Could not copy. Select the text and copy it.")); }
+  };
+  const runOcrAllPages = async () => {
+    if (!pages.length || batchOcrBusy || busy) return;
+    setBatchOcrBusy(true); setError(""); setOcrText("");
+    let worker;
+    try {
+      const { createWorker } = await import("tesseract.js");
+      worker = await createWorker("eng+ben");
+      const results = [];
+      for (let i = 0; i < pages.length; i++) {
+        const page = pages[i];
+        const blob = await renderDocumentScan(page.file, page.corners, page.filter, page.rotation);
+        const result = await worker.recognize(blob);
+        results.push("----- " + tr("পৃষ্ঠা","Page") + " " + (i + 1) + " -----\\n" + (result?.data?.text?.trim() || ""));
+        setStatus(tr("OCR চলছে: ","OCR running: ") + (i + 1) + "/" + pages.length);
+        await new Promise(resolve => requestAnimationFrame(() => resolve()));
+      }
+      setOcrText(results.join("\\n\\n"));
+      setStatus(tr("সব পৃষ্ঠার লেখা শনাক্ত হয়েছে।","Text extraction completed for all pages."));
+    } catch (e) {
+      setError(e?.message || tr("সব পৃষ্ঠার OCR করা যায়নি।","Could not OCR all pages."));
+    } finally {
+      await worker?.terminate?.();
+      setBatchOcrBusy(false);
+    }
+  };
+  const downloadOcrText = () => {
+    if (!ocrText) return;
+    saveFile(new Blob([ocrText], {type:"text/plain;charset=utf-8"}), "digital-point-ocr-text.txt");
   };
   const exportJpg = async () => {
     if (!active || busy) return;
@@ -514,7 +544,8 @@ export default function DocumentScanEditor() {
               </div>
               <div className="rounded-2xl border border-slate-200 p-3">
                 <div className="mb-2 flex items-center justify-between"><h3 className="text-sm font-extrabold">{tr("OCR: লেখা শনাক্ত","OCR: Recognize text")}</h3><button type="button" disabled={ocrBusy||busy} onClick={runOcr} className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-violet-700 px-3 text-xs font-bold text-white disabled:opacity-50"><ScanText size={14}/>{ocrBusy?tr("পড়ছে…","Reading…"):tr("লেখা বের করুন","Extract text")}</button></div>
-                {ocrText && <><textarea readOnly value={ocrText} rows={5} className="w-full rounded-xl border border-slate-200 p-2 text-xs leading-5"/><button type="button" onClick={copyOcr} className="mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-bold"><Copy size={13}/>{tr("লেখা কপি করুন","Copy text")}</button></>}
+                <button type="button" disabled={batchOcrBusy||busy} onClick={runOcrAllPages} className="mt-2 inline-flex min-h-9 items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-3 text-xs font-bold text-violet-800 disabled:opacity-50"><ScanText size={13}/>{batchOcrBusy?tr("সব পৃষ্ঠা পড়ছে…","Reading all pages…"):tr("সব পৃষ্ঠার OCR","OCR all pages")}</button>
+                {ocrText && <><textarea readOnly value={ocrText} rows={6} className="mt-2 w-full rounded-xl border border-slate-200 p-2 text-xs leading-5"/><div className="mt-2 flex flex-wrap gap-2"><button type="button" onClick={copyOcr} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-bold"><Copy size={13}/>{tr("লেখা কপি করুন","Copy text")}</button><button type="button" onClick={downloadOcrText} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-bold"><Download size={13}/>{tr("TXT ডাউনলোড","Download TXT")}</button></div></>}
                 <p className="mt-1 text-[10px] text-slate-500">{tr("বাংলা ও ইংরেজি OCR; প্রথমবার ভাষার মডেল ডাউনলোডে সময় ও ইন্টারনেট লাগতে পারে।","Bengali and English OCR; first use may download language data and require internet.")}</p>
               </div>
               <button type="button" onClick={exportJpg} disabled={busy||previewBusy} className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 text-xs font-bold disabled:opacity-50"><FileImage size={15}/>{tr("এই পৃষ্ঠা JPG ডাউনলোড","Export this page as JPG")}</button>
