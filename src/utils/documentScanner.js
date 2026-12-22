@@ -75,9 +75,11 @@ function findPageCorners(cv, src) {
             const area = Math.abs(cv.contourArea(contour));
             if (area > imageArea * 0.12 && area < imageArea * 0.99 && (!best || area > best.area)) {
               const rect = cv.minAreaRect(contour);
-              box = cv.RotatedRect.points(rect);
-              const points = Array.from({ length: 4 }, (_, j) => ({ x: box[j].x, y: box[j].y }));
+              box = cv.boxPoints(rect);
+              const values = box.data32F;
+              const points = Array.from({ length: 4 }, (_, j) => ({ x: values[j * 2], y: values[j * 2 + 1] }));
               best = { area, points };
+              box.delete();
               box = null;
             }
           }
