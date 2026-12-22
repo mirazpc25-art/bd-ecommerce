@@ -163,27 +163,43 @@ export default function ToolConverter() {
         setStatus(tr("সব পৃষ্ঠা JPG হিসেবে ডাউনলোড হয়েছে।","All pages have been downloaded as JPG images."));
       } else if (mode === "scan") {
         const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: true });
-        const pageWidth = 210, pageHeight = 297, margin = 8;
+        let completed = 0;
+        const failed = [];
         for (let i = 0; i < files.length; i++) {
-          setStatus(tr(`ছবি ${i + 1}/${files.length}: কাগজের কোণা শনাক্ত ও স্ক্যান করা হচ্ছে…`, `Image ${i + 1}/${files.length}: detecting page corners and scanning…`));
-          const blob = await scanDocumentImage(files[i]);
-          const dataUrl = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(new Error("স্ক্যান করা ছবি PDF-এ যোগ করা যায়নি।"));
-            reader.readAsDataURL(blob);
-          });
-          const bitmap = await createImageBitmap(blob);
-          const ratio = Math.min((pageWidth - margin * 2) / bitmap.width, (pageHeight - margin * 2) / bitmap.height);
-          const drawWidth = bitmap.width * ratio;
-          const drawHeight = bitmap.height * ratio;
-          bitmap.close?.();
-          if (i > 0) pdf.addPage("a4", "portrait");
-          pdf.addImage(dataUrl, "JPEG", (pageWidth - drawWidth) / 2, (pageHeight - drawHeight) / 2, drawWidth, drawHeight, undefined, "FAST");
+          setStatus(tr(`ছবি ${i + 1}/${files.length}: স্ক্যান করা হচ্ছে…`, `Scanning image ${i + 1} of ${files.length}…`));
+          try {
+            const blob = await scanDocumentImage(files[i]);
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => reject(new Error("স্ক্যান করা ছবি PDF-এ যোগ করা যায়নি।"));
+              reader.readAsDataURL(blob);
+            });
+            const bitmap = await createImageBitmap(blob);
+            const landscape = bitmap.width > bitmap.height;
+            const pageWidth = landscape ? 297 : 210;
+            const pageHeight = landscape ? 210 : 297;
+            const margin = 8;
+            const ratio = Math.min((pageWidth - margin * 2) / bitmap.width, (pageHeight - margin * 2) / bitmap.height);
+            const drawWidth = bitmap.width * ratio;
+            const drawHeight = bitmap.height * ratio;
+            bitmap.close?.();
+            if (completed > 0) pdf.addPage("a4", landscape ? "landscape" : "portrait");
+            else if (landscape) {
+              pdf.deletePage(1);
+              pdf.addPage("a4", "landscape");
+            }
+            pdf.addImage(dataUrl, "JPEG", (pageWidth - drawWidth) / 2, (pageHeight - drawHeight) / 2, drawWidth, drawHeight, undefined, "FAST");
+            completed++;
+          } catch (scanError) {
+            failed.push(files[i].name);
+          }
           setProgress(Math.round(((i + 1) / files.length) * 100));
         }
+        if (!completed) throw new Error(tr("কোনো ছবিই স্ক্যান করা যায়নি। কাগজের চারপাশ স্পষ্ট আছে এমন ছবি দিন।","No images could be scanned. Use photos with clearly visible page edges."));
         pdf.save("digital-point-scanned-documents.pdf");
-        setStatus(tr(`${files.length}টি ছবি স্ক্যান করে ${files.length} পৃষ্ঠার PDF তৈরি হয়েছে।`, `${files.length} images scanned and saved as a ${files.length}-page PDF.`));
+        setStatus(tr(`${completed}টি ছবি স্ক্যান করে ${completed} পৃষ্ঠার PDF তৈরি হয়েছে।`, `${completed} images scanned into a ${completed}-page PDF.`));
+        if (failed.length) setError(tr(`${failed.length}টি ছবি স্ক্যান করা যায়নি: ${failed.slice(0, 3).join(", ")}`, `${failed.length} image(s) could not be scanned: ${failed.slice(0, 3).join(", ")}`));
       } else if (mode === "image") {
         for (let i=0; i<files.length; i++) {
           const file=files[i], img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=reject;el.src=URL.createObjectURL(file);});
