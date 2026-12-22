@@ -209,7 +209,7 @@ export default function DocumentScanEditor() {
           detected = false; detectError = e?.message || tr("কাগজ শনাক্ত করা যায়নি।","Page detection failed.");
           corners = [{x:.06,y:.06},{x:.94,y:.06},{x:.94,y:.94},{x:.06,y:.94}];
         }
-        added.push({ id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`, file, originalUrl, dimensions, corners, detected, detectError, filter:"auto", rotation:0 });
+        added.push({ id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`, file, originalUrl, dimensions, corners, detected, detectError, filter:"auto", rotation:0, idCardSide: idCardCaptureStep || "" });
       } catch (e) {
         URL.revokeObjectURL(originalUrl);
         setError(e?.message || tr("ছবি খোলা যায়নি।","Could not open image."));
@@ -445,17 +445,18 @@ export default function DocumentScanEditor() {
           <div><p className="text-sm font-extrabold text-slate-800">{tr("ডকুমেন্ট পৃষ্ঠা","Document pages")} <span className="text-cyan-700">({pages.length}/30)</span></p><p className="text-xs text-slate-500">{tr("একসঙ্গে ৩০টি পর্যন্ত ছবি যোগ করতে পারবেন।","Add up to 30 photos in one scan session.")}</p></div>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy || pages.length>=30} onClick={startCamera} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm font-extrabold text-cyan-800 disabled:opacity-50"><Camera size={16}/>{tr("লাইভ ক্যামেরা","Live camera")}</button>
+            <button type="button" disabled={busy || pages.length>28} onClick={startIdCardScan} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-extrabold text-violet-800 disabled:opacity-50"><FileText size={16}/>{tr("ID Card স্ক্যান","ID card scan")}</button>
             <button type="button" disabled={busy || pages.length>=30} onClick={()=>inputRef.current?.click()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-700 px-4 py-2.5 text-sm font-extrabold text-white disabled:opacity-50"><Plus size={17}/><Upload size={16}/>{tr("ছবি যোগ করুন","Add photos")}</button>
             <button type="button" onClick={()=>{setShowHistory(v=>!v);loadHistory();}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700"><History size={16}/>{tr("স্ক্যান হিস্ট্রি","Scan history")}</button>
           </div>
         </div>
         {cameraOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/90 p-3">
           <section className="w-full max-w-xl overflow-hidden rounded-2xl bg-white p-3">
-            <div className="mb-2 flex items-center justify-between"><h3 className="font-extrabold">{tr("লাইভ ডকুমেন্ট ক্যামেরা","Live document camera")}</h3><button type="button" onClick={closeCamera} className="rounded-lg border px-3 py-2 text-xs font-bold">{tr("বন্ধ","Close")}</button></div>
+            <div className="mb-2 flex items-center justify-between"><h3 className="font-extrabold">{idCardCaptureStep ? (idCardCaptureStep==="front" ? tr("ID Card-এর সামনের পাশ","ID card front side") : tr("ID Card-এর পেছনের পাশ","ID card back side")) : tr("লাইভ ডকুমেন্ট ক্যামেরা","Live document camera")}</h3><button type="button" onClick={closeCamera} className="rounded-lg border px-3 py-2 text-xs font-bold">{tr("বন্ধ","Close")}</button></div>
             <video ref={videoRef} autoPlay playsInline muted className="max-h-[65vh] w-full rounded-xl bg-black object-contain"/>
             {cameraError && <p role="alert" className="mt-2 text-xs text-rose-700">{cameraError}</p>}
-            <div className="mt-3 flex justify-center"><button type="button" onClick={captureCameraFrame} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-cyan-700 px-6 font-extrabold text-white"><Camera size={18}/>{tr("ছবি তুলুন ও স্ক্যান করুন","Capture & scan")}</button></div>
-            <p className="mt-2 text-center text-[10px] text-slate-500">{tr("কাগজটি ফ্রেমের মধ্যে রাখুন; ছবি তোলার পর অটো কর্নার ডিটেকশন চলবে।","Keep the page inside the frame; automatic corner detection runs after capture.")}</p>
+            <div className="mt-3 flex justify-center"><button type="button" onClick={captureCameraFrame} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-cyan-700 px-6 font-extrabold text-white"><Camera size={18}/>{idCardCaptureStep==="front"?tr("সামনের পাশ তুলুন","Capture front"):idCardCaptureStep==="back"?tr("পেছনের পাশ তুলুন","Capture back"):tr("ছবি তুলুন ও স্ক্যান করুন","Capture & scan")}</button></div>
+            <p className="mt-2 text-center text-[10px] text-slate-500">{idCardCaptureStep ? tr("কার্ডটি সোজা রাখুন। প্রথমে সামনে, পরে পেছনের পাশ তুলুন।","Keep the card straight. Capture front first, then back.") : tr("কাগজটি ফ্রেমের মধ্যে রাখুন; ছবি তোলার পর অটো কর্নার ডিটেকশন চলবে।","Keep the page inside the frame; automatic corner detection runs after capture.")}</p>
           </section>
         </div>}
         {showHistory && <section className="mt-4 rounded-2xl border border-slate-200 p-3">
