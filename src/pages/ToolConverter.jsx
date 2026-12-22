@@ -13,7 +13,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 const CONFIG = {
   "image-enhance": { title: ["ইমেজ এনহান্স", "Image Enhance"], description: ["ছবির উজ্জ্বলতা, কনট্রাস্ট ও রঙ উন্নত করুন।", "Improve brightness, contrast and color."], accept: "image/*", Icon: WandSparkles, mode: "image", multiple: true },
   "background-remove": { title: ["ব্যাকগ্রাউন্ড রিমুভ", "Background Remover"], description: ["AI দিয়ে ছবির ব্যাকগ্রাউন্ড সরান। প্রথমবার মডেল ডাউনলোড হতে পারে।", "Remove image backgrounds with AI. Model may download on first use."], accept: "image/*", Icon: Eraser, mode: "background", multiple: true },
-  "image-scan": { title: ["ডকুমেন্ট স্ক্যান", "Document Scanner"], description: ["ডকুমেন্টের ছবি পরিষ্কার ও পড়ার উপযোগী করুন।", "Clean up document photos for easier reading."], accept: "image/*", Icon: Scan, mode: "image", multiple: true },
+  "image-scan": { title: ["ডকুমেন্ট স্ক্যানার", "Document Scanner"], description: ["একসঙ্গে সর্বোচ্চ ৩০টি ছবি স্ক্যান করে একটি PDF তৈরি ও ডাউনলোড করুন।", "Scan up to 30 images at once and download them as one PDF."], accept: "image/*", Icon: Scan, mode: "scan", multiple: true },
   "image-to-text": { title: ["ইমেজ টু টেক্সট", "Image to Text"], description: ["ছবি থেকে বাংলা ও ইংরেজি লেখা বের করুন।", "Extract Bengali and English text from an image."], accept: "image/*", Icon: ScanText, mode: "ocr" },
   "jpg-to-pdf": { title: ["JPG to PDF", "JPG to PDF"], description: ["এক বা একাধিক ছবি দিয়ে PDF তৈরি করুন।", "Create a PDF from one or more images."], accept: "image/jpeg,image/png,image/webp", Icon: FileOutput, mode: "jpgpdf", multiple: true },
   "pdf-to-jpg": { title: ["PDF to JPG", "PDF to JPG"], description: ["PDF-এর প্রতিটি পৃষ্ঠা আলাদা JPG ছবিতে রূপান্তর করুন।", "Convert every PDF page into a separate JPG image."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "pdfjpg" },
@@ -75,7 +75,7 @@ export default function ToolConverter() {
   const onSelect = (event) => {
     const chosen = Array.from(event.target.files || []);
     setError(""); setResultText(""); setStatus("");
-    const max = mode === "jpgpdf" ? 30 : mode === "merge" ? 20 : 10;
+    const max = mode === "scan" || mode === "jpgpdf" ? 30 : mode === "merge" ? 20 : 10;
     if (config.multiple && chosen.length > max) {
       setError(tr(`একসঙ্গে সর্বোচ্চ ${max}টি ফাইল নির্বাচন করুন।`, `Select up to ${max} files at a time.`));
       setFiles(chosen.slice(0, max));
@@ -161,14 +161,29 @@ export default function ToolConverter() {
           saveBlob(blob, `page-${String(n).padStart(3,"0")}.jpg`); canvas.width=0; canvas.height=0; setProgress(Math.round(n/pdf.numPages*100));
         }
         setStatus(tr("সব পৃষ্ঠা JPG হিসেবে ডাউনলোড হয়েছে।","All pages have been downloaded as JPG images."));
-      } else if (tool === "image-scan") {
-        for (let i=0; i<files.length; i++) {
-          setStatus(tr("কাগজের কোণা শনাক্ত ও স্ক্যান করা হচ্ছে…","Detecting page corners and scanning…"));
+      } else if (mode === "scan") {
+        const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: true });
+        const pageWidth = 210, pageHeight = 297, margin = 8;
+        for (let i = 0; i < files.length; i++) {
+          setStatus(tr(`ছবি ${i + 1}/${files.length}: কাগজের কোণা শনাক্ত ও স্ক্যান করা হচ্ছে…`, `Image ${i + 1}/${files.length}: detecting page corners and scanning…`));
           const blob = await scanDocumentImage(files[i]);
-          saveBlob(blob, safeName(files[i].name) + "-scanned.jpg");
-          setProgress(Math.round((i+1)/files.length*100));
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error("স্ক্যান করা ছবি PDF-এ যোগ করা যায়নি।"));
+            reader.readAsDataURL(blob);
+          });
+          const bitmap = await createImageBitmap(blob);
+          const ratio = Math.min((pageWidth - margin * 2) / bitmap.width, (pageHeight - margin * 2) / bitmap.height);
+          const drawWidth = bitmap.width * ratio;
+          const drawHeight = bitmap.height * ratio;
+          bitmap.close?.();
+          if (i > 0) pdf.addPage("a4", "portrait");
+          pdf.addImage(dataUrl, "JPEG", (pageWidth - drawWidth) / 2, (pageHeight - drawHeight) / 2, drawWidth, drawHeight, undefined, "FAST");
+          setProgress(Math.round(((i + 1) / files.length) * 100));
         }
-        setStatus(tr("স্বয়ংক্রিয়ভাবে কোণা শনাক্ত করে স্ক্যান তৈরি হয়েছে।","Page corners detected and scan created."));
+        pdf.save("digital-point-scanned-documents.pdf");
+        setStatus(tr(`${files.length}টি ছবি স্ক্যান করে ${files.length} পৃষ্ঠার PDF তৈরি হয়েছে।`, `${files.length} images scanned and saved as a ${files.length}-page PDF.`));
       } else if (mode === "image") {
         for (let i=0; i<files.length; i++) {
           const file=files[i], img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=reject;el.src=URL.createObjectURL(file);});
@@ -235,7 +250,7 @@ export default function ToolConverter() {
         {files.length>0 && <div className="mt-3 space-y-2">{files.map((f,i)=><div key={f.name+f.size+i} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs"><span className="min-w-0 flex-1 truncate font-semibold text-slate-700">{f.name}</span><span className="shrink-0 text-slate-400">{(f.size/1048576).toFixed(2)} MB</span><button type="button" onClick={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))} aria-label={tr("ফাইল সরান","Remove file")} className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><X size={15}/></button></div>)}</div>}
         {mode==="ocr" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}</label><select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:max-w-xs"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select></div>}
         {tool==="image-enhance" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("উন্নত করার মাত্রা","Enhancement level")}: {enhance}%</label><input type="range" min="10" max="100" value={enhance} onChange={e=>setEnhance(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
-        {tool==="image-scan" && <p className="mt-3 rounded-xl bg-cyan-50 px-3 py-2 text-xs text-cyan-800">{tr("OpenCV দিয়ে কাগজের চারটি কোণা স্বয়ংক্রিয়ভাবে শনাক্ত করে পার্সপেক্টিভ ঠিক করে সোজা স্ক্যান তৈরি হবে। কাগজের প্রান্ত স্পষ্ট রাখুন।","OpenCV automatically detects all four page corners, corrects perspective and straightens the scan. Keep page edges clearly visible.")}</p>}
+        {tool==="image-scan" && <p className="mt-3 rounded-xl bg-cyan-50 px-3 py-2 text-xs text-cyan-800">{tr("একসঙ্গে সর্বোচ্চ ৩০টি ছবি নির্বাচন করুন। প্রতিটি ছবির কাগজের চারটি কোণা শনাক্ত করে সোজা করা হবে এবং সবগুলো একত্রে একটি PDF-এ থাকবে। কাগজের চারপাশ স্পষ্ট রাখুন।","Select up to 30 images at once. The four page corners are detected and straightened, then all scans are combined into one PDF. Keep page edges clearly visible.")}</p>}
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
         {tool==="image-resizer" && <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ প্রস্থ (px)","Max width (px)")}<input type="number" min="1" value={width} onChange={e=>setWidth(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ উচ্চতা (ঐচ্ছিক, px)","Max height (optional, px)")}<input type="number" min="1" value={height} onChange={e=>setHeight(e.target.value)} placeholder={tr("মূল অনুপাত বজায় থাকবে","Keep original ratio")} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><p className="text-xs text-slate-500 sm:col-span-2">{tr("ছবির অনুপাত ঠিক রেখে নির্ধারিত সীমার মধ্যে ছোট করা হবে; বড় করা হবে না।","Images are scaled down within the selected bounds while preserving aspect ratio; they will not be enlarged.")}</p></div>}
         <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
