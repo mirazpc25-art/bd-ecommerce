@@ -168,6 +168,7 @@ export default function ToolConverter() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [resultText, setResultText] = useState("");
+  const [downloadResults, setDownloadResults] = useState([]);
   const [progress, setProgress] = useState(0);
   const [ocrLanguage, setOcrLanguage] = useState("ben+eng");
   const [quality, setQuality] = useState(75);
@@ -227,18 +228,18 @@ export default function ToolConverter() {
     if (mode === "textpdf" && !textInput.trim()) { setError(tr("লেখা লিখুন।","Enter some text.")); return; }
     if (!["qr","textpdf"].includes(mode) && !files.length) { setError(tr("প্রথমে ফাইল নির্বাচন করুন।","Please select a file first.")); return; }
     if (mode === "merge" && files.length < 2) { setError(tr("PDF মার্জ করতে অন্তত ২টি ফাইল নির্বাচন করুন।","Select at least 2 PDF files to merge.")); return; }
-    setBusy(true); setError(""); setStatus(""); setProgress(0);
+    setBusy(true); setError(""); setStatus(""); setProgress(0); setDownloadResults([]);
     try {
       if (mode === "qr") {
         const qr = (await import("qrcode")).default;
         const data = await qr.toDataURL(qrInput.trim(), {width:400, margin:2});
         const blob = await (await fetch(data)).blob();
-        saveBlob(blob,"digital-point-qr.png"); setResultText(data); setStatus(tr("QR কোড তৈরি হয়েছে।","QR code created.")); setProgress(100);
+        setDownloadResults([{ name: "digital-point-qr.png", blob, kind: "image", previewUrl: data }]); setResultText(""); setStatus(tr("QR কোড তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।","QR code created. Review and download it.")); setProgress(100);
       } else if (mode === "textpdf") {
         const doc = new jsPDF({unit:"pt",format:"a4"});
         const lines = doc.splitTextToSize(textInput,495); let y=48;
         lines.forEach(line=>{if(y>790){doc.addPage();y=48;}doc.text(line,50,y);y+=16;});
-        doc.save("digital-point-text.pdf"); setStatus(tr("PDF তৈরি হয়েছে। ডিফল্ট ফন্টে বাংলা অক্ষর নাও দেখা যেতে পারে।","PDF created. Bengali glyphs may not render with the default font.")); setProgress(100);
+        const blob = doc.output("blob"); setDownloadResults([{ name: "digital-point-text.pdf", blob, kind: "pdf" }]); setStatus(tr("PDF তৈরি হয়েছে। ডিফল্ট ফন্টে বাংলা অক্ষর নাও দেখা যেতে পারে।","PDF created. Bengali glyphs may not render with the default font.")); setProgress(100);
       } else if (mode === "pdfinfo") {
         const pdf=await pdfjsLib.getDocument({data:await files[0].arrayBuffer()}).promise;
         const meta=await pdf.getMetadata();
@@ -251,7 +252,7 @@ export default function ToolConverter() {
       } else if (mode === "rotatepdf") {
         const pdf=await PDFDocument.load(await files[0].arrayBuffer());
         pdf.getPages().forEach(page=>page.setRotation(degrees((page.getRotation().angle+90)%360)));
-        saveBlob(new Blob([await pdf.save()],{type:"application/pdf"}),safeName(files[0].name)+"-rotated.pdf");
+        const blob = new Blob([await pdf.save()],{type:"application/pdf"}); setDownloadResults([{ name: safeName(files[0].name)+"-rotated.pdf", blob, kind: "pdf" }]);
         setStatus(tr("PDF-এর পৃষ্ঠা ঘোরানো হয়েছে।","PDF pages rotated."));setProgress(100);
       } else if (mode === "passport") {
         // BiRefNet-Lite provides a stronger foreground mask for clothing and portrait edges.
@@ -367,18 +368,19 @@ export default function ToolConverter() {
           pdf.addImage(dataUrl, file.type === "image/png" ? "PNG" : file.type === "image/webp" ? "WEBP" : "JPEG", (pw-img.width*ratio)/2, (ph-img.height*ratio)/2, img.width*ratio, img.height*ratio, undefined, "FAST");
           setProgress(Math.round((i+1)/files.length*100));
         }
-        pdf.save("digital-point-images.pdf"); setStatus(tr("PDF তৈরি হয়েছে এবং ডাউনলোড শুরু হয়েছে।","PDF created. Download has started."));
+        const blob = pdf.output("blob"); setDownloadResults([{ name: "digital-point-images.pdf", blob, kind: "pdf" }]); setStatus(tr("PDF তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।","PDF created. Review and download it."));
       } else if (mode === "pdfjpg") {
         const pdf = await pdfjsLib.getDocument({ data: await files[0].arrayBuffer() }).promise;
+        const pageResults = [];
         for (let n=1; n<=pdf.numPages; n++) {
           const page = await pdf.getPage(n), viewport = page.getViewport({scale:1.8}), canvas = document.createElement("canvas");
           canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
           await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
           const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.92));
           if (!blob) throw new Error("Could not create JPG image.");
-          saveBlob(blob, `page-${String(n).padStart(3,"0")}.jpg`); canvas.width=0; canvas.height=0; setProgress(Math.round(n/pdf.numPages*100));
+          pageResults.push({ name: `page-${String(n).padStart(3,"0")}.jpg`, blob, kind: "image", previewUrl: URL.createObjectURL(blob) }); canvas.width=0; canvas.height=0; setProgress(Math.round(n/pdf.numPages*100));
         }
-        setStatus(tr("সব পৃষ্ঠা JPG হিসেবে ডাউনলোড হয়েছে।","All pages have been downloaded as JPG images."));
+        setDownloadResults(pageResults); setStatus(tr("সব পৃষ্ঠা JPG হিসেবে তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।","All pages have been converted to JPG. Review and download them."));
       } else if (mode === "scan") {
         const pdf = new jsPDF({ orientation: "p", unit: "mm", format: "a4", compress: true });
         let completed = 0;
@@ -415,8 +417,8 @@ export default function ToolConverter() {
           setProgress(Math.round(((i + 1) / files.length) * 100));
         }
         if (!completed) throw new Error(tr("কোনো ছবিই স্ক্যান করা যায়নি। কাগজের চারপাশ স্পষ্ট আছে এমন ছবি দিন।","No images could be scanned. Use photos with clearly visible page edges."));
-        pdf.save("digital-point-scanned-documents.pdf");
-        setStatus(tr(`${completed}টি ছবি স্ক্যান করে ${completed} পৃষ্ঠার PDF তৈরি হয়েছে।`, `${completed} images scanned into a ${completed}-page PDF.`));
+        const scannedBlob = pdf.output("blob"); setDownloadResults([{ name: "digital-point-scanned-documents.pdf", blob: scannedBlob, kind: "pdf" }]);
+        setStatus(tr(`${completed}টি ছবি স্ক্যান করে ${completed} পৃষ্ঠার PDF তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।`, `${completed} images scanned into a ${completed}-page PDF. Review and download it.`));
         if (failed.length) setError(tr(`${failed.length}টি ছবি স্ক্যান করা যায়নি: ${failed.slice(0, 3).join(", ")}`, `${failed.length} image(s) could not be scanned: ${failed.slice(0, 3).join(", ")}`));
       } else if (tool === "image-enhance") {
         const { pipeline } = await import("@huggingface/transformers");
@@ -478,10 +480,11 @@ export default function ToolConverter() {
           const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,tool==="image-compressor"?quality/100:0.92));
           if(!blob) throw new Error("Could not process image.");
           const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped","image-enhance":"enhanced","image-scan":"scanned"}[tool]||"processed";
-          if (tool !== "image-enhance") saveBlob(blob,safeName(file.name)+"-"+suffix+(png?".png":".jpg"));
+          const resultName = safeName(file.name)+"-"+suffix+(png?".png":".jpg");
+          if (tool !== "image-enhance") { const previewUrl = URL.createObjectURL(blob); setDownloadResults(current => [...current, { name: resultName, blob, kind: "image", previewUrl }]); }
           canvas.width=0; canvas.height=0; setProgress(Math.round((i+1)/files.length*100));
         }
-        setStatus(tr("ছবি প্রক্রিয়া সম্পন্ন হয়েছে।","Image processing completed."));
+        setStatus(tr("ছবি প্রক্রিয়া সম্পন্ন হয়েছে। ফলাফল দেখে ডাউনলোড করুন।","Image processing completed. Review and download the results."));
       } else if (mode === "merge") {
         const merged=await PDFDocument.create();
         for(let i=0;i<files.length;i++){
@@ -489,16 +492,17 @@ export default function ToolConverter() {
           const pages=await merged.copyPages(src,src.getPageIndices()); pages.forEach(p=>merged.addPage(p));
           setProgress(Math.round((i+1)/files.length*100));
         }
-        saveBlob(new Blob([await merged.save()],{type:"application/pdf"}),"merged-document.pdf");
-        setStatus(tr("PDF ফাইলগুলো একত্র করা হয়েছে।","PDF files have been merged."));
+        const blob = new Blob([await merged.save()],{type:"application/pdf"}); setDownloadResults([{ name: "merged-document.pdf", blob, kind: "pdf" }]);
+        setStatus(tr("PDF ফাইলগুলো একত্র করা হয়েছে। ফলাফল দেখে ডাউনলোড করুন।","PDF files have been merged. Review and download the result."));
       } else if (mode === "split") {
         const src=await PDFDocument.load(await files[0].arrayBuffer());
+        const pageResults = [];
         for(let i=0;i<src.getPageCount();i++){
           const part=await PDFDocument.create(), [page]=await part.copyPages(src,[i]); part.addPage(page);
-          saveBlob(new Blob([await part.save()],{type:"application/pdf"}),`${safeName(files[0].name)}-page-${i+1}.pdf`);
+          const blob = new Blob([await part.save()],{type:"application/pdf"}); pageResults.push({ name: `${safeName(files[0].name)}-page-${i+1}.pdf`, blob, kind: "pdf" });
           setProgress(Math.round((i+1)/src.getPageCount()*100));
         }
-        setStatus(tr("প্রতিটি পৃষ্ঠা আলাদা PDF হিসেবে তৈরি হয়েছে।","Each page has been saved as a separate PDF."));
+        setDownloadResults(pageResults); setStatus(tr("প্রতিটি পৃষ্ঠা আলাদা PDF হিসেবে তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।","Each page has been split into a PDF. Review and download the results."));
       }
     } catch(e) { setError(e?.message || tr("ফাইল প্রক্রিয়া করা যায়নি। আবার চেষ্টা করুন।","Could not process the file. Please try again.")); }
     finally { setBusy(false); }
@@ -546,6 +550,11 @@ export default function ToolConverter() {
         <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);setBackgroundResults([]);setPassportResults([]);setEnhanceResults([]);passportUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));passportUrlsRef.current=[];backgroundUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));backgroundUrlsRef.current=[];enhanceUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));enhanceUrlsRef.current=[];if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
         {busy&&<div className="mt-4"><div className="mb-1 flex justify-between text-xs text-slate-500"><span>{status||tr("ফাইল প্রক্রিয়া হচ্ছে…","Processing files…")}</span><span>{progress}%</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600 transition-all" style={{width:progress+"%"}}/></div></div>}
         {status&&!busy&&<p className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-800"><CheckCircle2 size={17}/>{status}</p>}
+        {downloadResults.length>0 && <section className="mt-5 space-y-3" aria-live="polite"><h2 className="text-base font-black text-slate-900">{tr("প্রসেসিং ফলাফল","Processing results")}</h2><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {downloadResults.map((item,index)=><article key={item.name+index} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-3"><p className="mb-2 truncate text-xs font-bold text-slate-700" title={item.name}>{item.name}</p>
+            {item.kind==="image" ? <div className="flex h-52 items-center justify-center rounded-lg bg-slate-100 p-2"><img src={item.previewUrl} alt={item.name} className="max-h-full max-w-full object-contain"/></div> : <iframe title={item.name} src={URL.createObjectURL(item.blob)} className="h-64 w-full rounded-lg border border-slate-100 bg-slate-50"/>}
+            <button type="button" onClick={()=>saveBlob(item.blob,item.name)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800"><Download size={16}/>{tr("ডাউনলোড","Download")}</button></article>)}
+        </div></section>}
         {error&&<p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
         {mode==="passport" && passportResults.length>0 && <section className="mt-5 space-y-4" aria-live="polite">
           <h2 className="text-base font-black text-slate-900">{tr("আগের ছবি ও পাসপোর্ট সাইজ ফলাফল","Original and passport-size result")}</h2>
