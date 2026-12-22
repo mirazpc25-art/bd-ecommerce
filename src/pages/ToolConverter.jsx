@@ -95,6 +95,7 @@ export default function ToolConverter() {
   const [backgroundResults, setBackgroundResults] = useState([]);
   const backgroundUrlsRef = useRef([]);
   const [enhanceResults, setEnhanceResults] = useState([]);
+  const [enhanceQuality, setEnhanceQuality] = useState("fast");
   const enhanceUrlsRef = useRef([]);
   const [width, setWidth] = useState("1200");
   const [height, setHeight] = useState("");
@@ -295,13 +296,17 @@ export default function ToolConverter() {
         if (failed.length) setError(tr(`${failed.length}টি ছবি স্ক্যান করা যায়নি: ${failed.slice(0, 3).join(", ")}`, `${failed.length} image(s) could not be scanned: ${failed.slice(0, 3).join(", ")}`));
       } else if (tool === "image-enhance") {
         const { pipeline } = await import("@huggingface/transformers");
-        const modelId = "Xenova/swin2SR-classical-sr-x2-64";
+        // Fast mode uses a smaller model; quality mode uses the larger classical model.
+        const modelId = enhanceQuality === "fast"
+          ? "Xenova/swin2SR-lightweight-x2-64"
+          : "Xenova/swin2SR-classical-sr-x2-64";
         let upscaler;
+        const modeLabel = enhanceQuality === "fast" ? tr("দ্রুত মডেল","Fast model") : tr("উচ্চমানের মডেল","High-quality model");
         try {
-          setStatus(tr("উচ্চমানের AI মডেল GPU-তে লোড হচ্ছে…","Loading high-quality AI model on GPU…"));
+          setStatus(tr(modeLabel + " GPU-তে লোড হচ্ছে…", modeLabel + " loading on GPU…"));
           upscaler = await pipeline("image-to-image", modelId, { device: "webgpu", dtype: "fp16" });
         } catch (gpuError) {
-          setStatus(tr("GPU সমর্থন নেই; CPU মডেল লোড হচ্ছে…","GPU unavailable; loading CPU model…"));
+          setStatus(tr("GPU সমর্থন নেই; CPU-তে " + modeLabel + " লোড হচ্ছে…", "GPU unavailable; loading " + modeLabel + " on CPU…"));
           upscaler = await pipeline("image-to-image", modelId, { dtype: "q8" });
         }
         const results = [];
@@ -391,7 +396,17 @@ export default function ToolConverter() {
         {files.length>0 && <div className="mt-3 space-y-2">{files.map((f,i)=><div key={f.name+f.size+i} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs"><span className="min-w-0 flex-1 truncate font-semibold text-slate-700">{f.name}</span><span className="shrink-0 text-slate-400">{(f.size/1048576).toFixed(2)} MB</span><button type="button" onClick={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))} aria-label={tr("ফাইল সরান","Remove file")} className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><X size={15}/></button></div>)}</div>}
         {mode==="ocr" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}</label><select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:max-w-xs"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select></div>}
         {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("দ্রুত AI প্রসেসিং: GPU + FP16 / CPU + Quantized","Fast AI processing: GPU + FP16 / CPU + Quantized")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("বড় ছবির প্রসেসিং সময় কমাতে ১৮০০px-এর মধ্যে অপটিমাইজ করা হয়। WebGPU থাকলে FP16 GPU মডেল, না থাকলে ছোট Quantized CPU মডেল চলবে। প্রথমবার মডেল ডাউনলোড হতে পারে; পরেরবার ক্যাশ থাকলে দ্রুত শুরু হবে।","Large images are optimized to 1800px to reduce processing time. Uses FP16 on WebGPU, or a smaller quantized model on CPU. The model downloads on first use and may start faster on later runs if cached.")}</p></div>}
-        {tool==="image-enhance" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">AI Super Resolution — Swin2SR 2×</p><p className="mt-1 text-[11px] leading-5 text-slate-600">{tr("প্রি-ট্রেইনড Swin2SR মডেল ছবির রেজোলিউশন ২ গুণ পর্যন্ত বাড়ায়। WebGPU থাকলে GPU FP16, না থাকলে quantized CPU-তে চলবে। প্রথমবার প্রায় ১৮৮ MB মডেল ডাউনলোড হতে পারে।","Pretrained Swin2SR model upscales images 2×. Uses GPU FP16 when WebGPU is available, otherwise quantized CPU. The model download is about 188 MB on first use.")}</p></div>}
+        {tool==="image-enhance" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3">
+          <p className="text-xs font-extrabold text-slate-800">AI Super Resolution — Swin2SR 2×</p>
+          <label className="mt-3 block text-xs font-bold text-slate-700">{tr("এনহান্স কোয়ালিটি নির্বাচন করুন","Choose enhancement quality")}
+            <select value={enhanceQuality} onChange={e=>setEnhanceQuality(e.target.value)} disabled={busy} className="mt-1.5 min-h-11 w-full rounded-xl border border-violet-200 bg-white px-3 text-sm sm:max-w-sm">
+              <option value="fast">{tr("দ্রুত — ছোট AI মডেল, কম ডেটা","Fast — smaller AI model, less data")}</option>
+              <option value="quality">{tr("উচ্চমান — বড় AI মডেল, বেশি ডিটেইল","High quality — larger AI model, more detail")}</option>
+            </select>
+          </label>
+          <p className="mt-2 text-[11px] leading-5 text-slate-600">{enhanceQuality==="fast" ? tr("দ্রুত মোডে ছোট Swin2SR Lightweight মডেল ব্যবহার হবে। প্রথমবার তুলনামূলক কম ডেটা লাগবে; ২× রেজোলিউশন বাড়াবে।","Fast mode uses the smaller Swin2SR Lightweight model. It needs comparatively less data on first use and upscales 2×.") : tr("উচ্চমান মোডে Classical Swin2SR মডেল ব্যবহার হবে, যা বেশি ডিটেইল পুনরুদ্ধারের জন্য তৈরি। প্রথমবার বেশি ডেটা লাগবে।","High-quality mode uses the larger Classical Swin2SR model, designed for more detailed reconstruction. It requires more data on first use.")}</p>
+          <p className="mt-1 text-[10px] text-slate-500">{tr("প্রতিটি মোডের মডেল প্রথমবার আলাদাভাবে ডাউনলোড হবে; পরে ব্রাউজারে ক্যাশ থাকলে পুনরায় ডাউনলোড লাগবে না।","Each mode downloads its model separately the first time; later runs can reuse the browser cache.")}</p>
+        </div>}
         {tool==="image-scan" && <div className="mt-3 space-y-2 rounded-xl bg-cyan-50 p-3"><p className="text-xs leading-5 text-cyan-900">{tr("উন্নত পেজ শনাক্তকরণ, আলো-ছায়া সামঞ্জস্য, পার্সপেক্টিভ সংশোধন ও উচ্চ রেজোলিউশনে স্ক্যান হবে। একসঙ্গে সর্বোচ্চ ৩০টি ছবি একটি PDF-এ যুক্ত হবে।","Enhanced page detection, illumination normalization, perspective correction and high-resolution output. Up to 30 images are combined into one PDF.")}</p><label className="block text-xs font-bold text-slate-700">{tr("স্ক্যানের ধরন","Scan output")}<select value={scanMode} onChange={e=>setScanMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm sm:max-w-xs"><option value="color">{tr("রঙিন — মূল রঙ বজায় রাখুন","Color — preserve original colors")}</option><option value="gray">{tr("গ্রেস্কেল — পরিষ্কার ডকুমেন্ট","Grayscale — clean document")}</option><option value="bw">{tr("সাদা-কালো — লেখার জন্য","Black & white — text focused")}</option></select></label></div>}
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
         {tool==="image-resizer" && <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ প্রস্থ (px)","Max width (px)")}<input type="number" min="1" value={width} onChange={e=>setWidth(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ উচ্চতা (ঐচ্ছিক, px)","Max height (optional, px)")}<input type="number" min="1" value={height} onChange={e=>setHeight(e.target.value)} placeholder={tr("মূল অনুপাত বজায় থাকবে","Keep original ratio")} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><p className="text-xs text-slate-500 sm:col-span-2">{tr("ছবির অনুপাত ঠিক রেখে নির্ধারিত সীমার মধ্যে ছোট করা হবে; বড় করা হবে না।","Images are scaled down within the selected bounds while preserving aspect ratio; they will not be enlarged.")}</p></div>}
