@@ -86,7 +86,7 @@ export default function DocumentScanEditor() {
     if (oversized.length) setError(tr("২৫ MB-এর বেশি বড় ছবি বাদ দেওয়া হয়েছে।","Images larger than 25 MB were skipped."));
     if (!chosen.length) { if (!oversized.length) setError(tr("JPG, PNG বা WebP ছবি নির্বাচন করুন।","Choose JPG, PNG or WebP images.")); return; }
     if (pages.length + chosen.length > 30) { setError(tr("একসঙ্গে সর্বোচ্চ ৩০টি পৃষ্ঠা যোগ করা যাবে।","You can add up to 30 pages.")); return; }
-    setBusy(true); setError(""); setStatus(tr("ছবির কাগজের চার কোণা খোঁজা হচ্ছে…","Automatically detecting page corners…"));
+    setBusy(true); setError(oversized.length ? tr("২৫ MB-এর বেশি বড় ছবি বাদ দেওয়া হয়েছে।","Images larger than 25 MB were skipped.") : ""); setStatus(tr("ছবির কাগজের চার কোণা খোঁজা হচ্ছে…","Automatically detecting page corners…"));
     const added = [];
     for (let i = 0; i < chosen.length; i++) {
       const file = chosen[i];
