@@ -78,6 +78,8 @@ export default function DocumentScanEditor() {
   const tr = (bn, en) => t(bn, en);
   const inputRef = useRef(null);
   const cameraRef = useRef(null);
+  const videoRef = useRef(null);
+  const cameraStreamRef = useRef(null);
   const svgRef = useRef(null);
   const draggingRef = useRef(false);
   const [pages, setPages] = useState([]);
@@ -92,6 +94,8 @@ export default function DocumentScanEditor() {
   const [pdfUrl, setPdfUrl] = useState("");
   const [pdfBlob, setPdfBlob] = useState(null);
   const [detecting, setDetecting] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState("");
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrText, setOcrText] = useState("");
   const [showHistory, setShowHistory] = useState(false);
@@ -108,6 +112,25 @@ export default function DocumentScanEditor() {
   const dimensions = active?.dimensions || { width: 4, height: 5 };
 
   useEffect(() => { pagesRef.current = pages; }, [pages]);
+  useEffect(() => {
+    if (!cameraOpen) return;
+    let stream;
+    let cancelled = false;
+    navigator.mediaDevices?.getUserMedia?.({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .then(value => {
+        stream = value;
+        if (cancelled) { value.getTracks().forEach(track => track.stop()); return; }
+        cameraStreamRef.current = value;
+        if (videoRef.current) videoRef.current.srcObject = value;
+      })
+      .catch(error => setCameraError(error?.message || tr("ক্যামেরা চালু করা যায়নি।","Could not start camera.")));
+    return () => {
+      cancelled = true;
+      stream?.getTracks?.().forEach(track => track.stop());
+      cameraStreamRef.current?.getTracks?.().forEach(track => track.stop());
+      cameraStreamRef.current = null;
+    };
+  }, [cameraOpen]);
   useEffect(() => { previewUrlRef.current = previewUrl; }, [previewUrl]);
   useEffect(() => { pdfUrlRef.current = pdfUrl; }, [pdfUrl]);
   useEffect(() => () => {
@@ -177,6 +200,29 @@ export default function DocumentScanEditor() {
     setBusy(false);
   };
 
+  const startCamera = () => {
+    setCameraError("");
+    if (!navigator.mediaDevices?.getUserMedia) { cameraRef.current?.click(); return; }
+    setCameraOpen(true);
+  };
+  const captureCameraFrame = async () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.96));
+    canvas.width = 0; canvas.height = 0;
+    if (!blob) { setCameraError(tr("ছবি তোলা যায়নি।","Could not capture photo.")); return; }
+    const file = new File([blob], "camera-scan-" + Date.now() + ".jpg", { type:"image/jpeg" });
+    setCameraOpen(false);
+    await addFiles({ target: { files: [file], value: "" } });
+  };
+  const closeCamera = () => {
+    cameraStreamRef.current?.getTracks?.().forEach(track => track.stop());
+    cameraStreamRef.current = null;
+    setCameraOpen(false);
+  };
   const updateActive = patch => setPages(current => current.map(page => page.id === active?.id ? { ...page, ...patch } : page));
   const updateAllPages = patch => setPages(current => current.map(page => ({ ...page, ...patch })));
   const runOcr = async () => {
@@ -348,11 +394,20 @@ export default function DocumentScanEditor() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><p className="text-sm font-extrabold text-slate-800">{tr("ডকুমেন্ট পৃষ্ঠা","Document pages")} <span className="text-cyan-700">({pages.length}/30)</span></p><p className="text-xs text-slate-500">{tr("একসঙ্গে ৩০টি পর্যন্ত ছবি যোগ করতে পারবেন।","Add up to 30 photos in one scan session.")}</p></div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || pages.length>=30} onClick={()=>cameraRef.current?.click()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm font-extrabold text-cyan-800 disabled:opacity-50"><Camera size={16}/>{tr("ক্যামেরা স্ক্যান","Camera scan")}</button>
+            <button type="button" disabled={busy || pages.length>=30} onClick={startCamera} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2 text-sm font-extrabold text-cyan-800 disabled:opacity-50"><Camera size={16}/>{tr("লাইভ ক্যামেরা","Live camera")}</button>
             <button type="button" disabled={busy || pages.length>=30} onClick={()=>inputRef.current?.click()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-cyan-700 px-4 py-2.5 text-sm font-extrabold text-white disabled:opacity-50"><Plus size={17}/><Upload size={16}/>{tr("ছবি যোগ করুন","Add photos")}</button>
             <button type="button" onClick={()=>{setShowHistory(v=>!v);loadHistory();}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700"><History size={16}/>{tr("স্ক্যান হিস্ট্রি","Scan history")}</button>
           </div>
         </div>
+        {cameraOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/90 p-3">
+          <section className="w-full max-w-xl overflow-hidden rounded-2xl bg-white p-3">
+            <div className="mb-2 flex items-center justify-between"><h3 className="font-extrabold">{tr("লাইভ ডকুমেন্ট ক্যামেরা","Live document camera")}</h3><button type="button" onClick={closeCamera} className="rounded-lg border px-3 py-2 text-xs font-bold">{tr("বন্ধ","Close")}</button></div>
+            <video ref={videoRef} autoPlay playsInline muted className="max-h-[65vh] w-full rounded-xl bg-black object-contain"/>
+            {cameraError && <p role="alert" className="mt-2 text-xs text-rose-700">{cameraError}</p>}
+            <div className="mt-3 flex justify-center"><button type="button" onClick={captureCameraFrame} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-cyan-700 px-6 font-extrabold text-white"><Camera size={18}/>{tr("ছবি তুলুন ও স্ক্যান করুন","Capture & scan")}</button></div>
+            <p className="mt-2 text-center text-[10px] text-slate-500">{tr("কাগজটি ফ্রেমের মধ্যে রাখুন; ছবি তোলার পর অটো কর্নার ডিটেকশন চলবে।","Keep the page inside the frame; automatic corner detection runs after capture.")}</p>
+          </section>
+        </div>}
         {showHistory && <section className="mt-4 rounded-2xl border border-slate-200 p-3">
           <div className="mb-2 flex items-center justify-between"><h3 className="text-sm font-extrabold">{tr("সংরক্ষিত স্ক্যান","Saved scans")}</h3><button type="button" onClick={()=>setShowHistory(false)} className="text-xs font-bold text-slate-500">{tr("বন্ধ","Close")}</button></div>
           {!historyItems.length ? <p className="text-xs text-slate-500">{tr("এখনো কোনো PDF সংরক্ষিত নেই।","No saved PDFs yet.")}</p> : <div className="space-y-2">{historyItems.map(item=><div key={item.id} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 p-2"><div className="min-w-0"><p className="truncate text-xs font-bold">{item.name}</p><p className="text-[10px] text-slate-500">{item.pages} {tr("পৃষ্ঠা","pages")} · {new Date(item.createdAt).toLocaleString()}</p></div><div className="flex gap-1"><button type="button" onClick={()=>downloadHistoryItem(item.id)} className="rounded-lg bg-cyan-700 p-2 text-white" aria-label="Download saved scan"><Download size={14}/></button><button type="button" onClick={()=>deleteHistoryItem(item.id)} className="rounded-lg border border-rose-200 p-2 text-rose-700" aria-label="Delete saved scan"><Trash2 size={14}/></button></div></div>)}</div>}
