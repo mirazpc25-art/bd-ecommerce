@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Upload, ScanText, FileImage, FileOutput, Download, Copy, X, LoaderCircle, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Upload, ScanText, FileImage, FileOutput, Download, Copy, X, LoaderCircle, CheckCircle2, Eraser, Scan, WandSparkles } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -10,6 +10,9 @@ import { PDFDocument, degrees } from "pdf-lib";
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 const CONFIG = {
+  "image-enhance": { title: ["ইমেজ এনহান্স", "Image Enhance"], description: ["ছবির উজ্জ্বলতা, কনট্রাস্ট ও রঙ উন্নত করুন।", "Improve brightness, contrast and color."], accept: "image/*", Icon: WandSparkles, mode: "image", multiple: true },
+  "background-remove": { title: ["ব্যাকগ্রাউন্ড রিমুভ", "Background Remover"], description: ["AI দিয়ে ছবির ব্যাকগ্রাউন্ড সরান। প্রথমবার মডেল ডাউনলোড হতে পারে।", "Remove image backgrounds with AI. Model may download on first use."], accept: "image/*", Icon: Eraser, mode: "background", multiple: true },
+  "image-scan": { title: ["ডকুমেন্ট স্ক্যান", "Document Scanner"], description: ["ডকুমেন্টের ছবি পরিষ্কার ও পড়ার উপযোগী করুন।", "Clean up document photos for easier reading."], accept: "image/*", Icon: Scan, mode: "image", multiple: true },
   "image-to-text": { title: ["ইমেজ টু টেক্সট", "Image to Text"], description: ["ছবি থেকে বাংলা ও ইংরেজি লেখা বের করুন।", "Extract Bengali and English text from an image."], accept: "image/*", Icon: ScanText, mode: "ocr" },
   "jpg-to-pdf": { title: ["JPG to PDF", "JPG to PDF"], description: ["এক বা একাধিক ছবি দিয়ে PDF তৈরি করুন।", "Create a PDF from one or more images."], accept: "image/jpeg,image/png,image/webp", Icon: FileOutput, mode: "jpgpdf", multiple: true },
   "pdf-to-jpg": { title: ["PDF to JPG", "PDF to JPG"], description: ["PDF-এর প্রতিটি পৃষ্ঠা আলাদা JPG ছবিতে রূপান্তর করুন।", "Convert every PDF page into a separate JPG image."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "pdfjpg" },
@@ -50,6 +53,7 @@ export default function ToolConverter() {
   const [progress, setProgress] = useState(0);
   const [ocrLanguage, setOcrLanguage] = useState("ben+eng");
   const [quality, setQuality] = useState(75);
+  const [enhance, setEnhance] = useState(65);
   const [width, setWidth] = useState("1200");
   const [height, setHeight] = useState("");
   const [angle, setAngle] = useState("90");
@@ -108,6 +112,10 @@ export default function ToolConverter() {
         pdf.getPages().forEach(page=>page.setRotation(degrees((page.getRotation().angle+90)%360)));
         saveBlob(new Blob([await pdf.save()],{type:"application/pdf"}),safeName(files[0].name)+"-rotated.pdf");
         setStatus(tr("PDF-এর পৃষ্ঠা ঘোরানো হয়েছে।","PDF pages rotated."));setProgress(100);
+      } else if (mode === "background") {
+        const { removeBackground } = await import("@imgly/background-removal");
+        for (let i=0;i<files.length;i++) { setStatus(tr("AI দিয়ে ব্যাকগ্রাউন্ড সরানো হচ্ছে…","Removing background with AI…")); const blob=await removeBackground(files[i]); saveBlob(blob,safeName(files[i].name)+"-no-background.png"); setProgress(Math.round((i+1)/files.length*100)); }
+        setStatus(tr("ব্যাকগ্রাউন্ড সরানো সম্পন্ন হয়েছে।","Background removal completed."));
       } else if (mode === "ocr") {
         setStatus(tr("OCR ইঞ্জিন প্রস্তুত হচ্ছে…","Preparing OCR engine…"));
         const { createWorker } = await import("tesseract.js");
@@ -155,12 +163,12 @@ export default function ToolConverter() {
           if(["png-to-jpg","image-compressor"].includes(tool)){ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);}
           if(tool==="image-rotate"){ctx.translate(w/2,h/2);ctx.rotate(rotation*Math.PI/180);ctx.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);}
           else if(tool==="image-crop")ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
-          else{if(tool==="grayscale-image")ctx.filter="grayscale(1)";ctx.drawImage(img,0,0,w,h);}
+          else{if(tool==="grayscale-image")ctx.filter="grayscale(1)";if(tool==="image-scan")ctx.filter="grayscale(1) contrast(1.75) brightness(1.08)";if(tool==="image-enhance"){const a=enhance/100;ctx.filter=`brightness(${0.92+a*0.25}) contrast(${0.95+a*0.65}) saturate(${0.85+a*0.6})`;}ctx.drawImage(img,0,0,w,h);}
           URL.revokeObjectURL(img.src);
           const png=["jpg-to-png","webp-to-png"].includes(tool), mime=png?"image/png":"image/jpeg";
           const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,tool==="image-compressor"?quality/100:0.92));
           if(!blob) throw new Error("Could not process image.");
-          const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped"}[tool]||"processed";
+          const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped","image-enhance":"enhanced","image-scan":"scanned"}[tool]||"processed";
           saveBlob(blob,safeName(file.name)+"-"+suffix+(png?".png":".jpg"));
           canvas.width=0; canvas.height=0; setProgress(Math.round((i+1)/files.length*100));
         }
@@ -202,6 +210,8 @@ export default function ToolConverter() {
         {tool==="image-crop" && <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[[cropX,setCropX,"X"],[cropY,setCropY,"Y"],[cropW,setCropW,"Width"],[cropH,setCropH,"Height"]].map(([v,set,n])=><label key={n} className="text-xs font-bold">{n} (px)<input type="number" min="0" value={v} onChange={e=>set(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>)}</div>}
         {files.length>0 && <div className="mt-3 space-y-2">{files.map((f,i)=><div key={f.name+f.size+i} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs"><span className="min-w-0 flex-1 truncate font-semibold text-slate-700">{f.name}</span><span className="shrink-0 text-slate-400">{(f.size/1048576).toFixed(2)} MB</span><button type="button" onClick={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))} aria-label={tr("ফাইল সরান","Remove file")} className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><X size={15}/></button></div>)}</div>}
         {mode==="ocr" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}</label><select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:max-w-xs"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select></div>}
+        {tool==="image-enhance" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("উন্নত করার মাত্রা","Enhancement level")}: {enhance}%</label><input type="range" min="10" max="100" value={enhance} onChange={e=>setEnhance(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
+        {tool==="image-scan" && <p className="mt-3 rounded-xl bg-cyan-50 px-3 py-2 text-xs text-cyan-800">{tr("এটি ডকুমেন্টের রঙ ও কনট্রাস্ট উন্নত করে; স্বয়ংক্রিয় কোণা শনাক্ত বা পার্সপেক্টিভ ঠিক করে না।","This improves document contrast and color; it does not auto-detect edges or correct perspective.")}</p>}
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
         {tool==="image-resizer" && <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ প্রস্থ (px)","Max width (px)")}<input type="number" min="1" value={width} onChange={e=>setWidth(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ উচ্চতা (ঐচ্ছিক, px)","Max height (optional, px)")}<input type="number" min="1" value={height} onChange={e=>setHeight(e.target.value)} placeholder={tr("মূল অনুপাত বজায় থাকবে","Keep original ratio")} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><p className="text-xs text-slate-500 sm:col-span-2">{tr("ছবির অনুপাত ঠিক রেখে নির্ধারিত সীমার মধ্যে ছোট করা হবে; বড় করা হবে না।","Images are scaled down within the selected bounds while preserving aspect ratio; they will not be enlarged.")}</p></div>}
         <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
