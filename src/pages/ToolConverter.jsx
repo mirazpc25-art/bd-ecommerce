@@ -116,22 +116,34 @@ export default function ToolConverter() {
       } else if (mode === "background") {
         const removeBackground = (await import("@imgly/background-removal")).default;
         if (typeof removeBackground !== "function") throw new Error("Background removal engine could not be loaded. Refresh and try again.");
-        for (let i=0;i<files.length;i++) {
-          setStatus(tr("AI মডেল প্রস্তুত হচ্ছে… প্রথমবার সময় লাগতে পারে।","Preparing AI model… the first run may take a while."));
-          const blob = await removeBackground(files[i], {
-            model: "isnet_quint8",
-            device: "cpu",
-            output: { format: "image/png", type: "foreground" },
-            progress: (key, current, total) => {
-              const pct = total ? Math.round(current / total * 100) : 0;
-              setStatus(tr("AI মডেল ডাউনলোড হচ্ছে…","Downloading AI model…") + " " + pct + "%");
-            }
-          });
-          if (!(blob instanceof Blob) || !blob.size) throw new Error("AI did not return a valid PNG image.");
-          saveBlob(blob,safeName(files[i].name)+"-no-background.png");
-          setProgress(Math.round((i+1)/files.length*100));
+        let completed = 0;
+        const failed = [];
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          setStatus(tr(`ছবি ${i + 1}/${files.length}: AI দিয়ে ব্যাকগ্রাউন্ড সরানো হচ্ছে… প্রথমবার মডেল ডাউনলোড হতে পারে।`, `Image ${i + 1} of ${files.length}: removing background with AI… The model may download on first use.`));
+          try {
+            const blob = await removeBackground(file, {
+              model: "isnet_quint8",
+              device: "cpu",
+              output: { format: "image/png", quality: 1, type: "foreground" },
+              progress: (key, current, total) => {
+                if (total) {
+                  const pct = Math.round(current / total * 100);
+                  setStatus(tr(`AI মডেল প্রস্তুত হচ্ছে… ${pct}%`, `Preparing AI model… ${pct}%`));
+                }
+              }
+            });
+            if (!(blob instanceof Blob) || !blob.size || blob.type !== "image/png") throw new Error("AI did not return a valid transparent PNG.");
+            saveBlob(blob, safeName(file.name) + "-no-background.png");
+            completed++;
+          } catch (itemError) {
+            failed.push(file.name);
+          }
+          setProgress(Math.round(((i + 1) / files.length) * 100));
         }
-        setStatus(tr("ব্যাকগ্রাউন্ড সরানো সম্পন্ন হয়েছে। PNG-তে স্বচ্ছ ব্যাকগ্রাউন্ড রাখা হয়েছে।","Background removal completed. The PNG has a transparent background."));
+        if (!completed) throw new Error(tr("কোনো ছবির ব্যাকগ্রাউন্ড সরানো যায়নি। পরিষ্কার ছবি দিয়ে আবার চেষ্টা করুন।", "Background removal failed for every image. Try again with clearer images."));
+        setStatus(tr(`${completed}টি ছবির ব্যাকগ্রাউন্ড সরানো হয়েছে। স্বচ্ছ PNG ডাউনলোড শুরু হয়েছে।`, `Background removed from ${completed} image(s). Transparent PNG downloads have started.`));
+        if (failed.length) setError(tr(`${failed.length}টি ছবি করা যায়নি: ${failed.slice(0, 3).join(", ")}`, `${failed.length} image(s) could not be processed: ${failed.slice(0, 3).join(", ")}`));
       } else if (mode === "ocr") {
         setStatus(tr("OCR ইঞ্জিন প্রস্তুত হচ্ছে…","Preparing OCR engine…"));
         const { createWorker } = await import("tesseract.js");
