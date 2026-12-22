@@ -43,6 +43,69 @@ function saveBlob(blob, name) {
 }
 const safeName = (name) => name.replace(/\.[^.]+$/, "").replace(/[^a-z0-9-_]+/gi, "-").slice(0, 60) || "file";
 
+function UploadPreview({ file, onRemove, tr }) {
+  const [preview, setPreview] = useState("");
+  const [previewType, setPreviewType] = useState("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl = "";
+    const isImage = file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name);
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+
+    const loadPreview = async () => {
+      if (isImage) {
+        objectUrl = URL.createObjectURL(file);
+        if (!cancelled) { setPreview(objectUrl); setPreviewType("image"); }
+        return;
+      }
+      if (isPdf) {
+        setPreviewType("pdf");
+        try {
+          const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+          const page = await pdf.getPage(1);
+          const base = page.getViewport({ scale: 1 });
+          const viewport = page.getViewport({ scale: Math.min(1, 220 / Math.max(base.width, base.height)) });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(viewport.width));
+          canvas.height = Math.max(1, Math.round(viewport.height));
+          const context = canvas.getContext("2d");
+          if (context) {
+            await page.render({ canvasContext: context, viewport }).promise;
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+            if (!cancelled) setPreview(dataUrl);
+          }
+          canvas.width = 0; canvas.height = 0;
+          await pdf.destroy();
+        } catch {
+          if (!cancelled) setPreviewType("file");
+        }
+        return;
+      }
+      setPreviewType("file");
+    };
+
+    loadPreview();
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [file]);
+
+  return <article className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-slate-100 p-2">
+      {preview ? <img src={preview} alt={file.name} className="h-full w-full object-contain" /> :
+        previewType === "pdf" ? <div className="flex flex-col items-center gap-1 text-rose-600"><FileOutput size={34}/><span className="text-[10px] font-bold">PDF</span></div> :
+        previewType === "file" ? <div className="flex flex-col items-center gap-1 text-slate-400"><FileImage size={34}/><span className="text-[10px] font-bold">{tr("ফাইল","File")}</span></div> :
+        <LoaderCircle size={22} className="animate-spin text-slate-400"/>}
+    </div>
+    <div className="flex items-center gap-2 p-2">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[11px] font-bold text-slate-700" title={file.name}>{file.name}</p>
+        <p className="text-[10px] text-slate-400">{(file.size / 1048576).toFixed(2)} MB</p>
+      </div>
+      <button type="button" onClick={onRemove} aria-label={tr("ফাইল সরান","Remove file")} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><X size={15}/></button>
+    </div>
+  </article>;
+}
+
 async function hasVisibleForeground(blob) {
   const bitmap = await createImageBitmap(blob);
   try {
@@ -475,7 +538,7 @@ export default function ToolConverter() {
         {mode==="textpdf" && <label className="mt-4 block text-xs font-bold text-slate-700">{tr("ইংরেজি/ল্যাটিন লেখা","English/Latin text")}<textarea rows={8} value={textInput} onChange={e=>setTextInput(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm"/></label>}
         {tool==="image-rotate" && <label className="mt-4 block text-xs font-bold">{tr("ঘোরানোর কোণ","Rotation")}<select value={angle} onChange={e=>setAngle(e.target.value)} className="mt-1 block rounded-xl border p-2"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>}
         {tool==="image-crop" && <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[[cropX,setCropX,"X"],[cropY,setCropY,"Y"],[cropW,setCropW,"Width"],[cropH,setCropH,"Height"]].map(([v,set,n])=><label key={n} className="text-xs font-bold">{n} (px)<input type="number" min="0" value={v} onChange={e=>set(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>)}</div>}
-        {files.length>0 && <div className="mt-3 space-y-2">{files.map((f,i)=><div key={f.name+f.size+i} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs"><span className="min-w-0 flex-1 truncate font-semibold text-slate-700">{f.name}</span><span className="shrink-0 text-slate-400">{(f.size/1048576).toFixed(2)} MB</span><button type="button" onClick={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))} aria-label={tr("ফাইল সরান","Remove file")} className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><X size={15}/></button></div>)}</div>}
+        {files.length>0 && <section className="mt-4"><div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-extrabold text-slate-700">{tr("নির্বাচিত ফাইল","Selected files")}</h2><span className="text-[10px] font-semibold text-slate-400">{files.length} {tr("টি ফাইল","files")}</span></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{files.map((f,i)=><UploadPreview key={f.name+f.size+f.lastModified+i} file={f} tr={tr} onRemove={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))}/>)}</div></section>}
         {mode==="ocr" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}</label><select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:max-w-xs"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select></div>}
         {tool==="passport-photo" && <div className="mt-4 grid gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-3 sm:grid-cols-2">
           <label className="text-xs font-bold text-slate-700">{tr("ছবির ব্যাকগ্রাউন্ড","Photo background")}
