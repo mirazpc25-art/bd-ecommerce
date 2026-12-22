@@ -9,6 +9,7 @@ const FILTERS = [
   { id: "auto", bn: "অটো", en: "Auto" },
   { id: "color", bn: "রঙিন", en: "Color" },
   { id: "enhanced", bn: "ক্লিয়ার", en: "Clear" },
+  { id: "shadow", bn: "ছায়া কমান", en: "Shadow fix" },
   { id: "gray", bn: "গ্রেস্কেল", en: "Gray" },
   { id: "bw", bn: "সাদা-কালো", en: "B&W" },
   { id: "light", bn: "উজ্জ্বল", en: "Light" },
@@ -249,7 +250,8 @@ export default function DocumentScanEditor() {
                 </div>
               </div>
               <div className="rounded-2xl border border-slate-200 p-3">
-                <h3 className="mb-3 text-sm font-extrabold text-slate-800">{tr("ফিল্টার নির্বাচন করুন","Choose a filter")}</h3>
+                <h3 className="mb-1 text-sm font-extrabold text-slate-800">{tr("ফিল্টার নির্বাচন করুন","Choose a filter")}</h3>
+                <p className="mb-3 text-[11px] text-slate-500">{tr("ছায়া কমান ফিল্টারটি অসম আলো ও হালকা ছায়ায় সাহায্য করে।","Shadow fix helps with uneven lighting and soft shadows.")}</p>
                 <div className="grid grid-cols-3 gap-2">
                   {FILTERS.map(filter=><button key={filter.id} type="button" onClick={()=>updateActive({filter:filter.id})} className={`min-h-10 rounded-lg border px-2 text-xs font-bold ${active.filter===filter.id?"border-cyan-600 bg-cyan-50 text-cyan-800":"border-slate-200 text-slate-600"}`}>{tr(filter.bn,filter.en)}</button>)}
                 </div>
