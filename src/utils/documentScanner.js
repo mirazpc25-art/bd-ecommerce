@@ -372,7 +372,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
   const cv = await getCv();
   const bitmap = await createImageBitmap(file);
   const input = document.createElement("canvas");
-  let src, srcPts, dstPts, transform, warped;
+  let src, srcPts, dstPts, transform, warped, shadowGray, shadowCorrected, shadowClahe;
   try {
     const scale = Math.min(1, 2800 / Math.max(bitmap.width, bitmap.height));
     input.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -401,7 +401,6 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
     warped = new cv.Mat();
     cv.warpPerspective(src, warped, transform, new cv.Size(outWidth, outHeight), cv.INTER_CUBIC, cv.BORDER_REPLICATE);
     const cropped = document.createElement("canvas");
-    let shadowGray, shadowCorrected, shadowClahe;
     if (filter === "shadow") {
       // Local contrast normalization helps reduce uneven illumination and soft shadows.
       shadowGray = new cv.Mat();
