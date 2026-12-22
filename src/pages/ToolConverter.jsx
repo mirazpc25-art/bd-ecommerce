@@ -94,6 +94,8 @@ export default function ToolConverter() {
   const [scanMode, setScanMode] = useState("color");
   const [backgroundResults, setBackgroundResults] = useState([]);
   const backgroundUrlsRef = useRef([]);
+  const [enhanceResults, setEnhanceResults] = useState([]);
+  const enhanceUrlsRef = useRef([]);
   const [width, setWidth] = useState("1200");
   const [height, setHeight] = useState("");
   const [angle, setAngle] = useState("90");
@@ -107,10 +109,11 @@ export default function ToolConverter() {
   const tr = (bn, en) => t(bn, en);
 
   useEffect(() => {
-    setFiles([]); setStatus(""); setError(""); setResultText(""); setProgress(0); setBackgroundResults([]);
+    setFiles([]); setStatus(""); setError(""); setResultText(""); setProgress(0); setBackgroundResults([]); setEnhanceResults([]);
     backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
     backgroundUrlsRef.current = [];
-    return () => { backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = []; };
+    enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = [];
+    return () => { backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = []; enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = []; };
   }, [tool]);
   if (!config) return <main className="container-shell py-10"><Link to="/tools" className="text-sm font-bold text-brand-700">{tr("টুলসে ফিরে যান","Back to Tools")}</Link><p className="mt-5">{tr("এই টুলটি পাওয়া যায়নি।","This tool was not found.")}</p></main>;
   const Icon = config.Icon;
@@ -119,7 +122,8 @@ export default function ToolConverter() {
   const onSelect = (event) => {
     const chosen = Array.from(event.target.files || []);
     setError(""); setResultText(""); setStatus("");
-    setBackgroundResults([]);
+    setBackgroundResults([]); setEnhanceResults([]);
+    enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = [];
     backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
     backgroundUrlsRef.current = [];
     const max = mode === "scan" || mode === "jpgpdf" ? 30 : mode === "merge" ? 20 : 10;
@@ -289,6 +293,38 @@ export default function ToolConverter() {
         pdf.save("digital-point-scanned-documents.pdf");
         setStatus(tr(`${completed}টি ছবি স্ক্যান করে ${completed} পৃষ্ঠার PDF তৈরি হয়েছে।`, `${completed} images scanned into a ${completed}-page PDF.`));
         if (failed.length) setError(tr(`${failed.length}টি ছবি স্ক্যান করা যায়নি: ${failed.slice(0, 3).join(", ")}`, `${failed.length} image(s) could not be scanned: ${failed.slice(0, 3).join(", ")}`));
+      } else if (tool === "image-enhance") {
+        const { pipeline } = await import("@huggingface/transformers");
+        const modelId = "Xenova/swin2SR-classical-sr-x2-64";
+        let upscaler;
+        try {
+          setStatus(tr("উচ্চমানের AI মডেল GPU-তে লোড হচ্ছে…","Loading high-quality AI model on GPU…"));
+          upscaler = await pipeline("image-to-image", modelId, { device: "webgpu", dtype: "fp16" });
+        } catch (gpuError) {
+          setStatus(tr("GPU সমর্থন নেই; CPU মডেল লোড হচ্ছে…","GPU unavailable; loading CPU model…"));
+          upscaler = await pipeline("image-to-image", modelId, { dtype: "q8" });
+        }
+        const results = [];
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          setStatus(tr("ছবি " + (i + 1) + "/" + files.length + ": AI দিয়ে উন্নত করা হচ্ছে…", "Enhancing image " + (i + 1) + "/" + files.length + " with AI…"));
+          const originalUrl = URL.createObjectURL(file); enhanceUrlsRef.current.push(originalUrl);
+          const output = await upscaler(originalUrl);
+          const canvas = document.createElement("canvas"); canvas.width = output.width; canvas.height = output.height;
+          const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Could not create enhancement canvas.");
+          const rgba = new Uint8ClampedArray(output.width * output.height * 4);
+          for (let px = 0, src = 0; px < output.width * output.height; px++, src += output.channels) {
+            const dst = px * 4; rgba[dst] = output.data[src]; rgba[dst + 1] = output.data[src + 1]; rgba[dst + 2] = output.data[src + 2]; rgba[dst + 3] = output.channels > 3 ? output.data[src + 3] : 255;
+          }
+          ctx.putImageData(new ImageData(rgba, output.width, output.height), 0, 0);
+          const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("AI image could not be exported.")), "image/png"));
+          canvas.width = 0; canvas.height = 0;
+          const resultUrl = URL.createObjectURL(blob); enhanceUrlsRef.current.push(resultUrl);
+          results.push({ name: safeName(file.name) + "-enhanced.png", originalUrl, resultUrl, blob, width: output.width, height: output.height });
+          setProgress(Math.round((i + 1) / files.length * 100));
+        }
+        setEnhanceResults(results);
+        setStatus(tr("AI ইমেজ এনহান্স সম্পন্ন হয়েছে। ডাউনলোড বাটনে চাপ দিয়ে সংরক্ষণ করুন।","AI enhancement complete. Use the download button to save each result."));
       } else if (mode === "image") {
         for (let i=0; i<files.length; i++) {
           const file=files[i], img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=reject;el.src=URL.createObjectURL(file);});
@@ -313,7 +349,7 @@ export default function ToolConverter() {
           const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,tool==="image-compressor"?quality/100:0.92));
           if(!blob) throw new Error("Could not process image.");
           const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped","image-enhance":"enhanced","image-scan":"scanned"}[tool]||"processed";
-          saveBlob(blob,safeName(file.name)+"-"+suffix+(png?".png":".jpg"));
+          if (tool !== "image-enhance") saveBlob(blob,safeName(file.name)+"-"+suffix+(png?".png":".jpg"));
           canvas.width=0; canvas.height=0; setProgress(Math.round((i+1)/files.length*100));
         }
         setStatus(tr("ছবি প্রক্রিয়া সম্পন্ন হয়েছে।","Image processing completed."));
@@ -355,14 +391,26 @@ export default function ToolConverter() {
         {files.length>0 && <div className="mt-3 space-y-2">{files.map((f,i)=><div key={f.name+f.size+i} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs"><span className="min-w-0 flex-1 truncate font-semibold text-slate-700">{f.name}</span><span className="shrink-0 text-slate-400">{(f.size/1048576).toFixed(2)} MB</span><button type="button" onClick={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))} aria-label={tr("ফাইল সরান","Remove file")} className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><X size={15}/></button></div>)}</div>}
         {mode==="ocr" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}</label><select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:max-w-xs"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select></div>}
         {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("দ্রুত AI প্রসেসিং: GPU + FP16 / CPU + Quantized","Fast AI processing: GPU + FP16 / CPU + Quantized")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("বড় ছবির প্রসেসিং সময় কমাতে ১৮০০px-এর মধ্যে অপটিমাইজ করা হয়। WebGPU থাকলে FP16 GPU মডেল, না থাকলে ছোট Quantized CPU মডেল চলবে। প্রথমবার মডেল ডাউনলোড হতে পারে; পরেরবার ক্যাশ থাকলে দ্রুত শুরু হবে।","Large images are optimized to 1800px to reduce processing time. Uses FP16 on WebGPU, or a smaller quantized model on CPU. The model downloads on first use and may start faster on later runs if cached.")}</p></div>}
-        {tool==="image-enhance" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("উন্নত করার মাত্রা","Enhancement level")}: {enhance}%</label><input type="range" min="10" max="100" value={enhance} onChange={e=>setEnhance(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
+        {tool==="image-enhance" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">AI Super Resolution — Swin2SR 2×</p><p className="mt-1 text-[11px] leading-5 text-slate-600">{tr("প্রি-ট্রেইনড Swin2SR মডেল ছবির রেজোলিউশন ২ গুণ পর্যন্ত বাড়ায়। WebGPU থাকলে GPU FP16, না থাকলে quantized CPU-তে চলবে। প্রথমবার প্রায় ১৮৮ MB মডেল ডাউনলোড হতে পারে।","Pretrained Swin2SR model upscales images 2×. Uses GPU FP16 when WebGPU is available, otherwise quantized CPU. The model download is about 188 MB on first use.")}</p></div>}
         {tool==="image-scan" && <div className="mt-3 space-y-2 rounded-xl bg-cyan-50 p-3"><p className="text-xs leading-5 text-cyan-900">{tr("উন্নত পেজ শনাক্তকরণ, আলো-ছায়া সামঞ্জস্য, পার্সপেক্টিভ সংশোধন ও উচ্চ রেজোলিউশনে স্ক্যান হবে। একসঙ্গে সর্বোচ্চ ৩০টি ছবি একটি PDF-এ যুক্ত হবে।","Enhanced page detection, illumination normalization, perspective correction and high-resolution output. Up to 30 images are combined into one PDF.")}</p><label className="block text-xs font-bold text-slate-700">{tr("স্ক্যানের ধরন","Scan output")}<select value={scanMode} onChange={e=>setScanMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm sm:max-w-xs"><option value="color">{tr("রঙিন — মূল রঙ বজায় রাখুন","Color — preserve original colors")}</option><option value="gray">{tr("গ্রেস্কেল — পরিষ্কার ডকুমেন্ট","Grayscale — clean document")}</option><option value="bw">{tr("সাদা-কালো — লেখার জন্য","Black & white — text focused")}</option></select></label></div>}
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
         {tool==="image-resizer" && <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ প্রস্থ (px)","Max width (px)")}<input type="number" min="1" value={width} onChange={e=>setWidth(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ উচ্চতা (ঐচ্ছিক, px)","Max height (optional, px)")}<input type="number" min="1" value={height} onChange={e=>setHeight(e.target.value)} placeholder={tr("মূল অনুপাত বজায় থাকবে","Keep original ratio")} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><p className="text-xs text-slate-500 sm:col-span-2">{tr("ছবির অনুপাত ঠিক রেখে নির্ধারিত সীমার মধ্যে ছোট করা হবে; বড় করা হবে না।","Images are scaled down within the selected bounds while preserving aspect ratio; they will not be enlarged.")}</p></div>}
-        <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);setBackgroundResults([]);backgroundUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));backgroundUrlsRef.current=[];if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
+        <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);setBackgroundResults([]);setEnhanceResults([]);backgroundUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));backgroundUrlsRef.current=[];enhanceUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));enhanceUrlsRef.current=[];if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
         {busy&&<div className="mt-4"><div className="mb-1 flex justify-between text-xs text-slate-500"><span>{status||tr("ফাইল প্রক্রিয়া হচ্ছে…","Processing files…")}</span><span>{progress}%</span></div><div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-600 transition-all" style={{width:progress+"%"}}/></div></div>}
         {status&&!busy&&<p className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-800"><CheckCircle2 size={17}/>{status}</p>}
         {error&&<p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
+        {tool==="image-enhance" && enhanceResults.length>0 && <section className="mt-5 space-y-4" aria-live="polite">
+          <h2 className="text-base font-black text-slate-900">{tr("আগের ছবি ও AI এনহান্স ফলাফল","Before and after comparison")}</h2>
+          {enhanceResults.map((item,index)=><article key={item.name+index} className="rounded-2xl border border-slate-200 p-3 sm:p-4">
+            <p className="mb-3 truncate text-xs font-bold text-slate-600">{item.name}</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div><p className="mb-2 text-xs font-extrabold text-slate-700">{tr("আগের ছবি","Before")}</p><div className="flex min-h-36 items-center justify-center overflow-hidden rounded-xl bg-slate-100 sm:min-h-52"><img src={item.originalUrl} alt={tr("মূল ছবি","Original image")} className="max-h-72 max-w-full object-contain"/></div></div>
+              <div><p className="mb-2 text-xs font-extrabold text-emerald-700">{tr("এনহান্স করা ছবি","After AI enhancement")}</p><div className="flex min-h-36 items-center justify-center overflow-hidden rounded-xl bg-slate-100 sm:min-h-52"><img src={item.resultUrl} alt={tr("এনহান্স করা ছবি","Enhanced image")} className="max-h-72 max-w-full object-contain"/></div></div>
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500">{item.width} × {item.height} px · 2× {tr("রেজোলিউশন","resolution")}</p>
+            <button type="button" onClick={()=>saveBlob(item.blob,item.name)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 sm:w-auto"><Download size={16}/>{tr("PNG ডাউনলোড","Download PNG")}</button>
+          </article>)}
+        </section>}
         {mode==="background" && backgroundResults.length>0 && <section className="mt-5 space-y-4" aria-live="polite">
           <h2 className="text-base font-black text-slate-900">{tr("আগের ছবি ও ব্যাকগ্রাউন্ড রিমুভের ফলাফল","Before and after comparison")}</h2>
           {backgroundResults.map((item,index)=><article key={item.name+index} className="rounded-2xl border border-slate-200 p-3 sm:p-4">
