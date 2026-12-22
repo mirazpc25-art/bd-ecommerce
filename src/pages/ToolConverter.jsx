@@ -55,7 +55,7 @@ export default function ToolConverter() {
   const [ocrLanguage, setOcrLanguage] = useState("ben+eng");
   const [quality, setQuality] = useState(75);
   const [enhance, setEnhance] = useState(65);
-  const [backgroundModel, setBackgroundModel] = useState("isnet");
+  const [scanMode, setScanMode] = useState("color");
   const [width, setWidth] = useState("1200");
   const [height, setHeight] = useState("");
   const [angle, setAngle] = useState("90");
@@ -123,17 +123,25 @@ export default function ToolConverter() {
           const file = files[i];
           setStatus(tr(`ছবি ${i + 1}/${files.length}: AI দিয়ে ব্যাকগ্রাউন্ড সরানো হচ্ছে… প্রথমবার মডেল ডাউনলোড হতে পারে।`, `Image ${i + 1} of ${files.length}: removing background with AI… The model may download on first use.`));
           try {
-            const blob = await removeBackground(file, {
-              model: backgroundModel,
-              device: "cpu",
+            const modelConfig = {
+              model: "isnet",
               output: { format: "image/png", quality: 1, type: "foreground" },
               progress: (key, current, total) => {
                 if (total) {
                   const pct = Math.round(current / total * 100);
-                  setStatus(tr(`AI মডেল প্রস্তুত হচ্ছে… ${pct}%`, `Preparing AI model… ${pct}%`));
+                  setStatus(tr("সর্বোচ্চ মানের AI মডেল প্রস্তুত হচ্ছে… " + pct + "%", "Preparing full-precision AI model… " + pct + "%"));
                 }
               }
-            });
+            };
+            let blob;
+            if (typeof navigator !== "undefined" && navigator.gpu) {
+              try {
+                blob = await removeBackground(file, { ...modelConfig, device: "gpu" });
+              } catch {
+                setStatus(tr("GPU সমর্থন পাওয়া যায়নি, CPU-তে সর্বোচ্চ মানের মডেল চালানো হচ্ছে…", "GPU processing unavailable; retrying the full-quality model on CPU…"));
+              }
+            }
+            if (!blob) blob = await removeBackground(file, { ...modelConfig, device: "cpu" });
             if (!(blob instanceof Blob) || !blob.size || blob.type !== "image/png") throw new Error("AI did not return a valid transparent PNG.");
             saveBlob(blob, safeName(file.name) + "-no-background.png");
             completed++;
@@ -181,7 +189,7 @@ export default function ToolConverter() {
         for (let i = 0; i < files.length; i++) {
           setStatus(tr(`ছবি ${i + 1}/${files.length}: স্ক্যান করা হচ্ছে…`, `Scanning image ${i + 1} of ${files.length}…`));
           try {
-            const blob = await scanDocumentImage(files[i]);
+            const blob = await scanDocumentImage(files[i], scanMode);
             const dataUrl = await new Promise((resolve, reject) => {
               const reader = new FileReader();
               reader.onload = () => resolve(reader.result);
@@ -278,9 +286,9 @@ export default function ToolConverter() {
         {tool==="image-crop" && <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[[cropX,setCropX,"X"],[cropY,setCropY,"Y"],[cropW,setCropW,"Width"],[cropH,setCropH,"Height"]].map(([v,set,n])=><label key={n} className="text-xs font-bold">{n} (px)<input type="number" min="0" value={v} onChange={e=>set(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>)}</div>}
         {files.length>0 && <div className="mt-3 space-y-2">{files.map((f,i)=><div key={f.name+f.size+i} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs"><span className="min-w-0 flex-1 truncate font-semibold text-slate-700">{f.name}</span><span className="shrink-0 text-slate-400">{(f.size/1048576).toFixed(2)} MB</span><button type="button" onClick={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))} aria-label={tr("ফাইল সরান","Remove file")} className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><X size={15}/></button></div>)}</div>}
         {mode==="ocr" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}</label><select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:max-w-xs"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select></div>}
-        {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><label className="block text-xs font-bold text-slate-700">{tr("AI প্রসেসিং মান","AI processing quality")}<select value={backgroundModel} onChange={e=>setBackgroundModel(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-violet-200 bg-white px-3 text-sm sm:max-w-sm"><option value="isnet">{tr("সর্বোচ্চ মান — বড় মডেল, বেশি সময় লাগবে","Highest quality — larger model, slower")}</option><option value="isnet_fp16">{tr("ভারসাম্যপূর্ণ মান — দ্রুততর","Balanced quality — faster")}</option></select></label><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("সর্বোচ্চ মানের মডেলটি বেশি সূক্ষ্ম প্রান্ত ও চুলের মতো ডিটেইল ধরতে সাহায্য করে, তবে ডিভাইস ও ছবিভেদে ফল ভিন্ন হতে পারে।","The higher-quality model can better preserve fine edges and hair detail, but results still vary by image and device.")}</p></div>}
+        {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("সর্বোচ্চ মানের AI মডেল: IS-Net (Full Precision)","Highest-quality AI model: IS-Net (Full Precision)")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("পূর্ণ নির্ভুলতার বড় মডেল ব্যবহার হবে। ডিভাইসে WebGPU থাকলে GPU, অন্যথায় CPU-তে চলবে। প্রথমবার প্রায় ৮০ MB মডেল ডাউনলোড হতে পারে।","Uses the full-precision model. WebGPU is used when available, otherwise CPU. The model download may be around 80 MB on first use.")}</p></div>}
         {tool==="image-enhance" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("উন্নত করার মাত্রা","Enhancement level")}: {enhance}%</label><input type="range" min="10" max="100" value={enhance} onChange={e=>setEnhance(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
-        {tool==="image-scan" && <p className="mt-3 rounded-xl bg-cyan-50 px-3 py-2 text-xs text-cyan-800">{tr("একসঙ্গে সর্বোচ্চ ৩০টি ছবি নির্বাচন করুন। প্রতিটি ছবির কাগজের চারটি কোণা শনাক্ত করে সোজা করা হবে এবং সবগুলো একত্রে একটি PDF-এ থাকবে। কাগজের চারপাশ স্পষ্ট রাখুন।","Select up to 30 images at once. The four page corners are detected and straightened, then all scans are combined into one PDF. Keep page edges clearly visible.")}</p>}
+        {tool==="image-scan" && <div className="mt-3 space-y-2 rounded-xl bg-cyan-50 p-3"><p className="text-xs leading-5 text-cyan-900">{tr("উন্নত পেজ শনাক্তকরণ, আলো-ছায়া সামঞ্জস্য, পার্সপেক্টিভ সংশোধন ও উচ্চ রেজোলিউশনে স্ক্যান হবে। একসঙ্গে সর্বোচ্চ ৩০টি ছবি একটি PDF-এ যুক্ত হবে।","Enhanced page detection, illumination normalization, perspective correction and high-resolution output. Up to 30 images are combined into one PDF.")}</p><label className="block text-xs font-bold text-slate-700">{tr("স্ক্যানের ধরন","Scan output")}<select value={scanMode} onChange={e=>setScanMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm sm:max-w-xs"><option value="color">{tr("রঙিন — মূল রঙ বজায় রাখুন","Color — preserve original colors")}</option><option value="gray">{tr("গ্রেস্কেল — পরিষ্কার ডকুমেন্ট","Grayscale — clean document")}</option><option value="bw">{tr("সাদা-কালো — লেখার জন্য","Black & white — text focused")}</option></select></label></div>}
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
         {tool==="image-resizer" && <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ প্রস্থ (px)","Max width (px)")}<input type="number" min="1" value={width} onChange={e=>setWidth(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ উচ্চতা (ঐচ্ছিক, px)","Max height (optional, px)")}<input type="number" min="1" value={height} onChange={e=>setHeight(e.target.value)} placeholder={tr("মূল অনুপাত বজায় থাকবে","Keep original ratio")} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><p className="text-xs text-slate-500 sm:col-span-2">{tr("ছবির অনুপাত ঠিক রেখে নির্ধারিত সীমার মধ্যে ছোট করা হবে; বড় করা হবে না।","Images are scaled down within the selected bounds while preserving aspect ratio; they will not be enlarged.")}</p></div>}
         <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
