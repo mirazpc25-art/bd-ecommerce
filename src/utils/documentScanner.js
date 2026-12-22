@@ -304,3 +304,111 @@ export async function scanDocumentImage(file, scanMode = "color") {
     bitmap?.close?.();
   }
 }
+
+
+// Return detected page corners in normalized coordinates (0..1) for the interactive editor.
+export async function detectDocumentCorners(file) {
+  if (!(file instanceof Blob) || !file.type.startsWith("image/")) {
+    throw new Error("শুধু ছবির ফাইল নির্বাচন করুন।");
+  }
+  const cv = await getCv();
+  const bitmap = await createImageBitmap(file);
+  let src;
+  const canvas = document.createElement("canvas");
+  try {
+    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("ছবি পড়া যাচ্ছে না।");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    src = cv.imread(canvas);
+    const points = findPageCorners(cv, src);
+    return points.map(point => ({
+      x: Math.max(0, Math.min(1, point.x / src.cols)),
+      y: Math.max(0, Math.min(1, point.y / src.rows))
+    }));
+  } finally {
+    src?.delete?.();
+    bitmap.close?.();
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+// Apply the user's editable quadrilateral, perspective correction, rotation and selected scan filter.
+export async function renderDocumentScan(file, normalizedCorners, filter = "auto", rotation = 0) {
+  if (!(file instanceof Blob) || !file.type.startsWith("image/")) throw new Error("শুধু ছবির ফাইল নির্বাচন করুন।");
+  if (!Array.isArray(normalizedCorners) || normalizedCorners.length !== 4) throw new Error("চারটি কর্নার ঠিক করুন।");
+  const cv = await getCv();
+  const bitmap = await createImageBitmap(file);
+  const input = document.createElement("canvas");
+  let src, srcPts, dstPts, transform, warped;
+  try {
+    const scale = Math.min(1, 2800 / Math.max(bitmap.width, bitmap.height));
+    input.width = Math.max(1, Math.round(bitmap.width * scale));
+    input.height = Math.max(1, Math.round(bitmap.height * scale));
+    const inputCtx = input.getContext("2d", { willReadFrequently: true });
+    if (!inputCtx) throw new Error("ছবি প্রসেস করা যাচ্ছে না।");
+    inputCtx.drawImage(bitmap, 0, 0, input.width, input.height);
+    src = cv.imread(input);
+    const points = normalizedCorners.map(point => ({
+      x: Math.max(0, Math.min(src.cols - 1, point.x * src.cols)),
+      y: Math.max(0, Math.min(src.rows - 1, point.y * src.rows))
+    }));
+    const [tl, tr, br, bl] = orderCorners(points);
+    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const outWidth = Math.min(4000, Math.round(Math.max(distance(tl, tr), distance(bl, br))));
+    const outHeight = Math.min(5600, Math.round(Math.max(distance(tl, bl), distance(tr, br))));
+    if (outWidth < 80 || outHeight < 80) throw new Error("ক্রপের জায়গা খুব ছোট।");
+    const area = Math.abs(points.reduce((sum, p, i) => {
+      const next = points[(i + 1) % 4];
+      return sum + p.x * next.y - next.x * p.y;
+    }, 0) / 2);
+    if (area < src.cols * src.rows * 0.015) throw new Error("কাগজের চারপাশের কর্নারগুলো আরও বাইরে দিন।");
+    srcPts = cv.matFromArray(4, 1, cv.CV_32FC2, [tl.x,tl.y,tr.x,tr.y,br.x,br.y,bl.x,bl.y]);
+    dstPts = cv.matFromArray(4, 1, cv.CV_32FC2, [0,0,outWidth-1,0,outWidth-1,outHeight-1,0,outHeight-1]);
+    transform = cv.getPerspectiveTransform(srcPts, dstPts);
+    warped = new cv.Mat();
+    cv.warpPerspective(src, warped, transform, new cv.Size(outWidth, outHeight), cv.INTER_CUBIC, cv.BORDER_REPLICATE);
+    const cropped = document.createElement("canvas");
+    cv.imshow(cropped, warped);
+
+    const quarterTurn = ((Number(rotation) % 360) + 360) % 360;
+    const sideways = quarterTurn === 90 || quarterTurn === 270;
+    const output = document.createElement("canvas");
+    output.width = sideways ? cropped.height : cropped.width;
+    output.height = sideways ? cropped.width : cropped.height;
+    const outCtx = output.getContext("2d", { willReadFrequently: true });
+    if (!outCtx) throw new Error("ফলাফল তৈরি করা যায়নি।");
+    outCtx.save();
+    outCtx.translate(output.width / 2, output.height / 2);
+    outCtx.rotate(quarterTurn * Math.PI / 180);
+    const cssFilter = filter === "enhanced" ? "contrast(1.28) brightness(1.08) saturate(1.12)"
+      : filter === "light" ? "contrast(1.12) brightness(1.12)"
+      : filter === "gray" || filter === "bw" ? "grayscale(1) contrast(1.12)" : "none";
+    outCtx.filter = cssFilter;
+    outCtx.drawImage(cropped, -cropped.width / 2, -cropped.height / 2);
+    outCtx.restore();
+    if (filter === "bw") {
+      const frame = outCtx.getImageData(0, 0, output.width, output.height);
+      for (let i = 0; i < frame.data.length; i += 4) {
+        const y = 0.299 * frame.data[i] + 0.587 * frame.data[i + 1] + 0.114 * frame.data[i + 2];
+        const value = y > 176 ? 255 : y < 118 ? 0 : Math.round((y - 118) * 255 / 58);
+        frame.data[i] = frame.data[i + 1] = frame.data[i + 2] = value;
+      }
+      outCtx.putImageData(frame, 0, 0);
+    }
+    const blob = await new Promise((resolve, reject) =>
+      output.toBlob(value => value ? resolve(value) : reject(new Error("স্ক্যান ছবি এক্সপোর্ট করা যায়নি।")), "image/jpeg", 0.96)
+    );
+    cropped.width = 0; cropped.height = 0;
+    output.width = 0; output.height = 0;
+    if (!blob?.size) throw new Error("স্ক্যান ফলাফল খালি এসেছে।");
+    return blob;
+  } finally {
+    [src, srcPts, dstPts, transform, warped].forEach(mat => { try { mat?.delete?.(); } catch {} });
+    bitmap.close?.();
+    input.width = 0; input.height = 0;
+  }
+}
