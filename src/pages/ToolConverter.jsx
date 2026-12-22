@@ -142,7 +142,11 @@ export default function ToolConverter() {
         saveBlob(new Blob([await pdf.save()],{type:"application/pdf"}),safeName(files[0].name)+"-rotated.pdf");
         setStatus(tr("PDF-এর পৃষ্ঠা ঘোরানো হয়েছে।","PDF pages rotated."));setProgress(100);
       } else if (mode === "background") {
-        const removeBackground = (await import("@imgly/background-removal")).default;
+        const backgroundRemovalModule = await import("@imgly/background-removal");
+        // Resolve either export shape to support ESM/bundler interop.
+        const removeBackground =
+          backgroundRemovalModule.removeBackground ||
+          backgroundRemovalModule.default;
         if (typeof removeBackground !== "function") throw new Error("Background removal engine could not be loaded. Refresh and try again.");
         let completed = 0;
         const failed = [];
