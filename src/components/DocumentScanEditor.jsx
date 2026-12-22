@@ -366,8 +366,6 @@ export default function DocumentScanEditor() {
         const w = bitmap.width * ratio, h = bitmap.height * ratio;
         const x = (pageWidth-w)/2, y = (pageHeight-h)/2;
         pdf.addImage(dataUrl, "JPEG", x, y, w, h, undefined, exportSettings.quality === "small" ? "MEDIUM" : "FAST");
-        if (watermark.trim()) { pdf.setTextColor(150,150,150); pdf.setFontSize(16); pdf.text(watermark.trim(), pageWidth/2, pageHeight-12, { align:"center", angle: -25 }); }
-        if (signature.trim()) { pdf.setTextColor(30,41,59); pdf.setFontSize(13); pdf.setFont("helvetica","italic"); pdf.text(signature.trim(), pageWidth-margin, pageHeight-margin, { align:"right" }); pdf.setFont("helvetica","normal"); }
         bitmap.close?.();
         setStatus(tr(`PDF তৈরি হচ্ছে: ${i+1}/${pages.length} পৃষ্ঠা`, `Building PDF: page ${i+1} of ${pages.length}`));
       }
