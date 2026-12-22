@@ -40,15 +40,22 @@ export default function DocumentScanEditor() {
   const [dragPoint, setDragPoint] = useState(-1);
   const [pdfUrl, setPdfUrl] = useState("");
   const [pdfBlob, setPdfBlob] = useState(null);
+  const [detecting, setDetecting] = useState(false);
+  const pagesRef = useRef([]);
+  const previewUrlRef = useRef("");
+  const pdfUrlRef = useRef("");
 
   const active = pages.find(page => page.id === activeId) || pages[0] || null;
   const activeIndex = pages.findIndex(page => page.id === active?.id);
   const dimensions = active?.dimensions || { width: 4, height: 5 };
 
+  useEffect(() => { pagesRef.current = pages; }, [pages]);
+  useEffect(() => { previewUrlRef.current = previewUrl; }, [previewUrl]);
+  useEffect(() => { pdfUrlRef.current = pdfUrl; }, [pdfUrl]);
   useEffect(() => () => {
-    pages.forEach(page => { if (page.originalUrl) URL.revokeObjectURL(page.originalUrl); });
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pagesRef.current.forEach(page => { if (page.originalUrl) URL.revokeObjectURL(page.originalUrl); });
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    if (pdfUrlRef.current) URL.revokeObjectURL(pdfUrlRef.current);
   }, []);
 
   useEffect(() => {
@@ -72,9 +79,12 @@ export default function DocumentScanEditor() {
   }, [active?.id, JSON.stringify(active?.corners || []), active?.filter, active?.rotation, previewTick]);
 
   const addFiles = async event => {
-    const chosen = Array.from(event.target.files || []).filter(file => file.type.startsWith("image/"));
+    const selected = Array.from(event.target.files || []);
     event.target.value = "";
-    if (!chosen.length) { setError(tr("একটি ছবি নির্বাচন করুন।","Choose an image file.")); return; }
+    const oversized = selected.filter(file => file.size > 25 * 1024 * 1024);
+    const chosen = selected.filter(file => file.type.startsWith("image/") && file.size <= 25 * 1024 * 1024);
+    if (oversized.length) setError(tr("২৫ MB-এর বেশি বড় ছবি বাদ দেওয়া হয়েছে।","Images larger than 25 MB were skipped."));
+    if (!chosen.length) { if (!oversized.length) setError(tr("JPG, PNG বা WebP ছবি নির্বাচন করুন।","Choose JPG, PNG or WebP images.")); return; }
     if (pages.length + chosen.length > 30) { setError(tr("একসঙ্গে সর্বোচ্চ ৩০টি পৃষ্ঠা যোগ করা যাবে।","You can add up to 30 pages.")); return; }
     setBusy(true); setError(""); setStatus(tr("ছবির কাগজের চার কোণা খোঁজা হচ্ছে…","Automatically detecting page corners…"));
     const added = [];
@@ -109,6 +119,23 @@ export default function DocumentScanEditor() {
 
   const updateActive = patch => setPages(current => current.map(page => page.id === active?.id ? { ...page, ...patch } : page));
   const rotate = amount => updateActive({ rotation: (active.rotation + amount + 360) % 360 });
+  const detectActiveAgain = async () => {
+    if (!active || detecting || busy) return;
+    setDetecting(true); setError(""); setStatus(tr("আবার কাগজের সীমানা শনাক্ত করা হচ্ছে…","Detecting page edges again…"));
+    try {
+      const corners = await detectDocumentCorners(active.file);
+      updateActive({ corners, detected: true, detectError: "" });
+      setPreviewTick(value => value + 1);
+      setStatus(tr("কাগজের চার কোণা নতুন করে শনাক্ত হয়েছে।","Page corners were detected again."));
+    } catch (e) {
+      updateActive({ detected: false, detectError: e?.message || tr("কাগজ শনাক্ত করা যায়নি।","Page detection failed.") });
+      setError(e?.message || tr("কাগজ শনাক্ত করা যায়নি।","Page detection failed."));
+    } finally { setDetecting(false); }
+  };
+  const resetCorners = () => {
+    updateActive({ corners: [{x:.04,y:.04},{x:.96,y:.04},{x:.96,y:.96},{x:.04,y:.96}], detected: false });
+    setPreviewTick(value => value + 1);
+  };
   const removePage = id => {
     const page = pages.find(item => item.id === id);
     if (page?.originalUrl) URL.revokeObjectURL(page.originalUrl);
@@ -193,7 +220,10 @@ export default function DocumentScanEditor() {
           </div>
           {active && <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,.8fr)]">
             <div className="min-w-0">
-              <div className="mb-2 flex items-center justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-extrabold text-slate-800">{active.file.name}</p><p className="text-[11px] text-slate-500">{active.detected?tr("কাগজের কোণা শনাক্ত হয়েছে — প্রয়োজনে টেনে ঠিক করুন","Page detected — drag corners to adjust"):tr("অটো শনাক্ত হয়নি — চারটি নীল পয়েন্ট কাগজের কোণায় বসান","Auto-detection failed — place the four blue points on the page corners")}</p></div><span className="shrink-0 rounded-full bg-cyan-50 px-2.5 py-1 text-[10px] font-bold text-cyan-800"><Move size={11} className="mr-1 inline"/>{tr("কর্নার এডিট","Edit corners")}</span></div>
+              <div className="mb-2 flex items-center justify-between gap-2"><div className="min-w-0"><p className="truncate text-sm font-extrabold text-slate-800">{active.file.name}</p><p className="text-[11px] text-slate-500">{active.detected?tr("কাগজের কোণা শনাক্ত হয়েছে — প্রয়োজনে টেনে ঠিক করুন","Page detected — drag corners to adjust"):tr("অটো শনাক্ত হয়নি — চারটি নীল পয়েন্ট কাগজের কোণায় বসান","Auto-detection failed — place the four blue points on the page corners")}</p></div><div className="flex shrink-0 flex-wrap gap-1.5">
+                <button type="button" onClick={detectActiveAgain} disabled={detecting||busy} className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-cyan-50 px-2.5 text-[10px] font-bold text-cyan-800 disabled:opacity-50"><WandSparkles size={13}/>{detecting?tr("খুঁজছে…","Detecting…"):tr("আবার শনাক্ত","Re-detect")}</button>
+                <button type="button" onClick={resetCorners} disabled={busy} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[10px] font-bold text-slate-600 disabled:opacity-50"><Crop size={13}/>{tr("কর্নার রিসেট","Reset corners")}</button>
+              </div></div>
               <div className="relative mx-auto w-full overflow-hidden rounded-2xl bg-slate-950" style={{aspectRatio:`${dimensions.width}/${dimensions.height}`}}>
                 <img src={active.originalUrl} alt="Document to crop" draggable="false" className="absolute inset-0 h-full w-full select-none object-fill"/>
                 <svg ref={svgRef} viewBox="0 0 1000 1000" preserveAspectRatio="none" className="absolute inset-0 h-full w-full touch-none" onPointerMove={handlePointerMove} onPointerUp={stopDrag} onPointerCancel={stopDrag}>
