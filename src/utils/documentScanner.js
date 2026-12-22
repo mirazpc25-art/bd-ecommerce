@@ -384,8 +384,9 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
     outCtx.save();
     outCtx.translate(output.width / 2, output.height / 2);
     outCtx.rotate(quarterTurn * Math.PI / 180);
-    const cssFilter = filter === "enhanced" ? "contrast(1.28) brightness(1.08) saturate(1.12)"
-      : filter === "light" ? "contrast(1.12) brightness(1.12)"
+    const cssFilter = filter === "auto" ? "contrast(1.12) brightness(1.04) saturate(1.05)"
+      : filter === "enhanced" ? "contrast(1.3) brightness(1.08) saturate(1.12)"
+      : filter === "light" ? "contrast(1.12) brightness(1.14)"
       : filter === "gray" || filter === "bw" ? "grayscale(1) contrast(1.12)" : "none";
     outCtx.filter = cssFilter;
     outCtx.drawImage(cropped, -cropped.width / 2, -cropped.height / 2);
