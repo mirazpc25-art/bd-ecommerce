@@ -58,7 +58,7 @@ function findPageCorners(cv, src) {
     const imageArea = src.cols * src.rows;
     let best = null;
     const consider = (points, area, fallback = false) => {
-      if (!points || points.length !== 4 || area <= imageArea * 0.07 || area >= imageArea * 0.995) return;
+      if (!points || points.length !== 4 || area <= imageArea * 0.035 || area >= imageArea * 0.999) return;
       const ordered = orderCorners(points);
       const areaScore = Math.min(1, area / (imageArea * 0.68));
       const score = areaScore * 0.72 + quadQuality(ordered) * 0.28 - (fallback ? 0.025 : 0);
@@ -134,7 +134,60 @@ function findPageCorners(cv, src) {
       if (best && best.area > imageArea * 0.82 && best.score > 0.88) break;
     }
 
-    if (!best) throw new Error("কাগজের চারটি কোণা শনাক্ত করা যায়নি। কাগজের চারপাশ দেখা যায় এমনভাবে সমতল জায়গায় রেখে, ছায়া কমিয়ে আবার ছবি তুলুন।");
+    // Fallback for low-contrast pages: threshold both light and dark paper edges,
+    // close small gaps, then evaluate external contours and their rotated rectangles.
+    if (!best) {
+      let fallbackBinary, fallbackContours, fallbackHierarchy, fallbackKernel;
+      try {
+        fallbackBinary = new cv.Mat();
+        fallbackContours = new cv.MatVector();
+        fallbackHierarchy = new cv.Mat();
+        fallbackKernel = cv.Mat.ones(11, 11, cv.CV_8U);
+        for (const mode of [cv.THRESH_BINARY + cv.THRESH_OTSU, cv.THRESH_BINARY_INV + cv.THRESH_OTSU]) {
+          cv.threshold(enhanced, fallbackBinary, 0, 255, mode);
+          cv.morphologyEx(fallbackBinary, fallbackBinary, cv.MORPH_CLOSE, fallbackKernel);
+          cv.findContours(fallbackBinary, fallbackContours, fallbackHierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+          for (let i = 0; i < fallbackContours.size(); i++) {
+            const contour = fallbackContours.get(i);
+            try {
+              const area = Math.abs(cv.contourArea(contour));
+              if (area <= imageArea * 0.035 || area >= imageArea * 0.999) continue;
+              const perimeter = cv.arcLength(contour, true);
+              for (const epsilon of [0.012, 0.02, 0.03, 0.045, 0.06]) {
+                const approx = new cv.Mat();
+                try {
+                  cv.approxPolyDP(contour, approx, epsilon * perimeter, true);
+                  if (approx.rows === 4 && cv.isContourConvex(approx)) {
+                    const points = Array.from({ length: 4 }, (_, j) => ({
+                      x: approx.intAt(j, 0), y: approx.intAt(j, 1)
+                    }));
+                    consider(points, Math.abs(cv.contourArea(approx)), true);
+                  }
+                } finally { approx.delete(); }
+              }
+              const rect = cv.minAreaRect(contour);
+              const box = cv.boxPoints(rect);
+              try {
+                const values = box.data32F;
+                const points = Array.from({ length: 4 }, (_, j) => ({
+                  x: values[j * 2], y: values[j * 2 + 1]
+                }));
+                consider(points, area, true);
+              } finally { box.delete(); }
+            } finally { contour.delete(); }
+          }
+          fallbackContours.delete();
+          fallbackContours = new cv.MatVector();
+          fallbackHierarchy.delete();
+          fallbackHierarchy = new cv.Mat();
+        }
+      } finally {
+        [fallbackBinary, fallbackContours, fallbackHierarchy, fallbackKernel]
+          .forEach(mat => { try { mat?.delete?.(); } catch {} });
+      }
+    }
+
+    if (!best) throw new Error("কাগজের চারটি কোণা শনাক্ত করা যায়নি। কাগজটি সমতল জায়গায় রাখুন, চারপাশে কিছুটা ফাঁকা জায়গা রাখুন এবং ছায়া কমিয়ে ওপর থেকে ছবি তুলুন।");
     return best.points;
   } finally {
     [gray, enhanced, blurred, edges, contours, hierarchy, kernel, closed, threshold, clahe]
