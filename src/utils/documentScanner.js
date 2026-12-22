@@ -187,7 +187,22 @@ function findPageCorners(cv, src) {
       }
     }
 
-    if (!best) throw new Error("কাগজের চারটি কোণা শনাক্ত করা যায়নি। কাগজটি সমতল জায়গায় রাখুন, চারপাশে কিছুটা ফাঁকা জায়গা রাখুন এবং ছায়া কমিয়ে ওপর থেকে ছবি তুলুন।");
+    if (!best) {
+      // CamScanner-style graceful fallback: never reject a usable photo only
+      // because automatic page-edge detection failed. Use a near-full-frame
+      // quadrilateral so perspective correction and document enhancement
+      // can still run; users can retake/crop externally if the page is not framed.
+      const insetX = Math.max(0, Math.round(src.cols * 0.008));
+      const insetY = Math.max(0, Math.round(src.rows * 0.008));
+      best = {
+        points: [
+          { x: insetX, y: insetY },
+          { x: src.cols - 1 - insetX, y: insetY },
+          { x: src.cols - 1 - insetX, y: src.rows - 1 - insetY },
+          { x: insetX, y: src.rows - 1 - insetY }
+        ]
+      };
+    }
     return best.points;
   } finally {
     [gray, enhanced, blurred, edges, contours, hierarchy, kernel, closed, threshold, clahe]
