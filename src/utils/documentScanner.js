@@ -27,16 +27,47 @@ function orderCorners(points) {
   return around.slice(start).concat(around.slice(0, start));
 }
 
+function quadArea(points) {
+  return Math.abs(points.reduce((sum, point, index) => {
+    const next = points[(index + 1) % 4];
+    return sum + point.x * next.y - next.x * point.y;
+  }, 0) / 2);
+}
+
 function quadQuality(points) {
   let angleScore = 0;
+  const edges = [];
   for (let i = 0; i < 4; i++) {
     const p = points[i], a = points[(i + 3) % 4], b = points[(i + 1) % 4];
     const ax = a.x - p.x, ay = a.y - p.y, bx = b.x - p.x, by = b.y - p.y;
     const denominator = Math.hypot(ax, ay) * Math.hypot(bx, by);
-    const cosine = denominator ? Math.abs((ax * bx + ay * by) / denominator) : 1;
-    angleScore += 1 - Math.min(1, cosine);
+    if (!denominator) return 0;
+    const cosine = Math.max(-1, Math.min(1, (ax * bx + ay * by) / denominator));
+    const angle = Math.acos(cosine) * 180 / Math.PI;
+    if (angle < 18 || angle > 162) return 0;
+    angleScore += 1 - Math.abs(90 - angle) / 90;
+    edges.push(Math.hypot(p.x - b.x, p.y - b.y));
   }
-  return angleScore / 4;
+  const longest = Math.max(...edges), shortest = Math.min(...edges);
+  if (shortest < longest * 0.12) return 0;
+  return (angleScore / 4) * (shortest / longest);
+}
+
+function isValidQuad(points, minArea = 0) {
+  if (!Array.isArray(points) || points.length !== 4 || points.some(p => !Number.isFinite(p.x) || !Number.isFinite(p.y))) return false;
+  const ordered = orderCorners(points);
+  const area = quadArea(ordered);
+  if (area < minArea || quadQuality(ordered) <= 0) return false;
+  let sign = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = ordered[i], b = ordered[(i + 1) % 4], c = ordered[(i + 2) % 4];
+    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+    if (Math.abs(cross) < 1) return false;
+    const nextSign = Math.sign(cross);
+    if (sign && nextSign !== sign) return false;
+    sign = nextSign;
+  }
+  return true;
 }
 
 function findPageCorners(cv, src) {
@@ -58,11 +89,14 @@ function findPageCorners(cv, src) {
     const imageArea = src.cols * src.rows;
     let best = null;
     const consider = (points, area, fallback = false) => {
-      if (!points || points.length !== 4 || area <= imageArea * 0.035 || area >= imageArea * 0.999) return;
+      if (!points || points.length !== 4 || area <= imageArea * 0.035 || area >= imageArea * 0.985) return;
       const ordered = orderCorners(points);
-      const areaScore = Math.min(1, area / (imageArea * 0.68));
-      const score = areaScore * 0.72 + quadQuality(ordered) * 0.28 - (fallback ? 0.025 : 0);
-      if (!best || score > best.score) best = { points: ordered, area, score };
+      const actualArea = quadArea(ordered);
+      if (!isValidQuad(ordered, imageArea * 0.035)) return;
+      const areaScore = Math.min(1, actualArea / (imageArea * 0.68));
+      const shapeScore = quadQuality(ordered);
+      const score = areaScore * 0.58 + shapeScore * 0.42 - (fallback ? 0.06 : 0);
+      if (!best || score > best.score) best = { points: ordered, area: actualArea, score };
     };
 
     // Run a small, fast edge-search first. The adaptive/threshold fallbacks below
@@ -338,7 +372,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
   const cv = await getCv();
   const bitmap = await createImageBitmap(file);
   const input = document.createElement("canvas");
-  let src, srcPts, dstPts, transform, warped;
+  let src, srcPts, dstPts, transform, warped, shadowGray, shadowCorrected, shadowClahe;
   try {
     const scale = Math.min(1, 2800 / Math.max(bitmap.width, bitmap.height));
     input.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -367,7 +401,20 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
     warped = new cv.Mat();
     cv.warpPerspective(src, warped, transform, new cv.Size(outWidth, outHeight), cv.INTER_CUBIC, cv.BORDER_REPLICATE);
     const cropped = document.createElement("canvas");
-    cv.imshow(cropped, warped);
+    if (filter === "shadow") {
+      // Local contrast normalization helps reduce uneven illumination and soft shadows.
+      shadowGray = new cv.Mat();
+      shadowCorrected = new cv.Mat();
+      shadowClahe = cv.createCLAHE(2.2, new cv.Size(8, 8));
+      cv.cvtColor(warped, shadowGray, cv.COLOR_RGBA2GRAY);
+      shadowClahe.apply(shadowGray, shadowCorrected);
+      cv.imshow(cropped, shadowCorrected);
+      shadowGray.delete(); shadowGray = null;
+      shadowCorrected.delete(); shadowCorrected = null;
+      shadowClahe.delete(); shadowClahe = null;
+    } else {
+      cv.imshow(cropped, warped);
+    }
 
     const quarterTurn = ((Number(rotation) % 360) + 360) % 360;
     const sideways = quarterTurn === 90 || quarterTurn === 270;
@@ -382,7 +429,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
     const cssFilter = filter === "auto" ? "contrast(1.12) brightness(1.04) saturate(1.05)"
       : filter === "enhanced" ? "contrast(1.3) brightness(1.08) saturate(1.12)"
       : filter === "light" ? "contrast(1.12) brightness(1.14)"
-      : filter === "gray" || filter === "bw" ? "grayscale(1) contrast(1.12)" : "none";
+      : filter === "gray" || filter === "bw" || filter === "shadow" ? "grayscale(1) contrast(1.08)" : "none";
     outCtx.filter = cssFilter;
     outCtx.drawImage(cropped, -cropped.width / 2, -cropped.height / 2);
     outCtx.restore();
@@ -403,7 +450,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
     if (!blob?.size) throw new Error("স্ক্যান ফলাফল খালি এসেছে।");
     return blob;
   } finally {
-    [src, srcPts, dstPts, transform, warped].forEach(mat => { try { mat?.delete?.(); } catch {} });
+    [src, srcPts, dstPts, transform, warped, shadowGray, shadowCorrected, shadowClahe].forEach(mat => { try { mat?.delete?.(); } catch {} });
     bitmap.close?.();
     input.width = 0; input.height = 0;
   }
