@@ -65,6 +65,30 @@ async function deleteScanHistoryItem(id) {
   db.close();
 }
 
+async function decorateScanBlob(blob, watermark, signature, quality = "high") {
+  if (!watermark?.trim() && !signature?.trim() && quality !== "small") return blob;
+  const bitmap = await createImageBitmap(blob);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width; canvas.height = bitmap.height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0);
+  if (watermark?.trim()) {
+    ctx.save(); ctx.translate(canvas.width/2, canvas.height/2); ctx.rotate(-Math.PI/7);
+    ctx.fillStyle = "rgba(100,116,139,.28)";
+    ctx.textAlign = "center"; ctx.font = `bold ${Math.max(24, Math.round(canvas.width/18))}px sans-serif`;
+    ctx.fillText(watermark.trim().slice(0,40), 0, 0, canvas.width*.8); ctx.restore();
+  }
+  if (signature?.trim()) {
+    ctx.fillStyle = "rgba(15,23,42,.88)"; ctx.textAlign = "right";
+    ctx.font = `italic ${Math.max(18, Math.round(canvas.width/30))}px cursive`;
+    ctx.fillText(signature.trim().slice(0,50), canvas.width-24, canvas.height-24, canvas.width*.65);
+  }
+  bitmap.close?.();
+  const output = await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("Could not prepare export image.")),"image/jpeg",quality === "small" ? .72 : .94));
+  canvas.width = 0; canvas.height = 0;
+  return output;
+}
+
 function saveFile(blob, name) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -249,7 +273,8 @@ export default function DocumentScanEditor() {
     if (!active || busy) return;
     setBusy(true); setError(""); setStatus(tr("JPG তৈরি হচ্ছে…","Exporting JPG…"));
     try {
-      const blob = await renderDocumentScan(active.file, active.corners, active.filter, active.rotation);
+      const rawBlob = await renderDocumentScan(active.file, active.corners, active.filter, active.rotation);
+      const blob = await decorateScanBlob(rawBlob, watermark, signature, exportSettings.quality);
       saveFile(blob, `digital-point-scan-${activeIndex + 1}.jpg`);
       setStatus(tr("JPG ডাউনলোড শুরু হয়েছে।","JPG download started."));
     } catch (e) { setError(e?.message || tr("JPG তৈরি করা যায়নি।","Could not export JPG.")); }
@@ -323,16 +348,17 @@ export default function DocumentScanEditor() {
         // Yield between page renders so progress remains responsive on mobile.
         await new Promise(resolve => requestAnimationFrame(() => resolve()));
         const page = pages[i];
-        const blob = await renderDocumentScan(page.file, page.corners, page.filter, page.rotation);
+        const rawBlob = await renderDocumentScan(page.file, page.corners, page.filter, page.rotation);
+        const blob = await decorateScanBlob(rawBlob, watermark, signature, exportSettings.quality);
         const dataUrl = await new Promise((resolve, reject) => {
           const reader = new FileReader(); reader.onload = () => resolve(reader.result);
           reader.onerror = () => reject(new Error("Could not read scanned page.")); reader.readAsDataURL(blob);
         });
         const bitmap = await createImageBitmap(blob);
         const landscape = bitmap.width > bitmap.height;
-        const format = exportSettings.pageSize === "letter" ? "letter" : "a4";
-        const pageWidth = exportSettings.pageSize === "letter" ? (landscape ? 279.4 : 215.9) : (landscape ? 297 : 210);
-        const pageHeight = exportSettings.pageSize === "letter" ? (landscape ? 215.9 : 279.4) : (landscape ? 210 : 297);
+        const format = exportSettings.pageSize === "letter" ? "letter" : exportSettings.pageSize === "original" ? [Math.max(50, bitmap.width * 0.264583), Math.max(50, bitmap.height * 0.264583)] : "a4";
+        const pageWidth = exportSettings.pageSize === "letter" ? (landscape ? 279.4 : 215.9) : exportSettings.pageSize === "original" ? bitmap.width * 0.264583 : (landscape ? 297 : 210);
+        const pageHeight = exportSettings.pageSize === "letter" ? (landscape ? 215.9 : 279.4) : exportSettings.pageSize === "original" ? bitmap.height * 0.264583 : (landscape ? 210 : 297);
         const margin = Math.max(0, Math.min(25, Number(exportSettings.margin) || 0));
         if (!pdf) pdf = new jsPDF({ orientation: landscape ? "landscape" : "portrait", unit:"mm", format, compress:true });
         else pdf.addPage(format, landscape ? "landscape" : "portrait");
@@ -349,7 +375,8 @@ export default function DocumentScanEditor() {
         const firstTwo = [];
         for (let i = 0; i < 2; i++) {
           const p = pages[i];
-          const b = await renderDocumentScan(p.file, p.corners, p.filter, p.rotation);
+          const raw = await renderDocumentScan(p.file, p.corners, p.filter, p.rotation);
+          const b = await decorateScanBlob(raw, watermark, signature, exportSettings.quality);
           firstTwo.push(await new Promise((resolve, reject) => {
             const reader = new FileReader(); reader.onload=()=>resolve(reader.result); reader.onerror=()=>reject(reader.error); reader.readAsDataURL(b);
           }));
@@ -363,15 +390,14 @@ export default function DocumentScanEditor() {
         cardPdf.setDrawColor(190); cardPdf.rect(18,78,85.6,54); cardPdf.rect(106.5,78,85.6,54);
         const extraPages = pages.slice(2);
         for (let i=0;i<extraPages.length;i++) {
-          const p=extraPages[i], b=await renderDocumentScan(p.file,p.corners,p.filter,p.rotation);
+          const p=extraPages[i], raw=await renderDocumentScan(p.file,p.corners,p.filter,p.rotation), b=await decorateScanBlob(raw,watermark,signature,exportSettings.quality);
           const d=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(b);});
           cardPdf.addPage("a4","portrait"); cardPdf.addImage(d,"JPEG",7,7,196,283,undefined,"FAST");
         }
         pdf = cardPdf;
       }
       const result = pdf.output("blob");
-      await saveScanHistoryItem({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, name: `digital-point-scan-${new Date().toISOString().slice(0,10)}.pdf`, createdAt: Date.now(), pages: pages.length, blob: result });
-      await loadHistory();
+      try { await saveScanHistoryItem({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, name: `digital-point-scan-${new Date().toISOString().slice(0,10)}.pdf`, createdAt: Date.now(), pages: pages.length, blob: result }); await loadHistory(); } catch (historyError) { console.warn("Scan history unavailable", historyError); }
       setPdfBlob(result);
       setPdfUrl(old => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(result); });
       setStatus(tr(`${pages.length} পৃষ্ঠার PDF তৈরি হয়েছে। প্রিভিউ দেখে ডাউনলোড করুন।`, `A ${pages.length}-page PDF is ready. Preview and download it.`));
@@ -474,7 +500,7 @@ export default function DocumentScanEditor() {
           <section className="mt-5 rounded-2xl border border-slate-200 p-3">
             <div className="mb-3 flex items-center gap-2"><Settings2 size={16}/><h3 className="text-sm font-extrabold">{tr("PDF ও ডকুমেন্ট সেটিংস","PDF & document settings")}</h3></div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="text-xs font-semibold text-slate-600">{tr("পেপার সাইজ","Paper size")}<select value={exportSettings.pageSize} onChange={e=>setExportSettings(v=>({...v,pageSize:e.target.value}))} className="mt-1 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"><option value="a4">A4</option><option value="letter">Letter</option></select></label>
+              <label className="text-xs font-semibold text-slate-600">{tr("পেপার সাইজ","Paper size")}<select value={exportSettings.pageSize} onChange={e=>setExportSettings(v=>({...v,pageSize:e.target.value}))} className="mt-1 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"><option value="a4">A4</option><option value="letter">Letter</option><option value="original">{tr("মূল অনুপাত","Original size")}</option></select></label>
               <label className="text-xs font-semibold text-slate-600">{tr("মার্জিন (মিমি)","Margin (mm)")}<input type="number" min="0" max="25" value={exportSettings.margin} onChange={e=>setExportSettings(v=>({...v,margin:e.target.value}))} className="mt-1 min-h-10 w-full rounded-lg border border-slate-200 px-2 text-sm"/></label>
               <label className="text-xs font-semibold text-slate-600">{tr("PDF কম্প্রেশন","PDF compression")}<select value={exportSettings.quality} onChange={e=>setExportSettings(v=>({...v,quality:e.target.value}))} className="mt-1 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm"><option value="high">{tr("উচ্চ মান","High quality")}</option><option value="small">{tr("ছোট ফাইল","Smaller file")}</option></select></label>
               <label className="flex items-center gap-2 self-end rounded-lg bg-slate-50 p-2 text-xs font-semibold"><input type="checkbox" checked={exportSettings.idCardSheet} onChange={e=>setExportSettings(v=>({...v,idCardSheet:e.target.checked}))}/>{tr("ID Card Front/Back শিট","ID card front/back sheet")}</label>
