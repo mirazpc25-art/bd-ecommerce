@@ -142,6 +142,34 @@ async function prepareBackgroundInput(file) {
   } finally { bitmap.close?.(); }
 }
 
+
+function rawImageToCanvas(image) {
+  const width = Math.max(1, image.width);
+  const height = Math.max(1, image.height);
+  const channels = image.channels || 4;
+  const expectedLength = width * height * channels;
+  if (!image.data || image.data.length < expectedLength) throw new Error("AI returned incomplete image pixels.");
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  if (channels === 4) {
+    rgba.set(image.data.subarray ? image.data.subarray(0, rgba.length) : Array.from(image.data).slice(0, rgba.length));
+  } else {
+    for (let src = 0, dst = 0; src < expectedLength; src += channels, dst += 4) {
+      const value = image.data[src];
+      rgba[dst] = value;
+      rgba[dst + 1] = channels > 1 ? image.data[src + 1] : value;
+      rgba[dst + 2] = channels > 2 ? image.data[src + 2] : value;
+      rgba[dst + 3] = channels > 3 ? image.data[src + 3] : 255;
+    }
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Could not create AI output canvas.");
+  context.putImageData(new ImageData(rgba, width, height), 0, 0);
+  return canvas;
+}
+
 export default function ToolConverter() {
   const { tool } = useParams();
   const { t } = useLanguage();
@@ -237,9 +265,8 @@ export default function ToolConverter() {
         saveBlob(new Blob([await pdf.save()],{type:"application/pdf"}),safeName(files[0].name)+"-rotated.pdf");
         setStatus(tr("PDF-এর পৃষ্ঠা ঘোরানো হয়েছে।","PDF pages rotated."));setProgress(100);
       } else if (mode === "passport") {
-        // MODNet is a supported Transformers.js portrait-matting model.
-        // It returns a transparent cutout directly; no unsupported IS-Net config is used.
-        const { pipeline } = await import("@huggingface/transformers");
+        // MODNet accepts a Transformers.js RawImage, not an ImageBitmap object.
+        const { pipeline, RawImage } = await import("@huggingface/transformers");
         let remover;
         try {
           setStatus(tr("AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing the AI model on GPU…"));
@@ -253,13 +280,12 @@ export default function ToolConverter() {
         const results = [];
         for (let i = 0; i < files.length; i++) {
           setStatus(tr(`ছবি ${i + 1}/${files.length}: AI দিয়ে বিষয়বস্তু আলাদা করা হচ্ছে…`, `Image ${i + 1} of ${files.length}: extracting the subject with AI…`));
-          const sourceBitmap = await createImageBitmap(files[i]);
-          let cutoutCanvas;
+          const inputImage = await RawImage.fromBlob(files[i]);
+          const output = await remover(inputImage);
+          const cutout = Array.isArray(output) ? output[0] : output;
+          if (!cutout?.data || !cutout.width || !cutout.height) throw new Error("AI did not return a valid transparent portrait.");
+          const cutoutCanvas = rawImageToCanvas(cutout);
           try {
-            const output = await remover(sourceBitmap);
-            const cutout = Array.isArray(output) ? output[0] : output;
-            if (!cutout || typeof cutout.toCanvas !== "function") throw new Error("AI did not return a transparent portrait.");
-            cutoutCanvas = cutout.toCanvas();
             const ratio = outputWidth / outputHeight;
             let sx = 0, sy = 0, sw = cutoutCanvas.width, sh = cutoutCanvas.height;
             if (sw / sh > ratio) { sw = sh * ratio; sx = (cutoutCanvas.width - sw) / 2; }
@@ -278,70 +304,37 @@ export default function ToolConverter() {
             setPassportResults([...results]);
             canvas.width = 0; canvas.height = 0;
           } finally {
-            if (cutoutCanvas) { cutoutCanvas.width = 0; cutoutCanvas.height = 0; }
-            sourceBitmap.close?.();
+            cutoutCanvas.width = 0; cutoutCanvas.height = 0;
           }
           setProgress(Math.round(((i + 1) / files.length) * 100));
         }
         setStatus(tr("পাসপোর্ট সাইজ ছবি তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।", "Passport-size photo created. Review the result and download it."));
       } else if (mode === "background") {
-        // Compact ORMBG model (~44 MB) runs locally in the browser; no paid API.
-        // WebGPU first, quantized WASM fallback. Model weights are cached by the browser.
-        const { pipeline } = await import("@huggingface/transformers");
-        let segmenter;
+        // MODNet returns a transparent RGBA RawImage. Pass a supported image input,
+        // rather than an ImageBitmap object, to Transformers.js.
+        const { pipeline, RawImage } = await import("@huggingface/transformers");
+        let remover;
         try {
-          setStatus(tr("ছোট AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing compact AI model on GPU…"));
-          segmenter = await pipeline("image-segmentation", "Saimon8420/ormbg-web", { device: "webgpu", dtype: "fp16" });
+          setStatus(tr("AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing AI model on GPU…"));
+          remover = await pipeline("background-removal", "Xenova/modnet", { device: "webgpu", dtype: "fp16" });
         } catch (gpuError) {
           setStatus(tr("GPU সমর্থন নেই; CPU মডেল প্রস্তুত হচ্ছে…", "GPU unavailable; preparing CPU model…"));
-          segmenter = await pipeline("image-segmentation", "Saimon8420/ormbg-web", { dtype: "q8" });
+          remover = await pipeline("background-removal", "Xenova/modnet", { dtype: "q8" });
         }
         let completed = 0;
         const failed = [];
         const results = [];
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
-          setStatus(tr(`ছবি ${i + 1}/${files.length}: দ্রুত AI প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: fast AI processing…`));
+          setStatus(tr(`ছবি ${i + 1}/${files.length}: দ্রুত AI প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: AI processing…`));
           try {
-            const bitmap = await createImageBitmap(file);
-            const output = await segmenter(bitmap);
-            bitmap.close?.();
-            if (!Array.isArray(output) || !output.length || !output[0].mask) throw new Error("AI did not return a foreground mask.");
-            const mask = output[0].mask;
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, mask.width); canvas.height = Math.max(1, mask.height);
-            const ctx = canvas.getContext("2d", { willReadFrequently: true });
-            if (!ctx) throw new Error("Could not create transparency canvas.");
-            if (typeof mask.toCanvas === "function") ctx.drawImage(mask.toCanvas(), 0, 0, canvas.width, canvas.height);
-            else if (mask.data && mask.width && mask.height) {
-              const channels = mask.channels || Math.max(1, Math.floor(mask.data.length / (mask.width * mask.height)));
-              const rgba = new Uint8ClampedArray(mask.width * mask.height * 4);
-              for (let i = 0, j = 0; i < mask.data.length; i += channels, j += 4) {
-                const value = mask.data[i] <= 1 ? mask.data[i] * 255 : mask.data[i];
-                rgba[j] = rgba[j + 1] = rgba[j + 2] = value; rgba[j + 3] = 255;
-              }
-              ctx.putImageData(new ImageData(rgba, canvas.width, canvas.height), 0, 0);
-            } else throw new Error("Unsupported AI mask output.");
-            const maskPixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const sourceBitmap = await createImageBitmap(file);
-            const sourceCanvas = document.createElement("canvas");
-            sourceCanvas.width = sourceBitmap.width; sourceCanvas.height = sourceBitmap.height;
-            const sourceCtx = sourceCanvas.getContext("2d", { willReadFrequently: true });
-            if (!sourceCtx) throw new Error("Could not read source image.");
-            sourceCtx.drawImage(sourceBitmap, 0, 0); sourceBitmap.close?.();
-            const sourcePixels = sourceCtx.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
-            const maskCanvas = document.createElement("canvas"); maskCanvas.width = canvas.width; maskCanvas.height = canvas.height;
-            const maskCtx = maskCanvas.getContext("2d");
-            const maskImage = new ImageData(maskPixels.data, canvas.width, canvas.height);
-            maskCtx.putImageData(maskImage, 0, 0);
-            const scaledMask = document.createElement("canvas"); scaledMask.width = sourceCanvas.width; scaledMask.height = sourceCanvas.height;
-            const scaledCtx = scaledMask.getContext("2d");
-            scaledCtx.drawImage(maskCanvas, 0, 0, scaledMask.width, scaledMask.height);
-            const alpha = scaledCtx.getImageData(0, 0, scaledMask.width, scaledMask.height).data;
-            for (let px = 0, k = 0; px < sourcePixels.data.length; px += 4, k += 4) sourcePixels.data[px + 3] = alpha[k];
-            sourceCtx.putImageData(sourcePixels, 0, 0);
-            const blob = await new Promise((resolve, reject) => sourceCanvas.toBlob(value => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png"));
-            [canvas, sourceCanvas, maskCanvas, scaledMask].forEach(node => { node.width = 0; node.height = 0; });
+            const inputImage = await RawImage.fromBlob(file);
+            const output = await remover(inputImage);
+            const cutout = Array.isArray(output) ? output[0] : output;
+            if (!cutout?.data || !cutout.width || !cutout.height) throw new Error("AI did not return a transparent image.");
+            const canvas = rawImageToCanvas(cutout);
+            const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png"));
+            canvas.width = 0; canvas.height = 0;
             if (!(blob instanceof Blob) || !blob.size || !(await hasVisibleForeground(blob))) throw new Error(tr("AI ফলাফল সঠিক নয়। অন্য ছবি দিয়ে চেষ্টা করুন।", "The AI result was invalid. Please try another image."));
             const originalUrl = URL.createObjectURL(file);
             const resultUrl = URL.createObjectURL(blob);
