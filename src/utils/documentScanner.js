@@ -210,6 +210,46 @@ function findPageCorners(cv, src) {
   }
 }
 
+async function scanDocumentFallback(file, scanMode = "color") {
+  // Canvas-only fallback if OpenCV/WASM cannot initialize or process this photo.
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 3200 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("Canvas image processing is unavailable.");
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = frame.data;
+    for (let i = 0; i < data.length; i += 4) {
+      let r = data[i], g = data[i + 1], b = data[i + 2];
+      if (scanMode === "gray" || scanMode === "bw") {
+        const y = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = g = b = y;
+      }
+      if (scanMode === "bw") {
+        const y = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = g = b = y > 168 ? 255 : y < 112 ? 0 : Math.round((y - 112) * 255 / 56);
+      } else {
+        r = Math.max(0, Math.min(255, (r - 128) * 1.12 + 138));
+        g = Math.max(0, Math.min(255, (g - 128) * 1.12 + 138));
+        b = Math.max(0, Math.min(255, (b - 128) * 1.12 + 138));
+      }
+      data[i] = r; data[i + 1] = g; data[i + 2] = b;
+    }
+    ctx.putImageData(frame, 0, 0);
+    const blob = await new Promise((resolve, reject) =>
+      canvas.toBlob(value => value ? resolve(value) : reject(new Error("Fallback scan image export failed.")), "image/jpeg", 0.96)
+    );
+    canvas.width = 0; canvas.height = 0;
+    return blob;
+  } finally {
+    bitmap.close?.();
+  }
+}
+
 export async function scanDocumentImage(file, scanMode = "color") {
   if (!(file instanceof Blob) || !file.type.startsWith("image/")) throw new Error("শুধু ছবির ফাইল নির্বাচন করুন।");
   let bitmap;
@@ -270,6 +310,9 @@ export async function scanDocumentImage(file, scanMode = "color") {
       input.width = 0;
       input.height = 0;
     }
+  } catch (opencvError) {
+    // Keep valid image uploads usable when OpenCV/WASM fails in a browser.
+    return await scanDocumentFallback(file, scanMode);
   } finally {
     bitmap?.close?.();
   }
