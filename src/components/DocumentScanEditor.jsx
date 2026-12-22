@@ -120,6 +120,7 @@ export default function DocumentScanEditor() {
   const [detecting, setDetecting] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState("");
+  const [idCardCaptureStep, setIdCardCaptureStep] = useState("");
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrText, setOcrText] = useState("");
   const [showHistory, setShowHistory] = useState(false);
@@ -225,8 +226,16 @@ export default function DocumentScanEditor() {
   };
 
   const startCamera = () => {
+    setIdCardCaptureStep("");
     setCameraError("");
     if (!navigator.mediaDevices?.getUserMedia) { cameraRef.current?.click(); return; }
+    setCameraOpen(true);
+  };
+  const startIdCardScan = () => {
+    if (pages.length > 28) { setError(tr("ID Card-এর দুই পাশ যোগ করতে অন্তত ২টি পৃষ্ঠা খালি থাকতে হবে।","At least two page slots must be available for an ID card.")); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setError(tr("ID Card স্ক্যানের জন্য লাইভ ক্যামেরা সমর্থিত ব্রাউজার প্রয়োজন।","Live camera support is required for ID card scanning.")); return; }
+    setCameraError("");
+    setIdCardCaptureStep("front");
     setCameraOpen(true);
   };
   const captureCameraFrame = async () => {
