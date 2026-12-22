@@ -372,7 +372,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
   const cv = await getCv();
   const bitmap = await createImageBitmap(file);
   const input = document.createElement("canvas");
-  let src, srcPts, dstPts, transform, warped, shadowGray, shadowCorrected, shadowClahe;
+  let src, srcPts, dstPts, transform, warped, shadowGray, shadowCorrected, shadowClahe, cleanupGray, cleanupBinary;
   try {
     const scale = Math.min(1, 2800 / Math.max(bitmap.width, bitmap.height));
     input.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -409,9 +409,13 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
       cv.cvtColor(warped, shadowGray, cv.COLOR_RGBA2GRAY);
       shadowClahe.apply(shadowGray, shadowCorrected);
       cv.imshow(cropped, shadowCorrected);
-      shadowGray.delete(); shadowGray = null;
-      shadowCorrected.delete(); shadowCorrected = null;
-      shadowClahe.delete(); shadowClahe = null;
+    } else if (filter === "cleanup") {
+      // Adaptive thresholding removes mild paper discoloration and improves text contrast.
+      cleanupGray = new cv.Mat();
+      cleanupBinary = new cv.Mat();
+      cv.cvtColor(warped, cleanupGray, cv.COLOR_RGBA2GRAY);
+      cv.adaptiveThreshold(cleanupGray, cleanupBinary, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, 35, 13);
+      cv.imshow(cropped, cleanupBinary);
     } else {
       cv.imshow(cropped, warped);
     }
@@ -429,7 +433,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
     const cssFilter = filter === "auto" ? "contrast(1.12) brightness(1.04) saturate(1.05)"
       : filter === "enhanced" ? "contrast(1.3) brightness(1.08) saturate(1.12)"
       : filter === "light" ? "contrast(1.12) brightness(1.14)"
-      : filter === "gray" || filter === "bw" || filter === "shadow" ? "grayscale(1) contrast(1.08)" : "none";
+      : filter === "gray" || filter === "bw" || filter === "shadow" || filter === "cleanup" ? "grayscale(1) contrast(1.08)" : "none";
     outCtx.filter = cssFilter;
     outCtx.drawImage(cropped, -cropped.width / 2, -cropped.height / 2);
     outCtx.restore();
@@ -450,7 +454,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
     if (!blob?.size) throw new Error("স্ক্যান ফলাফল খালি এসেছে।");
     return blob;
   } finally {
-    [src, srcPts, dstPts, transform, warped, shadowGray, shadowCorrected, shadowClahe].forEach(mat => { try { mat?.delete?.(); } catch {} });
+    [src, srcPts, dstPts, transform, warped, shadowGray, shadowCorrected, shadowClahe, cleanupGray, cleanupBinary].forEach(mat => { try { mat?.delete?.(); } catch {} });
     bitmap.close?.();
     input.width = 0; input.height = 0;
   }
