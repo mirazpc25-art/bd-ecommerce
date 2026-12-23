@@ -371,10 +371,10 @@ export default function ToolConverter() {
             const file = files[currentIndex];
             setStatus(tr(`ছবি ${currentIndex + 1}/${files.length}: ${file.name} থেকে লেখা পড়া হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: reading ${file.name}…`));
             const result = await worker.recognize(file);
-            extracted.push(`--- ${file.name} ---\\n${(result.data.text || "").trim()}`);
+            extracted.push(`--- ${file.name} ---\n${(result.data.text || "").trim()}`);
             setProgress(Math.round(((currentIndex + 1) / files.length) * 100));
           }
-          setResultText(extracted.join("\\n\\n"));
+          setResultText(extracted.join("\n\n"));
           setStatus(tr(`${files.length}টি ছবি থেকে লেখা বের করা সম্পন্ন হয়েছে।`, `Text extraction completed for ${files.length} image(s).`));
           setProgress(100);
         } finally { await worker.terminate(); }
