@@ -16,7 +16,7 @@ const CONFIG = {
   "image-enhance": { title: ["ইমেজ এনহান্স", "Image Enhance"], description: ["ছবির উজ্জ্বলতা, কনট্রাস্ট ও রঙ উন্নত করুন।", "Improve brightness, contrast and color."], accept: "image/*", Icon: WandSparkles, mode: "image", multiple: true },
   "background-remove": { title: ["ব্যাকগ্রাউন্ড রিমুভ", "Background Remover"], description: ["AI দিয়ে ছবির ব্যাকগ্রাউন্ড সরান। প্রথমবার মডেল ডাউনলোড হতে পারে।", "Remove image backgrounds with AI. Model may download on first use."], accept: "image/*", Icon: Eraser, mode: "background", multiple: true },
   "image-scan": { title: ["ডকুমেন্ট স্ক্যানার", "Document Scanner"], description: ["একসঙ্গে সর্বোচ্চ ৩০টি ছবি স্ক্যান করে একটি PDF তৈরি ও ডাউনলোড করুন।", "Scan up to 30 images at once and download them as one PDF."], accept: "image/*", Icon: Scan, mode: "scan", multiple: true },
-  "image-to-text": { title: ["ইমেজ টু টেক্সট", "Image to Text"], description: ["ছবি থেকে বাংলা ও ইংরেজি লেখা বের করুন।", "Extract Bengali and English text from an image."], accept: "image/*", Icon: ScanText, mode: "ocr" },
+  "image-to-text": { title: ["ইমেজ টু টেক্সট", "Image to Text"], description: ["এক বা একাধিক ছবি থেকে বাংলা ও ইংরেজি লেখা বের করুন।", "Extract Bengali and English text from one or more images."], accept: "image/*", Icon: ScanText, mode: "ocr", multiple: true },
   "jpg-to-pdf": { title: ["JPG to PDF", "JPG to PDF"], description: ["এক বা একাধিক ছবি দিয়ে PDF তৈরি করুন।", "Create a PDF from one or more images."], accept: "image/jpeg,image/png,image/webp", Icon: FileOutput, mode: "jpgpdf", multiple: true },
   "pdf-to-jpg": { title: ["PDF to JPG", "PDF to JPG"], description: ["PDF-এর প্রতিটি পৃষ্ঠা আলাদা JPG ছবিতে রূপান্তর করুন।", "Convert every PDF page into a separate JPG image."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "pdfjpg" },
   "png-to-jpg": { title: ["PNG to JPG", "PNG to JPG"], description: ["PNG ছবিকে JPG ফাইলে রূপান্তর করুন।", "Convert PNG images into JPG files."], accept: "image/png", Icon: FileImage, mode: "image", multiple: true },
@@ -356,9 +356,28 @@ export default function ToolConverter() {
       } else if (mode === "ocr") {
         setStatus(tr("OCR ইঞ্জিন প্রস্তুত হচ্ছে…","Preparing OCR engine…"));
         const { createWorker } = await import("tesseract.js");
-        const worker = await createWorker(ocrLanguage, 1, { logger: m => { if (m.status) setStatus(m.status === "recognizing text" ? tr("ছবি থেকে লেখা পড়া হচ্ছে…","Recognizing text…") : m.status); if (m.progress != null) setProgress(Math.round(m.progress * 100)); } });
-        try { const result = await worker.recognize(files[0]); setResultText(result.data.text || ""); setStatus(tr("লেখা বের করা সম্পন্ন হয়েছে।","Text extraction completed.")); setProgress(100); }
-        finally { await worker.terminate(); }
+        let currentIndex = 0;
+        const worker = await createWorker(ocrLanguage, 1, {
+          logger: m => {
+            if (m.status) setStatus(m.status === "recognizing text"
+              ? tr(`ছবি ${currentIndex + 1}/${files.length}: লেখা পড়া হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: recognizing text…`)
+              : m.status);
+            if (m.progress != null) setProgress(Math.min(99, Math.round(((currentIndex + m.progress) / files.length) * 100)));
+          }
+        });
+        try {
+          const extracted = [];
+          for (currentIndex = 0; currentIndex < files.length; currentIndex++) {
+            const file = files[currentIndex];
+            setStatus(tr(`ছবি ${currentIndex + 1}/${files.length}: ${file.name} থেকে লেখা পড়া হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: reading ${file.name}…`));
+            const result = await worker.recognize(file);
+            extracted.push(`--- ${file.name} ---\\n${(result.data.text || "").trim()}`);
+            setProgress(Math.round(((currentIndex + 1) / files.length) * 100));
+          }
+          setResultText(extracted.join("\\n\\n"));
+          setStatus(tr(`${files.length}টি ছবি থেকে লেখা বের করা সম্পন্ন হয়েছে।`, `Text extraction completed for ${files.length} image(s).`));
+          setProgress(100);
+        } finally { await worker.terminate(); }
       } else if (mode === "jpgpdf") {
         const pdf = new jsPDF({ orientation: "p", unit: "pt", format: "a4", compress: true });
         for (let i = 0; i < files.length; i++) {
