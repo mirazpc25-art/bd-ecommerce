@@ -36,6 +36,68 @@ const CONFIG = {
   "text-to-pdf": { title: ["Text to PDF","Text to PDF"], description: ["ইংরেজি/ল্যাটিন লেখা দিয়ে PDF তৈরি করুন।","Create PDF from English/Latin text."], accept: "", Icon: FileOutput, mode: "textpdf" },
 };
 
+
+async function createOcrImageVariants(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const longest = Math.max(bitmap.width, bitmap.height);
+    const scale = Math.min(2800 / longest, longest < 1500 ? 1.6 : 1);
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const source = document.createElement("canvas");
+    source.width = width; source.height = height;
+    const ctx = source.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("OCR image preparation failed.");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    const gray = new Uint8Array(width * height);
+    const histogram = new Uint32Array(256);
+    for (let p = 0, i = 0; p < pixels.length; p += 4, i++) {
+      const v = Math.round(pixels[p] * .299 + pixels[p + 1] * .587 + pixels[p + 2] * .114);
+      gray[i] = v; histogram[v]++;
+    }
+    const total = gray.length;
+    let low = 0, high = 255, count = 0;
+    for (let i = 0; i < 256; i++) { count += histogram[i]; if (count >= total * .02) { low = i; break; } }
+    count = 0;
+    for (let i = 255; i >= 0; i--) { count += histogram[i]; if (count >= total * .98) { high = i; break; } }
+    const range = Math.max(40, high - low);
+    const normalized = new Uint8Array(total), hist = new Uint32Array(256);
+    const enhanced = document.createElement("canvas");
+    enhanced.width = width; enhanced.height = height;
+    const ectx = enhanced.getContext("2d");
+    const ed = ectx.createImageData(width, height);
+    for (let i = 0; i < total; i++) {
+      const v = Math.max(0, Math.min(255, Math.round((gray[i] - low) * 255 / range)));
+      normalized[i] = v; hist[v]++;
+      const p = i * 4; ed.data[p] = ed.data[p + 1] = ed.data[p + 2] = v; ed.data[p + 3] = 255;
+    }
+    ectx.putImageData(ed, 0, 0);
+    let sum = 0;
+    for (let i = 0; i < 256; i++) sum += i * hist[i];
+    let sumB = 0, weightB = 0, bestVariance = -1, threshold = 150;
+    for (let i = 0; i < 256; i++) {
+      weightB += hist[i]; if (!weightB) continue;
+      const weightF = total - weightB; if (!weightF) break;
+      sumB += i * hist[i];
+      const meanB = sumB / weightB, meanF = (sum - sumB) / weightF;
+      const variance = weightB * weightF * (meanB - meanF) ** 2;
+      if (variance > bestVariance) { bestVariance = variance; threshold = i; }
+    }
+    const binary = document.createElement("canvas");
+    binary.width = width; binary.height = height;
+    const bctx = binary.getContext("2d"), bd = bctx.createImageData(width, height);
+    for (let i = 0; i < total; i++) {
+      const v = normalized[i] > threshold ? 255 : 0, p = i * 4;
+      bd.data[p] = bd.data[p + 1] = bd.data[p + 2] = v; bd.data[p + 3] = 255;
+    }
+    bctx.putImageData(bd, 0, 0);
+    source.width = source.height = 0;
+    return { enhanced, binary };
+  } finally { bitmap.close?.(); }
+}
+
 function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -172,6 +234,7 @@ export default function ToolConverter() {
   const [downloadResults, setDownloadResults] = useState([]);
   const [progress, setProgress] = useState(0);
   const [ocrLanguage, setOcrLanguage] = useState("ben+eng");
+  const [ocrMode, setOcrMode] = useState("auto");
   const [quality, setQuality] = useState(75);
   const [enhance, setEnhance] = useState(65);
   const [scanMode, setScanMode] = useState("color");
@@ -366,16 +429,37 @@ export default function ToolConverter() {
           }
         });
         try {
+          await worker.setParameters({ tessedit_pageseg_mode: "3", preserve_interword_spaces: "1" });
           const extracted = [];
+          const confidenceNotes = [];
           for (currentIndex = 0; currentIndex < files.length; currentIndex++) {
             const file = files[currentIndex];
-            setStatus(tr(`ছবি ${currentIndex + 1}/${files.length}: ${file.name} থেকে লেখা পড়া হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: reading ${file.name}…`));
-            const result = await worker.recognize(file);
-            extracted.push(`--- ${file.name} ---\n${(result.data.text || "").trim()}`);
+            setStatus(tr(`ছবি ${currentIndex + 1}/${files.length}: ${file.name} প্রস্তুত করা হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: preparing ${file.name}…`));
+            let variants = null;
+            try {
+              variants = await createOcrImageVariants(file);
+              let best;
+              if (ocrMode === "original") best = await worker.recognize(file);
+              else if (ocrMode === "bw") best = await worker.recognize(variants.binary);
+              else {
+                const first = await worker.recognize(variants.enhanced);
+                best = first;
+                if ((Number(first.data.confidence) || 0) < 78) {
+                  setStatus(tr(`ছবি ${currentIndex + 1}/${files.length}: B&W পদ্ধতিতে আবার পড়া হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: retrying with B&W…`));
+                  const second = await worker.recognize(variants.binary);
+                  if ((Number(second.data.confidence) || 0) > (Number(first.data.confidence) || 0)) best = second;
+                }
+              }
+              const confidence = Math.round(Number(best.data.confidence) || 0);
+              confidenceNotes.push(`${file.name}: ${confidence}%`);
+              extracted.push(`--- ${file.name} (confidence: ${confidence}%) ---\\n${(best.data.text || "").trim()}`);
+            } finally {
+              if (variants) { variants.enhanced.width = variants.enhanced.height = 0; variants.binary.width = variants.binary.height = 0; }
+            }
             setProgress(Math.round(((currentIndex + 1) / files.length) * 100));
           }
-          setResultText(extracted.join("\n\n"));
-          setStatus(tr(`${files.length}টি ছবি থেকে লেখা বের করা সম্পন্ন হয়েছে।`, `Text extraction completed for ${files.length} image(s).`));
+          setResultText(extracted.join("\\n\\n"));
+          setStatus(tr(`${files.length}টি ছবি থেকে লেখা বের করা সম্পন্ন হয়েছে। Confidence: ${confidenceNotes.map(x => x.split(": ").pop()).join(", ")}`, `OCR completed for ${files.length} image(s). Confidence: ${confidenceNotes.map(x => x.split(": ").pop()).join(", ")}`));
           setProgress(100);
         } finally { await worker.terminate(); }
       } else if (mode === "jpgpdf") {
@@ -543,7 +627,15 @@ export default function ToolConverter() {
         {tool==="image-rotate" && <label className="mt-4 block text-xs font-bold">{tr("ঘোরানোর কোণ","Rotation")}<select value={angle} onChange={e=>setAngle(e.target.value)} className="mt-1 block rounded-xl border p-2"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>}
         {tool==="image-crop" && <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[[cropX,setCropX,"X"],[cropY,setCropY,"Y"],[cropW,setCropW,"Width"],[cropH,setCropH,"Height"]].map(([v,set,n])=><label key={n} className="text-xs font-bold">{n} (px)<input type="number" min="0" value={v} onChange={e=>set(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>)}</div>}
         {files.length>0 && <section className="mt-4"><div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-extrabold text-slate-700">{tr("নির্বাচিত ফাইল","Selected files")}</h2><span className="text-[10px] font-semibold text-slate-400">{files.length} {tr("টি ফাইল","files")}</span></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{files.map((f,i)=><UploadPreview key={f.name+f.size+f.lastModified+i} file={f} tr={tr} onRemove={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))}/>)}</div></section>}
-        {mode==="ocr" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}</label><select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:max-w-xs"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select></div>}
+        {mode==="ocr" && <div className="mt-4 grid gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 sm:grid-cols-2">
+          <label className="block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}
+            <select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select>
+          </label>
+          <label className="block text-xs font-bold text-slate-700">{tr("OCR পদ্ধতি","OCR mode")}
+            <select value={ocrMode} onChange={e=>setOcrMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="auto">{tr("স্মার্ট অটো — উন্নত + প্রয়োজনে B&W","Smart Auto — enhance + B&W retry")}</option><option value="bw">{tr("সাদা-কালো ডকুমেন্ট","Black & white document")}</option><option value="original">{tr("মূল ছবি","Original image")}</option></select>
+          </label>
+          <p className="text-[11px] leading-5 text-slate-600 sm:col-span-2">{tr("স্মার্ট অটো ছবির রেজোলিউশন ও কনট্রাস্ট ঠিক করে; ফলের confidence কম হলে B&W পদ্ধতিতে আবার পড়ে এবং ভালো ফলটি রাখে। ঝাপসা বা খুব ছোট লেখা শতভাগ নির্ভুল হওয়ার নিশ্চয়তা নেই।","Smart Auto adjusts resolution and contrast; if confidence is low it retries in B&W and keeps the higher-confidence result. Blurry or tiny text cannot be guaranteed perfectly accurate.")}</p>
+        </div>}
         {tool==="passport-photo" && <div className="mt-4 grid gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-3 sm:grid-cols-2">
           <label className="text-xs font-bold text-slate-700">{tr("ছবির ব্যাকগ্রাউন্ড","Photo background")}
             <select value={passportBackground} onChange={e=>setPassportBackground(e.target.value)} disabled={busy} className="mt-1.5 min-h-11 w-full rounded-xl border border-blue-200 bg-white px-3 text-sm"><option value="#ffffff">{tr("সাদা","White")}</option><option value="#dbeafe">{tr("হালকা নীল","Light blue")}</option><option value="#fce7f3">{tr("হালকা গোলাপি","Light pink")}</option></select>
