@@ -127,18 +127,6 @@
     "intervalSeconds": 5,
     "slides": [
       {
-        "id": "welcome",
-        "active": true,
-        "imageUrl": "/uploads/1798204454246-ada9a271.jpg",
-        "link": "/products/jbl-m3-mini-portable-bluetooth-speaker"
-      },
-      {
-        "id": "accessories",
-        "active": true,
-        "imageUrl": "/uploads/1798204903425-cf106da6.jpg",
-        "link": "/products/jbl-m3-mini-portable-bluetooth-speaker"
-      },
-      {
         "id": "services",
         "active": true,
         "imageUrl": "/uploads/1798204911556-0c59f6ce.jpg",
