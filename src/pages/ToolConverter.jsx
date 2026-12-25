@@ -754,7 +754,7 @@ export default function ToolConverter() {
             <textarea value={resultText} onChange={e=>setResultText(e.target.value)} rows={mode==="ocr"?16:10} spellCheck={false} className={`w-full resize-y rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm leading-7 text-slate-800 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100 ${mode==="ocr"?"min-h-72 font-medium":""}`} placeholder={tr("এখানে শনাক্ত করা লেখা দেখা যাবে…","Recognized text will appear here…")}/>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-slate-500">{tr("OCR-এ ভুল থাকতে পারে—নাম, নম্বর ও বানান যাচাই করে নিন।","OCR may make mistakes—verify names, numbers and spelling.")}</p><button type="button" onClick={()=>setResultText("")} className="text-xs font-bold text-slate-500 hover:text-rose-600">{tr("লেখা মুছুন","Clear text")}</button></div>
           </div>
-        </section>}}
+        </section>}
         <p className="mt-5 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] leading-5 text-slate-500">{tr("গোপনীয়তা: ফাইল আপনার ব্রাউজারেই প্রক্রিয়া হয়; আমাদের সার্ভারে আপলোড করা হয় না।","Privacy: Files are processed in your browser and are not uploaded to our server.")}</p>
       </div>
     </section>
