@@ -4,6 +4,7 @@ import { ArrowLeft, Upload, ScanText, FileImage, FileOutput, Download, Copy, X, 
 import { useLanguage } from "../context/LanguageContext";
 import { scanDocumentImage } from "../utils/documentScanner";
 import DocumentScanEditor from "../components/DocumentScanEditor";
+import PdfEditor from "../components/PdfEditor";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { jsPDF } from "jspdf";
@@ -30,6 +31,7 @@ const CONFIG = {
   "grayscale-image": { title: ["সাদা-কালো ছবি","Grayscale Image"], description: ["ছবিকে সাদা-কালো করুন।","Convert image to grayscale."], accept: "image/*", Icon: FileImage, mode: "image", multiple: true },
   "image-crop": { title: ["ইমেজ ক্রপ","Image Crop"], description: ["ছবির অংশ কেটে নিন।","Crop part of an image."], accept: "image/*", Icon: FileImage, mode: "image" },
   "qr-generator": { title: ["QR কোড জেনারেটর","QR Code Generator"], description: ["লিংক বা লেখা থেকে QR তৈরি করুন।","Create a QR code."], accept: "", Icon: FileOutput, mode: "qr" },
+  "pdf-editor": { title: ["অ্যাডভান্সড PDF এডিটর", "Advanced PDF Editor"], description: ["PDF পৃষ্ঠা সাজান, ঘোরান, বাদ দিন ও একাধিক PDF একত্র করুন।", "Reorder, rotate, delete pages and combine multiple PDFs."], accept: "application/pdf,.pdf", Icon: FileOutput, mode: "pdfeditor", multiple: true },
   "pdf-info": { title: ["PDF তথ্য","PDF Info"], description: ["PDF-এর পৃষ্ঠা ও তথ্য দেখুন।","View PDF information."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "pdfinfo" },
   "rotate-pdf": { title: ["PDF রোটেট","Rotate PDF"], description: ["PDF-এর সব পৃষ্ঠা ৯০° ঘোরান।","Rotate all PDF pages."], accept: "application/pdf,.pdf", Icon: FileOutput, mode: "rotatepdf" },
   "pdf-to-text": { title: ["PDF to Text","PDF to Text"], description: ["PDF থেকে লেখা বের করুন।","Extract text from PDF."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "pdftotext" },
@@ -283,6 +285,7 @@ export default function ToolConverter() {
     return () => { backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = []; passportUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); passportUrlsRef.current = []; enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = []; };
   }, [tool]);
   if (!config) return <main className="container-shell py-10"><Link to="/tools" className="text-sm font-bold text-brand-700">{tr("টুলসে ফিরে যান","Back to Tools")}</Link><p className="mt-5">{tr("এই টুলটি পাওয়া যায়নি।","This tool was not found.")}</p></main>;
+  if (tool === "pdf-editor") return <PdfEditor />;
   const Icon = config.Icon;
   const mode = config.mode;
   const accent = tool === "image-to-text" ? "indigo" : tool === "background-remove" ? "rose" : tool === "image-enhance" ? "violet" : mode === "pdfinfo" || mode === "pdftotext" || mode === "merge" || mode === "split" || mode === "rotatepdf" || mode === "jpgpdf" || mode === "pdfjpg" ? "sky" : tool === "passport-photo" ? "blue" : "emerald";
