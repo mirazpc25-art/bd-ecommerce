@@ -93,7 +93,7 @@ export default function PdfEditor() {
     if (!pages.length) { setError(tr("প্রথমে অন্তত একটি PDF যোগ করুন।", "Add at least one PDF first.")); return; }
     setBusy(true); setError(""); setStatus(""); setOutput(null);
     try {
-      const sourceDocs = await Promise.all(files.map(file => PDFDocument.load(file.arrayBuffer ? file.arrayBuffer() : file)));
+      const sourceDocs = await Promise.all(files.map(async file => PDFDocument.load(await file.arrayBuffer())));
       const result = await PDFDocument.create();
       const font = await result.embedFont(StandardFonts.Helvetica);
       for (let i = 0; i < pages.length; i++) {
