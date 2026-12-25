@@ -23,6 +23,8 @@ export default function PdfEditor() {
   const [pageNumbers, setPageNumbers] = useState(false);
   const [output, setOutput] = useState(null);
   const [outputUrl, setOutputUrl] = useState("");
+  const [activeTextPage, setActiveTextPage] = useState("");
+  const [textReplacements, setTextReplacements] = useState({});
 
   useEffect(() => {
     if (!output) { setOutputUrl(""); return undefined; }
@@ -63,7 +65,9 @@ export default function PdfEditor() {
           const context = canvas.getContext("2d");
           if (!context) throw new Error("PDF page preview could not be created.");
           await page.render({ canvasContext: context, viewport }).promise;
-          newPages.push({ id: uid(), fileIndex: startIndex + f, pageIndex: n - 1, rotation: 0, thumbnail: canvas.toDataURL("image/jpeg", 0.78), width: base.width, height: base.height });
+          const textContent = await page.getTextContent();
+          const textItems = textContent.items.filter(item => typeof item.str === "string" && item.str.trim() && item.transform).map((item, textIndex) => ({ index: textIndex, text: item.str, x: item.transform[4], y: item.transform[5], width: Math.max(2, item.width || 2), height: Math.max(6, item.height || Math.abs(item.transform[3]) || 10) }));
+          newPages.push({ id: uid(), fileIndex: startIndex + f, pageIndex: n - 1, rotation: 0, thumbnail: canvas.toDataURL("image/jpeg", 0.78), width: base.width, height: base.height, textItems });
           canvas.width = 0; canvas.height = 0;
           setStatus(tr(`পৃষ্ঠা ${n}/${pdf.numPages} প্রস্তুত…`, `Preparing page ${n}/${pdf.numPages}…`));
         }
@@ -71,6 +75,7 @@ export default function PdfEditor() {
       }
       setFiles(current => [...current, ...selected]);
       setPages(current => [...current, ...newPages]);
+      if (!activeTextPage && newPages[0]) setActiveTextPage(newPages[0].id);
       setStatus(tr(`${newPages.length}টি পৃষ্ঠা এডিটরের জন্য প্রস্তুত।`, `${newPages.length} pages are ready to edit.`));
     } catch (e) {
       setError(e?.message || tr("PDF পড়া যায়নি। ফাইলটি ক্ষতিগ্রস্ত বা পাসওয়ার্ড-সুরক্ষিত হতে পারে।", "Could not read this PDF. It may be damaged or password-protected."));
@@ -101,6 +106,14 @@ export default function PdfEditor() {
         const [page] = await result.copyPages(sourceDocs[item.fileIndex], [item.pageIndex]);
         if (item.rotation) page.setRotation(degrees((page.getRotation().angle + item.rotation) % 360));
         const { width, height } = page.getSize();
+        for (const textItem of item.textItems || []) {
+          const replacement = textReplacements[`${item.id}:${textItem.index}`];
+          if (typeof replacement !== "string" || replacement === textItem.text) continue;
+          if (/[\\u0980-\\u09FF]/.test(replacement)) throw new Error(tr("এই সংস্করণে মূল PDF টেক্সট প্রতিস্থাপনে ইংরেজি/ল্যাটিন অক্ষর ব্যবহার করুন। বাংলা ফন্ট এমবেডিং পরবর্তী আপডেটে যুক্ত করতে হবে।", "This version supports Latin text replacement only; Bengali font embedding is not yet available."));
+          const fontSize = Math.max(6, Math.min(48, textItem.height * 0.92));
+          page.drawRectangle({ x: Math.max(0, textItem.x - 1), y: Math.max(0, textItem.y - textItem.height * 0.28), width: Math.min(width - textItem.x, textItem.width + 3), height: textItem.height * 1.35, color: rgb(1, 1, 1) });
+          if (replacement.trim()) page.drawText(replacement.slice(0, 240), { x: textItem.x, y: textItem.y, size: fontSize, font, color: rgb(0.08, 0.08, 0.08), maxWidth: Math.max(10, Math.min(width - textItem.x - 8, textItem.width * 2.5)) });
+        }
         if (watermark.trim()) {
           const text = watermark.trim().slice(0, 80);
           const size = Math.max(14, Math.min(34, width / 18));
@@ -123,7 +136,7 @@ export default function PdfEditor() {
     } finally { setBusy(false); }
   };
 
-  const clearAll = () => { setFiles([]); setPages([]); setOutput(null); setError(""); setStatus(""); setWatermark(""); setPageNumbers(false); if (inputRef.current) inputRef.current.value = ""; };
+  const clearAll = () => { setFiles([]); setPages([]); setOutput(null); setError(""); setStatus(""); setWatermark(""); setPageNumbers(false); setActiveTextPage(""); setTextReplacements({}); if (inputRef.current) inputRef.current.value = ""; };
 
   return <main className="container-shell max-w-6xl py-5 sm:py-8">
     <Link to="/tools" className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 hover:border-brand-300 hover:text-brand-700"><ArrowLeft size={16}/>{tr("সব টুলস","All tools")}</Link>
@@ -143,6 +156,12 @@ export default function PdfEditor() {
         {pages.length > 0 && <section className="mt-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black text-slate-900">{tr("পৃষ্ঠা সাজান","Arrange pages")}</h2><span className="text-[11px] text-slate-500">{tr("উপরে/নিচে দিয়ে ক্রম বদলান","Use arrows to change order")}</span></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {pages.map((page, index) => <article key={page.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"><div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-slate-100 p-2"><img src={page.thumbnail} alt={tr("PDF পৃষ্ঠা","PDF page")+" "+(index+1)} className="max-h-full max-w-full object-contain" style={{ transform: `rotate(${page.rotation}deg)` }}/><span className="absolute left-2 top-2 rounded-md bg-slate-900/75 px-2 py-1 text-[10px] font-bold text-white">{tr("পৃষ্ঠা","Page")} {index+1}</span></div><div className="flex flex-wrap items-center justify-center gap-1.5 p-2"><button type="button" title={tr("আগে সরান","Move up")} aria-label={tr("পৃষ্ঠা উপরে সরান","Move page up")} disabled={busy || index===0} onClick={()=>updatePage(index,"up")} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-30"><ArrowUp size={15}/></button><button type="button" title={tr("পরে সরান","Move down")} aria-label={tr("পৃষ্ঠা নিচে সরান","Move page down")} disabled={busy || index===pages.length-1} onClick={()=>updatePage(index,"down")} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-30"><ArrowDown size={15}/></button><button type="button" title={tr("৯০° ঘোরান","Rotate 90°")} aria-label={tr("পৃষ্ঠা ঘোরান","Rotate page")} disabled={busy} onClick={()=>updatePage(index,"rotate")} className="grid h-9 w-9 place-items-center rounded-lg border border-violet-200 text-violet-700 disabled:opacity-30"><RotateCw size={15}/></button><button type="button" title={tr("পৃষ্ঠা বাদ দিন","Delete page")} aria-label={tr("পৃষ্ঠা বাদ দিন","Delete page")} disabled={busy} onClick={()=>updatePage(index,"delete")} className="grid h-9 w-9 place-items-center rounded-lg border border-rose-200 text-rose-600 disabled:opacity-30"><Trash2 size={15}/></button></div></article>)}
         </div></section>}
+        {pages.length > 0 && <section className="mt-5 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
+          <div className="mb-3"><h2 className="text-sm font-black text-slate-900">{tr("PDF-এর বিদ্যমান টেক্সট সম্পাদনা","Edit existing PDF text")}</h2><p className="mt-1 text-[11px] leading-5 text-slate-600">{tr("একটি পৃষ্ঠা বেছে শনাক্ত করা টেক্সটের পাশে নতুন লেখা দিন। পুরোনো লেখার জায়গায় সাদা ব্যাকগ্রাউন্ড দিয়ে নতুন লেখা বসানো হবে। আপাতত ইংরেজি/ল্যাটিন টেক্সট সমর্থিত।","Choose a page and replace detected text. The original text area is covered with white and the replacement is drawn on top. English/Latin text is supported for now.")}</p></div>
+          <div className="mb-3 flex flex-wrap gap-2">{pages.map((page,index)=><button key={page.id} type="button" onClick={()=>setActiveTextPage(page.id)} className={`min-h-9 rounded-lg px-3 text-xs font-bold ${activeTextPage===page.id?"bg-indigo-700 text-white":"border border-indigo-200 bg-white text-indigo-800"}`}>{tr("পৃষ্ঠা","Page")} {index+1} · {(page.textItems||[]).length}</button>)}</div>
+          {(() => { const page=pages.find(item=>item.id===activeTextPage)||pages[0]; const items=(page?.textItems||[]).slice(0,60); return <div className="space-y-2">{items.length ? items.map(item=><label key={page.id+":"+item.index} className="grid gap-1 text-[11px] font-bold text-slate-700 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-center"><span className="truncate" title={item.text}>{item.text}</span><input value={textReplacements[`${page.id}:${item.index}`] ?? item.text} onChange={event=>{setTextReplacements(current=>({...current,[`${page.id}:${item.index}`]:event.target.value}));setOutput(null);}} disabled={busy} className="min-h-10 w-full rounded-lg border border-indigo-200 bg-white px-3 text-xs font-normal"/></label>) : <p className="rounded-lg bg-white p-3 text-xs text-slate-500">{tr("এই পৃষ্ঠায় selectable text পাওয়া যায়নি। এটি স্ক্যান করা ছবি হতে পারে; OCR দরকার হবে।","No selectable text was found on this page. It may be a scanned image and needs OCR.")}</p>}</div>; })()}
+          <p className="mt-3 text-[10px] leading-5 text-slate-500">{tr("সতর্কতা: এটি PDF-এর মূল টেক্সট অবজেক্ট সরাসরি বদলায় না; নির্দিষ্ট জায়গা ঢেকে নতুন টেক্সট বসায়। জটিল ব্যাকগ্রাউন্ডে সাদা প্যাচ দেখা যেতে পারে।","Note: This overlays replacement text rather than modifying the original PDF text object. White patches may be visible on complex backgrounds.")}</p>
+        </section>}
         {pages.length > 0 && <section className="mt-5 grid gap-3 rounded-2xl border border-violet-100 bg-violet-50/50 p-4 sm:grid-cols-2"><label className="text-xs font-bold text-slate-700">{tr("ওয়াটারমার্ক লেখা (ঐচ্ছিক)","Watermark text (optional)")}<input value={watermark} onChange={e=>{setWatermark(e.target.value);setOutput(null);}} maxLength={80} disabled={busy} placeholder={tr("যেমন: Digital Point","e.g. Digital Point")} className="mt-1.5 min-h-11 w-full rounded-xl border border-violet-200 bg-white px-3 text-sm"/></label><label className="flex items-center gap-2 self-end rounded-xl border border-violet-100 bg-white p-3 text-xs font-bold text-slate-700"><input type="checkbox" checked={pageNumbers} disabled={busy} onChange={e=>{setPageNumbers(e.target.checked);setOutput(null);}} className="h-4 w-4 accent-violet-700"/><Hash size={15} className="text-violet-700"/>{tr("পৃষ্ঠা নম্বর যোগ করুন","Add page numbers")}</label><p className="text-[11px] leading-5 text-slate-500 sm:col-span-2">{tr("নোট: পাসওয়ার্ড-সুরক্ষিত PDF আনলক করে আপলোড করুন। ওয়াটারমার্ক ও পৃষ্ঠা নম্বরে স্ট্যান্ডার্ড PDF ফন্ট ব্যবহার হয়; বাংলা ওয়াটারমার্ক সব PDF রিডারে নাও দেখা যেতে পারে।","Note: Unlock password-protected PDFs before uploading. Watermarks and page numbers use a standard PDF font; Bengali watermark glyphs may not display in every PDF reader.")}</p></section>}
         <div className="mt-5 flex flex-wrap gap-2"><button type="button" disabled={busy || !pages.length} onClick={createPdf} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-violet-800 disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("প্রসেস হচ্ছে…","Processing…")}</>:<><WandSparkles size={17}/>{tr("সম্পাদিত PDF তৈরি করুন","Create edited PDF")}</>}</button></div>
         {busy && <div className="mt-4 flex items-center gap-2 rounded-xl bg-violet-50 px-3 py-2.5 text-xs font-semibold text-violet-800"><LoaderCircle size={15} className="animate-spin"/>{status || tr("প্রসেস হচ্ছে…","Processing…")}</div>}
