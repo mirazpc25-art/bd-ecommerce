@@ -16,7 +16,7 @@ const CONFIG = {
   "image-enhance": { title: ["ইমেজ এনহান্স", "Image Enhance"], description: ["ছবির উজ্জ্বলতা, কনট্রাস্ট ও রঙ উন্নত করুন।", "Improve brightness, contrast and color."], accept: "image/*", Icon: WandSparkles, mode: "image", multiple: true },
   "background-remove": { title: ["ব্যাকগ্রাউন্ড রিমুভ", "Background Remover"], description: ["AI দিয়ে ছবির ব্যাকগ্রাউন্ড সরান। প্রথমবার মডেল ডাউনলোড হতে পারে।", "Remove image backgrounds with AI. Model may download on first use."], accept: "image/*", Icon: Eraser, mode: "background", multiple: true },
   "image-scan": { title: ["ডকুমেন্ট স্ক্যানার", "Document Scanner"], description: ["একসঙ্গে সর্বোচ্চ ৩০টি ছবি স্ক্যান করে একটি PDF তৈরি ও ডাউনলোড করুন।", "Scan up to 30 images at once and download them as one PDF."], accept: "image/*", Icon: Scan, mode: "scan", multiple: true },
-  "image-to-text": { title: ["ইমেজ টু টেক্সট", "Image to Text"], description: ["ছবি থেকে বাংলা ও ইংরেজি লেখা বের করুন।", "Extract Bengali and English text from an image."], accept: "image/*", Icon: ScanText, mode: "ocr" },
+  "image-to-text": { title: ["ইমেজ টু টেক্সট", "Image to Text"], description: ["এক বা একাধিক ছবি থেকে বাংলা ও ইংরেজি লেখা বের করুন।", "Extract Bengali and English text from one or more images."], accept: "image/*", Icon: ScanText, mode: "ocr", multiple: true },
   "jpg-to-pdf": { title: ["JPG to PDF", "JPG to PDF"], description: ["এক বা একাধিক ছবি দিয়ে PDF তৈরি করুন।", "Create a PDF from one or more images."], accept: "image/jpeg,image/png,image/webp", Icon: FileOutput, mode: "jpgpdf", multiple: true },
   "pdf-to-jpg": { title: ["PDF to JPG", "PDF to JPG"], description: ["PDF-এর প্রতিটি পৃষ্ঠা আলাদা JPG ছবিতে রূপান্তর করুন।", "Convert every PDF page into a separate JPG image."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "pdfjpg" },
   "png-to-jpg": { title: ["PNG to JPG", "PNG to JPG"], description: ["PNG ছবিকে JPG ফাইলে রূপান্তর করুন।", "Convert PNG images into JPG files."], accept: "image/png", Icon: FileImage, mode: "image", multiple: true },
@@ -35,6 +35,68 @@ const CONFIG = {
   "pdf-to-text": { title: ["PDF to Text","PDF to Text"], description: ["PDF থেকে লেখা বের করুন।","Extract text from PDF."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "pdftotext" },
   "text-to-pdf": { title: ["Text to PDF","Text to PDF"], description: ["ইংরেজি/ল্যাটিন লেখা দিয়ে PDF তৈরি করুন।","Create PDF from English/Latin text."], accept: "", Icon: FileOutput, mode: "textpdf" },
 };
+
+
+async function createOcrImageVariants(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const longest = Math.max(bitmap.width, bitmap.height);
+    const scale = Math.min(2800 / longest, longest < 1500 ? 1.6 : 1);
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const source = document.createElement("canvas");
+    source.width = width; source.height = height;
+    const ctx = source.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("OCR image preparation failed.");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    const gray = new Uint8Array(width * height);
+    const histogram = new Uint32Array(256);
+    for (let p = 0, i = 0; p < pixels.length; p += 4, i++) {
+      const v = Math.round(pixels[p] * .299 + pixels[p + 1] * .587 + pixels[p + 2] * .114);
+      gray[i] = v; histogram[v]++;
+    }
+    const total = gray.length;
+    let low = 0, high = 255, count = 0;
+    for (let i = 0; i < 256; i++) { count += histogram[i]; if (count >= total * .02) { low = i; break; } }
+    count = 0;
+    for (let i = 255; i >= 0; i--) { count += histogram[i]; if (count >= total * .98) { high = i; break; } }
+    const range = Math.max(40, high - low);
+    const normalized = new Uint8Array(total), hist = new Uint32Array(256);
+    const enhanced = document.createElement("canvas");
+    enhanced.width = width; enhanced.height = height;
+    const ectx = enhanced.getContext("2d");
+    const ed = ectx.createImageData(width, height);
+    for (let i = 0; i < total; i++) {
+      const v = Math.max(0, Math.min(255, Math.round((gray[i] - low) * 255 / range)));
+      normalized[i] = v; hist[v]++;
+      const p = i * 4; ed.data[p] = ed.data[p + 1] = ed.data[p + 2] = v; ed.data[p + 3] = 255;
+    }
+    ectx.putImageData(ed, 0, 0);
+    let sum = 0;
+    for (let i = 0; i < 256; i++) sum += i * hist[i];
+    let sumB = 0, weightB = 0, bestVariance = -1, threshold = 150;
+    for (let i = 0; i < 256; i++) {
+      weightB += hist[i]; if (!weightB) continue;
+      const weightF = total - weightB; if (!weightF) break;
+      sumB += i * hist[i];
+      const meanB = sumB / weightB, meanF = (sum - sumB) / weightF;
+      const variance = weightB * weightF * (meanB - meanF) ** 2;
+      if (variance > bestVariance) { bestVariance = variance; threshold = i; }
+    }
+    const binary = document.createElement("canvas");
+    binary.width = width; binary.height = height;
+    const bctx = binary.getContext("2d"), bd = bctx.createImageData(width, height);
+    for (let i = 0; i < total; i++) {
+      const v = normalized[i] > threshold ? 255 : 0, p = i * 4;
+      bd.data[p] = bd.data[p + 1] = bd.data[p + 2] = v; bd.data[p + 3] = 255;
+    }
+    bctx.putImageData(bd, 0, 0);
+    source.width = source.height = 0;
+    return { enhanced, binary };
+  } finally { bitmap.close?.(); }
+}
 
 function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -107,6 +169,20 @@ function UploadPreview({ file, onRemove, tr }) {
   </article>;
 }
 
+
+function ResultPreview({ item, tr }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    const nextUrl = URL.createObjectURL(item.blob);
+    setUrl(nextUrl);
+    return () => URL.revokeObjectURL(nextUrl);
+  }, [item.blob]);
+  if (!url) return <div className="flex h-56 items-center justify-center rounded-xl bg-slate-50 text-xs text-slate-400"><LoaderCircle size={18} className="mr-2 animate-spin"/>{tr("প্রিভিউ তৈরি হচ্ছে…","Preparing preview…")}</div>;
+  return item.kind === "image"
+    ? <div className="flex h-56 items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-3"><img src={url} alt={item.name} className="max-h-full max-w-full object-contain"/></div>
+    : <iframe title={item.name} src={url} className="h-64 w-full rounded-xl border border-slate-200 bg-slate-50" />;
+}
+
 async function hasVisibleForeground(blob) {
   const bitmap = await createImageBitmap(blob);
   try {
@@ -171,7 +247,9 @@ export default function ToolConverter() {
   const [resultText, setResultText] = useState("");
   const [downloadResults, setDownloadResults] = useState([]);
   const [progress, setProgress] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [ocrLanguage, setOcrLanguage] = useState("ben+eng");
+  const [ocrMode, setOcrMode] = useState("auto");
   const [quality, setQuality] = useState(75);
   const [enhance, setEnhance] = useState(65);
   const [scanMode, setScanMode] = useState("color");
@@ -207,22 +285,43 @@ export default function ToolConverter() {
   if (!config) return <main className="container-shell py-10"><Link to="/tools" className="text-sm font-bold text-brand-700">{tr("টুলসে ফিরে যান","Back to Tools")}</Link><p className="mt-5">{tr("এই টুলটি পাওয়া যায়নি।","This tool was not found.")}</p></main>;
   const Icon = config.Icon;
   const mode = config.mode;
+  const accent = tool === "image-to-text" ? "indigo" : tool === "background-remove" ? "rose" : tool === "image-enhance" ? "violet" : mode === "pdfinfo" || mode === "pdftotext" || mode === "merge" || mode === "split" || mode === "rotatepdf" || mode === "jpgpdf" || mode === "pdfjpg" ? "sky" : tool === "passport-photo" ? "blue" : "emerald";
+  const accentStyles = { indigo: "from-indigo-50 via-white to-violet-50 border-indigo-100 text-indigo-700", rose: "from-rose-50 via-white to-orange-50 border-rose-100 text-rose-700", violet: "from-violet-50 via-white to-fuchsia-50 border-violet-100 text-violet-700", sky: "from-sky-50 via-white to-cyan-50 border-sky-100 text-sky-700", blue: "from-blue-50 via-white to-indigo-50 border-blue-100 text-blue-700", emerald: "from-emerald-50 via-white to-teal-50 border-emerald-100 text-emerald-700" }[accent];
   if (tool === "image-scan") return <DocumentScanEditor />;
 
   const onSelect = (event) => {
     const chosen = Array.from(event.target.files || []);
-    setError(""); setResultText(""); setStatus("");
+    if (event.target) event.target.value = "";
+    if (!chosen.length) return;
+    setError(""); setResultText(""); setStatus(""); setProgress(0); setDownloadResults([]);
     setBackgroundResults([]); setEnhanceResults([]);
     enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = [];
-    backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
-    backgroundUrlsRef.current = [];
+    backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = [];
     passportUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); passportUrlsRef.current = [];
     setPassportResults([]);
     const max = mode === "scan" || mode === "jpgpdf" ? 30 : mode === "merge" ? 20 : 10;
-    if (config.multiple && chosen.length > max) {
-      setError(tr(`একসঙ্গে সর্বোচ্চ ${max}টি ফাইল নির্বাচন করুন।`, `Select up to ${max} files at a time.`));
-      setFiles(chosen.slice(0, max));
-    } else setFiles(chosen);
+    const accepted = config.accept.split(",").map(value => value.trim().toLowerCase());
+    const valid = chosen.filter(file => accepted.some(rule =>
+      rule === "*/*" ||
+      (rule.endsWith("/*") && file.type.startsWith(rule.slice(0, -1))) ||
+      (rule.startsWith(".") && file.name.toLowerCase().endsWith(rule)) ||
+      (rule.includes("/") && file.type === rule)
+    ));
+    if (valid.length !== chosen.length) setError(tr("কিছু ফাইলের ফরম্যাট এই টুলে সমর্থিত নয়—সেগুলো বাদ দেওয়া হয়েছে।","Some files use an unsupported format and were skipped."));
+    if (!valid.length) { setFiles([]); return; }
+    if (valid.some(file => file.size > 50 * 1024 * 1024)) {
+      setError(tr("৫০ MB-এর বেশি বড় ফাইল বাদ দেওয়া হয়েছে।","Files larger than 50 MB were skipped."));
+    }
+    const withinSize = valid.filter(file => file.size <= 50 * 1024 * 1024);
+    const limited = withinSize.slice(0, max);
+    if (withinSize.length > max) setError(tr(`একসঙ্গে সর্বোচ্চ ${max}টি ফাইল নেওয়া হয়েছে।`, `Only the first ${max} files were added.`));
+    setFiles(limited);
+  };
+  const handleDrop = (event) => {
+    event.preventDefault();
+    setIsDragging(false);
+    if (busy) return;
+    onSelect({ target: { files: event.dataTransfer.files, value: "" } });
   };
 
   const runTool = async () => {
@@ -356,9 +455,49 @@ export default function ToolConverter() {
       } else if (mode === "ocr") {
         setStatus(tr("OCR ইঞ্জিন প্রস্তুত হচ্ছে…","Preparing OCR engine…"));
         const { createWorker } = await import("tesseract.js");
-        const worker = await createWorker(ocrLanguage, 1, { logger: m => { if (m.status) setStatus(m.status === "recognizing text" ? tr("ছবি থেকে লেখা পড়া হচ্ছে…","Recognizing text…") : m.status); if (m.progress != null) setProgress(Math.round(m.progress * 100)); } });
-        try { const result = await worker.recognize(files[0]); setResultText(result.data.text || ""); setStatus(tr("লেখা বের করা সম্পন্ন হয়েছে।","Text extraction completed.")); setProgress(100); }
-        finally { await worker.terminate(); }
+        let currentIndex = 0;
+        const worker = await createWorker(ocrLanguage, 1, {
+          logger: m => {
+            if (m.status) setStatus(m.status === "recognizing text"
+              ? tr(`ছবি ${currentIndex + 1}/${files.length}: লেখা পড়া হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: recognizing text…`)
+              : m.status);
+            if (m.progress != null) setProgress(Math.min(99, Math.round(((currentIndex + m.progress) / files.length) * 100)));
+          }
+        });
+        try {
+          await worker.setParameters({ tessedit_pageseg_mode: "3", preserve_interword_spaces: "1" });
+          const extracted = [];
+          const confidenceNotes = [];
+          for (currentIndex = 0; currentIndex < files.length; currentIndex++) {
+            const file = files[currentIndex];
+            setStatus(tr(`ছবি ${currentIndex + 1}/${files.length}: ${file.name} প্রস্তুত করা হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: preparing ${file.name}…`));
+            let variants = null;
+            try {
+              variants = await createOcrImageVariants(file);
+              let best;
+              if (ocrMode === "original") best = await worker.recognize(file);
+              else if (ocrMode === "bw") best = await worker.recognize(variants.binary);
+              else {
+                const first = await worker.recognize(variants.enhanced);
+                best = first;
+                if ((Number(first.data.confidence) || 0) < 78) {
+                  setStatus(tr(`ছবি ${currentIndex + 1}/${files.length}: B&W পদ্ধতিতে আবার পড়া হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: retrying with B&W…`));
+                  const second = await worker.recognize(variants.binary);
+                  if ((Number(second.data.confidence) || 0) > (Number(first.data.confidence) || 0)) best = second;
+                }
+              }
+              const confidence = Math.round(Number(best.data.confidence) || 0);
+              confidenceNotes.push(`${file.name}: ${confidence}%`);
+              extracted.push(`--- ${file.name} (confidence: ${confidence}%) ---\\n${(best.data.text || "").trim()}`);
+            } finally {
+              if (variants) { variants.enhanced.width = variants.enhanced.height = 0; variants.binary.width = variants.binary.height = 0; }
+            }
+            setProgress(Math.round(((currentIndex + 1) / files.length) * 100));
+          }
+          setResultText(extracted.join("\\n\\n"));
+          setStatus(tr(`${files.length}টি ছবি থেকে লেখা বের করা সম্পন্ন হয়েছে। Confidence: ${confidenceNotes.map(x => x.split(": ").pop()).join(", ")}`, `OCR completed for ${files.length} image(s). Confidence: ${confidenceNotes.map(x => x.split(": ").pop()).join(", ")}`));
+          setProgress(100);
+        } finally { await worker.terminate(); }
       } else if (mode === "jpgpdf") {
         const pdf = new jsPDF({ orientation: "p", unit: "pt", format: "a4", compress: true });
         for (let i = 0; i < files.length; i++) {
@@ -380,7 +519,7 @@ export default function ToolConverter() {
           await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
           const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.92));
           if (!blob) throw new Error("Could not create JPG image.");
-          pageResults.push({ name: `page-${String(n).padStart(3,"0")}.jpg`, blob, kind: "image", previewUrl: URL.createObjectURL(blob) }); canvas.width=0; canvas.height=0; setProgress(Math.round(n/pdf.numPages*100));
+          pageResults.push({ name: `page-${String(n).padStart(3,"0")}.jpg`, blob, kind: "image" }); canvas.width=0; canvas.height=0; setProgress(Math.round(n/pdf.numPages*100));
         }
         setDownloadResults(pageResults); setStatus(tr("সব পৃষ্ঠা JPG হিসেবে তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।","All pages have been converted to JPG. Review and download them."));
       } else if (mode === "scan") {
@@ -483,7 +622,7 @@ export default function ToolConverter() {
           if(!blob) throw new Error("Could not process image.");
           const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped","image-enhance":"enhanced","image-scan":"scanned"}[tool]||"processed";
           const resultName = safeName(file.name)+"-"+suffix+(png?".png":".jpg");
-          if (tool !== "image-enhance") { const previewUrl = URL.createObjectURL(blob); setDownloadResults(current => [...current, { name: resultName, blob, kind: "image", previewUrl }]); }
+          if (tool !== "image-enhance") setDownloadResults(current => [...current, { name: resultName, blob, kind: "image" }]);
           canvas.width=0; canvas.height=0; setProgress(Math.round((i+1)/files.length*100));
         }
         setStatus(tr("ছবি প্রক্রিয়া সম্পন্ন হয়েছে। ফলাফল দেখে ডাউনলোড করুন।","Image processing completed. Review and download the results."));
@@ -512,19 +651,28 @@ export default function ToolConverter() {
 
   const copyText = async () => { try { await navigator.clipboard.writeText(resultText); setStatus(tr("লেখা কপি হয়েছে।","Text copied.")); } catch { setError(tr("কপি করা যায়নি। লেখাটি নির্বাচন করে কপি করুন।","Could not copy. Please select and copy the text.")); } };
 
-  return <main className="container-shell max-w-4xl py-5 sm:py-8">
+  return <main className={`container-shell ${mode==="ocr"?"max-w-5xl":"max-w-4xl"} py-5 sm:py-8`}>
     <Link to="/tools" className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 hover:border-brand-300 hover:text-brand-700"><ArrowLeft size={16}/>{tr("সব টুলস","All tools")}</Link>
     <section className="mt-4 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-brand-50 to-white p-4 sm:p-6"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-700 text-white"><Icon size={24}/></span><div><h1 className="text-xl font-black text-slate-900 sm:text-2xl">{tr(...config.title)}</h1><p className="mt-1 text-sm text-slate-600">{tr(...config.description)}</p></div></div>
+      <div className={`flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r p-4 sm:p-6 ${accentStyles}`}><span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white shadow-sm ring-1 ring-black/5 ${accentStyles.split(" ").at(-1)}`}><Icon size={24}/></span><div><h1 className="text-xl font-black text-slate-900 sm:text-2xl">{tr(...config.title)}</h1><p className="mt-1 text-sm text-slate-600">{tr(...config.description)}</p></div></div>
+      <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-6"><ol className="grid grid-cols-3 gap-2 text-center text-[10px] font-bold text-slate-500 sm:text-xs"><li className="rounded-xl bg-white px-2 py-2 shadow-sm"><span className="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-slate-700">1</span>{tr("ফাইল যোগ করুন","Add files")}</li><li className="rounded-xl bg-white px-2 py-2 shadow-sm"><span className="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-slate-700">2</span>{tr("সেটিং ঠিক করুন","Set options")}</li><li className="rounded-xl bg-white px-2 py-2 shadow-sm"><span className="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-slate-700">3</span>{tr("ফলাফল ডাউনলোড","Download result")}</li></ol></div>
       <div className="p-4 sm:p-6">
         {!["qr","textpdf"].includes(mode) && <input ref={inputRef} type="file" accept={config.accept} multiple={!!config.multiple} onChange={onSelect} className="hidden"/>}
-        {!["qr","textpdf"].includes(mode) && <button type="button" onClick={()=>inputRef.current?.click()} className="flex min-h-36 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-200 bg-brand-50/40 px-4 py-6 text-center hover:border-brand-400 hover:bg-brand-50"><Upload size={27} className="text-brand-700"/><span className="mt-2 text-sm font-extrabold text-slate-800">{tr("ফাইল নির্বাচন করুন","Choose files")}</span><span className="mt-1 text-xs text-slate-500">{mode==="scan"?tr("একসঙ্গে সর্বোচ্চ ৩০টি ছবি নির্বাচন করুন। সব স্ক্যান একটি PDF হবে।","Select up to 30 images. All scans will be combined into one PDF."):config.multiple?tr("একাধিক ফাইল নির্বাচন করা যাবে।","You can select multiple files."):tr("আপনার ডিভাইস থেকে একটি ফাইল নির্বাচন করুন।","Select a file from your device.")}</span></button>}
+        {!["qr","textpdf"].includes(mode) && <div role="button" tabIndex={0} onClick={()=>!busy&&inputRef.current?.click()} onKeyDown={e=>{if((e.key==="Enter"||e.key===" ")&&!busy){e.preventDefault();inputRef.current?.click();}}} onDragEnter={e=>{e.preventDefault();if(!busy)setIsDragging(true);}} onDragOver={e=>{e.preventDefault();if(!busy)setIsDragging(true);}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))setIsDragging(false);}} onDrop={handleDrop} aria-label={tr("ফাইল আপলোড করুন বা এখানে টেনে আনুন","Upload files or drag them here")} className={`group flex min-h-44 w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-7 text-center outline-none transition focus-visible:ring-4 focus-visible:ring-brand-100 ${isDragging?"scale-[1.01] border-emerald-500 bg-emerald-50 shadow-inner":mode==="ocr"?"border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-violet-50/50 hover:border-indigo-400":"border-brand-200 bg-brand-50/40 hover:border-brand-400"} ${busy?"cursor-wait opacity-60":""}`}><span className={`grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-sm ${mode==="ocr"?"text-indigo-700":"text-brand-700"}`}><Upload size={25}/></span><span className="mt-3 text-sm font-extrabold text-slate-800">{isDragging?tr("এখানে ছেড়ে দিন","Drop files here"):mode==="ocr"?tr("ছবি আপলোড করুন","Upload image files"):tr("ফাইল নির্বাচন করুন","Choose files")}</span><span className="mt-1 text-xs text-slate-500">{mode==="ocr"?tr("JPG, PNG, WEBP · সর্বোচ্চ ১০টি ছবি · টেনে এনে ছাড়ুন","JPG, PNG, WEBP · Up to 10 images · Drag and drop"):mode==="scan"?tr("সর্বোচ্চ ৩০টি ছবি · টেনে এনে ছাড়ুন · সব স্ক্যান একটি PDF হবে","Up to 30 images · Drag and drop · Combined into one PDF"):config.multiple?tr("একাধিক ফাইল নির্বাচন বা এখানে টেনে আনুন।","Select multiple files or drag them here."):tr("একটি ফাইল নির্বাচন করুন বা এখানে টেনে আনুন।","Choose one file or drag it here.")}</span><span className="mt-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">{tr("ফাইল আপনার ডিভাইসেই প্রসেস হবে","Files are processed on your device")}</span></div>}
         {mode==="qr" && <label className="mt-4 block text-xs font-bold text-slate-700">{tr("লিংক বা লেখা","Text or link")}<textarea rows={3} value={qrInput} onChange={e=>setQrInput(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="https://example.com"/></label>}
         {mode==="textpdf" && <label className="mt-4 block text-xs font-bold text-slate-700">{tr("ইংরেজি/ল্যাটিন লেখা","English/Latin text")}<textarea rows={8} value={textInput} onChange={e=>setTextInput(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm"/></label>}
         {tool==="image-rotate" && <label className="mt-4 block text-xs font-bold">{tr("ঘোরানোর কোণ","Rotation")}<select value={angle} onChange={e=>setAngle(e.target.value)} className="mt-1 block rounded-xl border p-2"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>}
         {tool==="image-crop" && <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[[cropX,setCropX,"X"],[cropY,setCropY,"Y"],[cropW,setCropW,"Width"],[cropH,setCropH,"Height"]].map(([v,set,n])=><label key={n} className="text-xs font-bold">{n} (px)<input type="number" min="0" value={v} onChange={e=>set(e.target.value)} className="mt-1 w-full rounded-lg border p-2"/></label>)}</div>}
         {files.length>0 && <section className="mt-4"><div className="mb-2 flex items-center justify-between"><h2 className="text-xs font-extrabold text-slate-700">{tr("নির্বাচিত ফাইল","Selected files")}</h2><span className="text-[10px] font-semibold text-slate-400">{files.length} {tr("টি ফাইল","files")}</span></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{files.map((f,i)=><UploadPreview key={f.name+f.size+f.lastModified+i} file={f} tr={tr} onRemove={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))}/>)}</div></section>}
-        {mode==="ocr" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}</label><select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm sm:max-w-xs"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select></div>}
+        {mode==="ocr" && <div className="mt-4 grid gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 sm:grid-cols-2">
+          <label className="block text-xs font-bold text-slate-700">{tr("লেখার ভাষা","Text language")}
+            <select value={ocrLanguage} onChange={e=>setOcrLanguage(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="ben+eng">{tr("বাংলা ও ইংরেজি","Bengali + English")}</option><option value="ben">{tr("শুধু বাংলা","Bengali only")}</option><option value="eng">{tr("শুধু ইংরেজি","English only")}</option></select>
+          </label>
+          <label className="block text-xs font-bold text-slate-700">{tr("OCR পদ্ধতি","OCR mode")}
+            <select value={ocrMode} onChange={e=>setOcrMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"><option value="auto">{tr("স্মার্ট অটো — উন্নত + প্রয়োজনে B&W","Smart Auto — enhance + B&W retry")}</option><option value="bw">{tr("সাদা-কালো ডকুমেন্ট","Black & white document")}</option><option value="original">{tr("মূল ছবি","Original image")}</option></select>
+          </label>
+          <p className="text-[11px] leading-5 text-slate-600 sm:col-span-2">{tr("স্মার্ট অটো ছবির রেজোলিউশন ও কনট্রাস্ট ঠিক করে; ফলের confidence কম হলে B&W পদ্ধতিতে আবার পড়ে এবং ভালো ফলটি রাখে। ঝাপসা বা খুব ছোট লেখা শতভাগ নির্ভুল হওয়ার নিশ্চয়তা নেই।","Smart Auto adjusts resolution and contrast; if confidence is low it retries in B&W and keeps the higher-confidence result. Blurry or tiny text cannot be guaranteed perfectly accurate.")}</p>
+        </div>}
         {tool==="passport-photo" && <div className="mt-4 grid gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-3 sm:grid-cols-2">
           <label className="text-xs font-bold text-slate-700">{tr("ছবির ব্যাকগ্রাউন্ড","Photo background")}
             <select value={passportBackground} onChange={e=>setPassportBackground(e.target.value)} disabled={busy} className="mt-1.5 min-h-11 w-full rounded-xl border border-blue-200 bg-white px-3 text-sm"><option value="#ffffff">{tr("সাদা","White")}</option><option value="#dbeafe">{tr("হালকা নীল","Light blue")}</option><option value="#fce7f3">{tr("হালকা গোলাপি","Light pink")}</option></select>
@@ -554,7 +702,7 @@ export default function ToolConverter() {
         {status&&!busy&&<p className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-800"><CheckCircle2 size={17}/>{status}</p>}
         {downloadResults.length>0 && <section className="mt-5 space-y-3" aria-live="polite"><h2 className="text-base font-black text-slate-900">{tr("প্রসেসিং ফলাফল","Processing results")}</h2><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {downloadResults.map((item,index)=><article key={item.name+index} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-3"><p className="mb-2 truncate text-xs font-bold text-slate-700" title={item.name}>{item.name}</p>
-            {item.kind==="image" ? <div className="flex h-52 items-center justify-center rounded-lg bg-slate-100 p-2"><img src={item.previewUrl} alt={item.name} className="max-h-full max-w-full object-contain"/></div> : <iframe title={item.name} src={URL.createObjectURL(item.blob)} className="h-64 w-full rounded-lg border border-slate-100 bg-slate-50"/>}
+            <ResultPreview item={item} tr={tr}/>
             <button type="button" onClick={()=>saveBlob(item.blob,item.name)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800"><Download size={16}/>{tr("ডাউনলোড","Download")}</button></article>)}
         </div></section>}
         {error&&<p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
@@ -593,7 +741,17 @@ export default function ToolConverter() {
             <button type="button" onClick={()=>saveBlob(item.blob,item.name)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 sm:w-auto"><Download size={16}/>{tr("PNG ডাউনলোড","Download PNG")}</button>
           </article>)}
         </section>}
-        {["ocr","pdfinfo","pdftotext"].includes(mode)&&resultText&&<section className="mt-5"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-extrabold text-slate-900">{tr("প্রাপ্ত লেখা","Extracted text")}</h2><div className="flex gap-2"><button type="button" onClick={copyText} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700"><Copy size={14}/>{tr("কপি","Copy")}</button><button type="button" onClick={()=>saveBlob(new Blob([resultText],{type:"text/plain;charset=utf-8"}),"extracted-text.txt")} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2 text-xs font-bold text-white"><Download size={14}/>{tr("TXT ডাউনলোড","Download TXT")}</button></div></div><textarea readOnly value={resultText} rows={10} className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm leading-6 text-slate-800"/></section>}
+        {["ocr","pdfinfo","pdftotext"].includes(mode)&&resultText&&<section className={`mt-6 overflow-hidden rounded-2xl border ${mode==="ocr"?"border-indigo-200 bg-white shadow-sm":"border-slate-200"}`} aria-live="polite">
+          <div className={`flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 ${mode==="ocr"?"border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50":"border-slate-100 bg-slate-50"}`}>
+            <div><h2 className="text-sm font-black text-slate-900">{tr("OCR থেকে পাওয়া লেখা","Extracted text")}</h2><p className="mt-0.5 text-[11px] text-slate-500">{tr("প্রয়োজনে নিচের লেখায় সরাসরি সংশোধন করুন।","Edit and correct the extracted text below if needed.")}</p></div>
+            <div className="flex flex-wrap gap-2"><button type="button" onClick={copyText} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700"><Copy size={14}/>{tr("কপি করুন","Copy text")}</button><button type="button" onClick={()=>saveBlob(new Blob([resultText],{type:"text/plain;charset=utf-8"}),"extracted-text.txt")} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-2 text-xs font-bold text-white"><Download size={14}/>{tr("TXT ডাউনলোড","Download TXT")}</button></div>
+          </div>
+          <div className="p-3 sm:p-4">
+            {mode==="ocr"&&<div className="mb-3 flex flex-wrap gap-2 text-[11px]"><span className="rounded-full bg-indigo-50 px-2.5 py-1 font-bold text-indigo-700">{ocrLanguage==="ben+eng"?tr("বাংলা + ইংরেজি","Bengali + English"):ocrLanguage==="ben"?tr("বাংলা","Bengali"):"English"}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-600">{resultText.length.toLocaleString()} {tr("অক্ষর","characters")}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-600">{resultText.trim()?resultText.trim().split(/\s+/).length:0} {tr("শব্দ","words")}</span></div>}
+            <textarea value={resultText} onChange={e=>setResultText(e.target.value)} rows={mode==="ocr"?16:10} spellCheck={false} className={`w-full resize-y rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm leading-7 text-slate-800 outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100 ${mode==="ocr"?"min-h-72 font-medium":""}`} placeholder={tr("এখানে শনাক্ত করা লেখা দেখা যাবে…","Recognized text will appear here…")}/>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-slate-500">{tr("OCR-এ ভুল থাকতে পারে—নাম, নম্বর ও বানান যাচাই করে নিন।","OCR may make mistakes—verify names, numbers and spelling.")}</p><button type="button" onClick={()=>setResultText("")} className="text-xs font-bold text-slate-500 hover:text-rose-600">{tr("লেখা মুছুন","Clear text")}</button></div>
+          </div>
+        </section>}}
         <p className="mt-5 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] leading-5 text-slate-500">{tr("গোপনীয়তা: ফাইল আপনার ব্রাউজারেই প্রক্রিয়া হয়; আমাদের সার্ভারে আপলোড করা হয় না।","Privacy: Files are processed in your browser and are not uploaded to our server.")}</p>
       </div>
     </section>

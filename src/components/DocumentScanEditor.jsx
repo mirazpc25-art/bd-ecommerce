@@ -109,6 +109,7 @@ export default function DocumentScanEditor() {
   const [pages, setPages] = useState([]);
   const [activeId, setActiveId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [isDropActive, setIsDropActive] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
@@ -222,6 +223,13 @@ export default function DocumentScanEditor() {
       setStatus(tr(`${added.length}টি ছবি যোগ হয়েছে। প্রতিটি পৃষ্ঠা যাচাই ও এডিট করুন।`, `${added.length} image(s) added. Review and edit each page.`));
     }
     setBusy(false);
+  };
+
+  const handleImageDrop = event => {
+    event.preventDefault();
+    setIsDropActive(false);
+    if (busy) return;
+    addFiles({ target: { files: event.dataTransfer.files, value: "" } });
   };
 
   const startCamera = () => {
@@ -423,6 +431,7 @@ export default function DocumentScanEditor() {
             <button type="button" onClick={()=>{setShowHistory(v=>!v);loadHistory();}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-bold text-slate-700"><History size={16}/>{tr("স্ক্যান হিস্ট্রি","Scan history")}</button>
           </div>
         </div>
+        <div onDragEnter={event=>{event.preventDefault();if(!busy)setIsDropActive(true);}} onDragOver={event=>{event.preventDefault();if(!busy)setIsDropActive(true);}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget))setIsDropActive(false);}} onDrop={handleImageDrop} className={`mt-3 flex min-h-14 items-center justify-center gap-2 rounded-xl border border-dashed px-3 py-3 text-center text-xs font-semibold transition ${isDropActive?"border-cyan-500 bg-cyan-50 text-cyan-800":"border-slate-200 bg-slate-50 text-slate-500"} `}><Upload size={15}/>{isDropActive?tr("এখানে ছেড়ে দিন","Drop images here"):tr("অথবা ছবি এখানে টেনে এনে ছাড়ুন · JPG, PNG, WebP · সর্বোচ্চ ৩০টি","Or drag and drop images here · JPG, PNG, WebP · up to 30 files")}</div>
         {cameraOpen && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/90 p-3">
           <section className="w-full max-w-xl overflow-hidden rounded-2xl bg-white p-3">
             <div className="mb-2 flex items-center justify-between"><h3 className="font-extrabold">{tr("লাইভ ডকুমেন্ট ক্যামেরা","Live document camera")}</h3><button type="button" onClick={closeCamera} className="rounded-lg border px-3 py-2 text-xs font-bold">{tr("বন্ধ","Close")}</button></div>
