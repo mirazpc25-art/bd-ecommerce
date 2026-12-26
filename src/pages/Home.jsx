@@ -44,7 +44,7 @@ export default function Home() {
   const best=[...activeProducts].filter(x=>x.bestSeller||Number(x.soldCount)>0).sort((a,b)=>Number(b.soldCount||0)-Number(a.soldCount||0));
   const offers=activeProducts.filter(x=>Number(x.oldPrice)>Number(x.price)&&Number(x.price)>0);
   const featuredServices=activeServices.filter(x=>x.featured);
-  const homepageServices=[...featuredServices,...activeServices.filter(x=>!x.featured)].slice(0,3);
+  const homepageServices=[...featuredServices,...activeServices.filter(x=>!x.featured)].slice(0,5);
   const reviews=Array.isArray(settings.homepageReviews)?settings.homepageReviews:[];
 
   return <div>
