@@ -14,21 +14,21 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 
 let backgroundAiPromise = null;
-async function getBackgroundAI(tr, setStatus) {
+async function getBackgroundAI(tr, setStatus, forceCpu = false) {
   if (!backgroundAiPromise) {
     backgroundAiPromise = (async () => {
       const { AutoModel, AutoProcessor, RawImage } = await import("@huggingface/transformers");
       const modelId = "vikasghodke/bg-remover-512";
       let canUseGpu = false;
       try { canUseGpu = !!(typeof navigator !== "undefined" && navigator.gpu && await navigator.gpu.requestAdapter()); } catch {}
-      if (canUseGpu) {
+      if (canUseGpu && !forceCpu) {
         try {
           setStatus(tr("দ্রুত GPU AI মডেল প্রস্তুত হচ্ছে…", "Preparing fast GPU AI model…"));
           const [model, processor] = await Promise.all([
             AutoModel.from_pretrained(modelId, { device: "webgpu", dtype: "fp16" }),
             AutoProcessor.from_pretrained(modelId)
           ]);
-          return { model, processor, RawImage };
+          return { model, processor, RawImage, device: "webgpu" };
         } catch (error) { console.warn("WebGPU unavailable; using quantized WASM.", error); }
       }
       setStatus(tr("হালকা CPU AI মডেল প্রস্তুত হচ্ছে…", "Preparing lightweight CPU AI model…"));
@@ -36,7 +36,7 @@ async function getBackgroundAI(tr, setStatus) {
         AutoModel.from_pretrained(modelId, { device: "wasm", dtype: "q8" }),
         AutoProcessor.from_pretrained(modelId)
       ]);
-      return { model, processor, RawImage };
+      return { model, processor, RawImage, device: "wasm" };
     })().catch(error => { backgroundAiPromise = null; throw error; });
   }
   return backgroundAiPromise;
@@ -459,7 +459,8 @@ export default function ToolConverter() {
         setStatus(tr("পাসপোর্ট সাইজ ছবি তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।", "Passport-size photo created. Review the result and download it."));
       } else if (mode === "background") {
         // Reuse the cached GPU/quantized model instead of loading it on every run.
-        const { model, processor, RawImage } = await getBackgroundAI(tr, setStatus);
+        let ai = await getBackgroundAI(tr, setStatus);
+        const { RawImage } = ai;
         let completed = 0;
         const failed = [];
         const results = [];
@@ -468,8 +469,20 @@ export default function ToolConverter() {
           setStatus(tr(`ছবি ${i + 1}/${files.length}: উন্নত AI প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: enhanced AI processing…`));
           try {
             const sourceImage = await RawImage.fromBlob(await prepareBackgroundInput(file));
-            const { pixel_values } = await processor(sourceImage);
-            const { output_image } = await model({ input_image: pixel_values });
+            let output_image;
+            const { pixel_values } = await ai.processor(sourceImage);
+            try {
+              ({ output_image } = await ai.model({ input_image: pixel_values }));
+            } catch (gpuInferenceError) {
+              if (ai.device !== "webgpu") throw gpuInferenceError;
+              // Some browsers can load WebGPU weights but fail during inference.
+              // Retry once with the quantized WASM model instead of failing the image.
+              backgroundAiPromise = null;
+              setStatus(tr("GPU-তে সমস্যা হয়েছে; CPU-তে আবার চেষ্টা করা হচ্ছে…", "GPU inference failed; retrying with CPU…"));
+              ai = await getBackgroundAI(tr, setStatus, true);
+              const cpuInput = await ai.processor(sourceImage);
+              ({ output_image } = await ai.model({ input_image: cpuInput.pixel_values }));
+            }
             const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8"));
             const canvas = await createFullResolutionCutout(file, mask);
             const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png"));
