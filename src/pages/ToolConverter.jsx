@@ -12,6 +12,36 @@ import { PDFDocument, degrees } from "pdf-lib";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
+
+let backgroundAiPromise = null;
+async function getBackgroundAI(tr, setStatus) {
+  if (!backgroundAiPromise) {
+    backgroundAiPromise = (async () => {
+      const { AutoModel, AutoProcessor, RawImage } = await import("@huggingface/transformers");
+      const modelId = "vikasghodke/bg-remover-512";
+      let canUseGpu = false;
+      try { canUseGpu = !!(typeof navigator !== "undefined" && navigator.gpu && await navigator.gpu.requestAdapter()); } catch {}
+      if (canUseGpu) {
+        try {
+          setStatus(tr("দ্রুত GPU AI মডেল প্রস্তুত হচ্ছে…", "Preparing fast GPU AI model…"));
+          const [model, processor] = await Promise.all([
+            AutoModel.from_pretrained(modelId, { device: "webgpu", dtype: "fp16" }),
+            AutoProcessor.from_pretrained(modelId)
+          ]);
+          return { model, processor, RawImage };
+        } catch (error) { console.warn("WebGPU unavailable; using quantized WASM.", error); }
+      }
+      setStatus(tr("হালকা CPU AI মডেল প্রস্তুত হচ্ছে…", "Preparing lightweight CPU AI model…"));
+      const [model, processor] = await Promise.all([
+        AutoModel.from_pretrained(modelId, { device: "wasm", dtype: "q8" }),
+        AutoProcessor.from_pretrained(modelId)
+      ]);
+      return { model, processor, RawImage };
+    })().catch(error => { backgroundAiPromise = null; throw error; });
+  }
+  return backgroundAiPromise;
+}
+
 const CONFIG = {
   "passport-photo": { title: ["AI পাসপোর্ট সাইজ ছবি", "AI Passport Size Photo"], description: ["ব্রাউজারেই বিনামূল্যে AI দিয়ে ব্যাকগ্রাউন্ড আলাদা করে পাসপোর্ট সাইজ ছবি তৈরি করুন।", "Create a passport-size photo with free, on-device AI background extraction."], accept: "image/*", Icon: WandSparkles, mode: "passport" },
   "image-enhance": { title: ["ইমেজ এনহান্স", "Image Enhance"], description: ["ছবির উজ্জ্বলতা, কনট্রাস্ট ও রঙ উন্নত করুন।", "Improve brightness, contrast and color."], accept: "image/*", Icon: WandSparkles, mode: "image", multiple: true },
@@ -207,7 +237,7 @@ async function hasVisibleForeground(blob) {
 async function prepareBackgroundInput(file) {
   const bitmap = await createImageBitmap(file);
   try {
-    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
     if (scale === 1) return file;
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -215,7 +245,8 @@ async function prepareBackgroundInput(file) {
     const context = canvas.getContext("2d");
     if (!context) throw new Error("ছবি প্রস্তুত করা যায়নি।");
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const optimized = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("ছবি অপটিমাইজ করা যায়নি।")), "image/jpeg", 0.92));
+    const outputType = file.type === "image/png" ? "image/png" : "image/jpeg";
+    const optimized = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("ছবি অপটিমাইজ করা যায়নি।")), outputType, 0.92));
     canvas.width = 0; canvas.height = 0;
     return optimized;
   } finally { bitmap.close?.(); }
@@ -359,29 +390,14 @@ export default function ToolConverter() {
         const blob = new Blob([await pdf.save()],{type:"application/pdf"}); setDownloadResults([{ name: safeName(files[0].name)+"-rotated.pdf", blob, kind: "pdf" }]);
         setStatus(tr("PDF-এর পৃষ্ঠা ঘোরানো হয়েছে।","PDF pages rotated."));setProgress(100);
       } else if (mode === "passport") {
-        // BiRefNet-Lite provides a stronger foreground mask for clothing and portrait edges.
-        const { AutoModel, AutoProcessor, RawImage } = await import("@huggingface/transformers");
-        const modelId = "vikasghodke/bg-remover-512";
-        let model, processor;
-        try {
-          setStatus(tr("উন্নত AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing enhanced AI model on GPU…"));
-          [model, processor] = await Promise.all([
-            AutoModel.from_pretrained(modelId, { device: "webgpu", dtype: "fp16" }),
-            AutoProcessor.from_pretrained(modelId)
-          ]);
-        } catch (gpuError) {
-          setStatus(tr("GPU পাওয়া যায়নি; CPU মডেল প্রস্তুত হচ্ছে…", "GPU unavailable; preparing AI model on CPU…"));
-          [model, processor] = await Promise.all([
-            AutoModel.from_pretrained(modelId, { device: "wasm", dtype: "q8" }),
-            AutoProcessor.from_pretrained(modelId)
-          ]);
-        }
+        // Reuse the same cached AI model across both image tools.
+        const { model, processor, RawImage } = await getBackgroundAI(tr, setStatus);
         const outputWidth = passportFormat === "square" ? 600 : 413;
         const outputHeight = passportFormat === "square" ? 600 : 531;
         const results = [];
         for (let i = 0; i < files.length; i++) {
           setStatus(tr(`ছবি ${i + 1}/${files.length}: উন্নত AI দিয়ে মানুষ ও পোশাক আলাদা করা হচ্ছে…`, `Image ${i + 1} of ${files.length}: refining person and clothing edges…`));
-          const sourceImage = await RawImage.fromBlob(files[i]);
+          const sourceImage = await RawImage.fromBlob(await prepareBackgroundInput(files[i]));
           const { pixel_values } = await processor(sourceImage);
           const { output_image } = await model({ input_image: pixel_values });
           const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8")).resize(sourceImage.width, sourceImage.height);
@@ -411,23 +427,8 @@ export default function ToolConverter() {
         }
         setStatus(tr("পাসপোর্ট সাইজ ছবি তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।", "Passport-size photo created. Review the result and download it."));
       } else if (mode === "background") {
-        // Use the same BiRefNet-Lite model for cleaner foreground edges.
-        const { AutoModel, AutoProcessor, RawImage } = await import("@huggingface/transformers");
-        const modelId = "vikasghodke/bg-remover-512";
-        let model, processor;
-        try {
-          setStatus(tr("উন্নত AI মডেল GPU-তে প্রস্তুত হচ্ছে…", "Preparing enhanced AI model on GPU…"));
-          [model, processor] = await Promise.all([
-            AutoModel.from_pretrained(modelId, { device: "webgpu", dtype: "fp16" }),
-            AutoProcessor.from_pretrained(modelId)
-          ]);
-        } catch (gpuError) {
-          setStatus(tr("GPU সমর্থন নেই; CPU মডেল প্রস্তুত হচ্ছে…", "GPU unavailable; preparing AI model on CPU…"));
-          [model, processor] = await Promise.all([
-            AutoModel.from_pretrained(modelId, { device: "wasm", dtype: "q8" }),
-            AutoProcessor.from_pretrained(modelId)
-          ]);
-        }
+        // Reuse the cached GPU/quantized model instead of loading it on every run.
+        const { model, processor, RawImage } = await getBackgroundAI(tr, setStatus);
         let completed = 0;
         const failed = [];
         const results = [];
@@ -435,7 +436,7 @@ export default function ToolConverter() {
           const file = files[i];
           setStatus(tr(`ছবি ${i + 1}/${files.length}: উন্নত AI প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: enhanced AI processing…`));
           try {
-            const sourceImage = await RawImage.fromBlob(file);
+            const sourceImage = await RawImage.fromBlob(await prepareBackgroundInput(file));
             const { pixel_values } = await processor(sourceImage);
             const { output_image } = await model({ input_image: pixel_values });
             const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8")).resize(sourceImage.width, sourceImage.height);
@@ -685,7 +686,7 @@ export default function ToolConverter() {
           </label>
           <p className="text-[11px] leading-5 text-slate-600 sm:col-span-2">{tr("ফ্রি AI মডেল আপনার ব্রাউজারেই চলে। প্রথমবার মডেল ডাউনলোড হবে; কোনো পেইড API বা সার্ভার আপলোড নেই। এটি ব্যাকগ্রাউন্ড আলাদা করে ও ছবি মাপে সাজায়—মুখ বা পোশাক জেনারেটিভভাবে পরিবর্তন করে না।", "The free AI model runs in your browser. It downloads on first use; no paid API or server upload. It separates the background and formats the photo—it does not generatively change your face or clothing.")}</p>
         </div>}
-        {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("দ্রুত AI প্রসেসিং: GPU + FP16 / CPU + Quantized","Fast AI processing: GPU + FP16 / CPU + Quantized")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("বড় ছবির প্রসেসিং সময় কমাতে ১৮০০px-এর মধ্যে অপটিমাইজ করা হয়। WebGPU থাকলে FP16 GPU মডেল, না থাকলে ছোট Quantized CPU মডেল চলবে। প্রথমবার মডেল ডাউনলোড হতে পারে; পরেরবার ক্যাশ থাকলে দ্রুত শুরু হবে।","Large images are optimized to 1800px to reduce processing time. Uses FP16 on WebGPU, or a smaller quantized model on CPU. The model downloads on first use and may start faster on later runs if cached.")}</p></div>}
+        {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("দ্রুত AI প্রসেসিং: GPU + FP16 / CPU + Quantized","Fast AI processing: GPU + FP16 / CPU + Quantized")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("বড় ছবিকে ১৬০০px-এ অপটিমাইজ করা হয়। একই ব্রাউজার সেশনে AI মডেল একবারই লোড হয় এবং Background Remover ও Passport Photo—দুই টুলেই পুনরায় ব্যবহার হয়। WebGPU থাকলে FP16 GPU, না থাকলে Quantized WASM ব্যবহার হবে।","Large images are resized to 1600px before inference. The AI model is initialized once per browser session and reused by both background removal and passport photo tools; WebGPU FP16 is preferred, with quantized WASM as fallback.")}</p></div>}
         {tool==="image-enhance" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3">
           <p className="text-xs font-extrabold text-slate-800">AI Super Resolution — Swin2SR 2×</p>
           <label className="mt-3 block text-xs font-bold text-slate-700">{tr("এনহান্স কোয়ালিটি নির্বাচন করুন","Choose enhancement quality")}
