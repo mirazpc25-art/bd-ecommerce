@@ -9,7 +9,7 @@ import { useCommerce } from "../context/CommerceContext";
 
 const textOf = (value, language) => typeof value === "object" && value !== null ? value[language] || value.bn || value.en || "" : value || "";
 const activeProducts = products.filter(item => item.active !== false);
-const ProductGrid = ({items}) => <div className="grid grid-cols-3 gap-2 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">{items.map(item => <ItemCard key={item.id} item={item} kind="product" />)}</div>;
+const ProductGrid = ({items}) => <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">{items.map(item => <ItemCard key={item.id} item={item} kind="product" />)}</div>;
 
 export default function Products() {
   const { language, t } = useLanguage();
@@ -84,6 +84,6 @@ export default function Products() {
       {activeProducts.length===0 ? <div className="rounded-xl border border-dashed border-slate-200 p-10 text-center text-slate-500"><PackageSearch size={30} className="mx-auto mb-2 text-slate-300"/>{t("শিগগিরই পণ্য যোগ করা হবে।","Products will be added soon.")}</div> : filtered.length===0 ? <div className="rounded-xl bg-slate-50 p-8 text-center"><PackageSearch size={30} className="mx-auto mb-2 text-slate-300"/><p className="text-sm font-semibold text-slate-600">{t("কোনো পণ্য পাওয়া যায়নি।","No products found.")}</p><p className="mt-1 text-xs text-slate-400">{t("সার্চ বা ফিল্টার পরিবর্তন করে আবার চেষ্টা করুন।","Try changing your search or filters.")}</p><button type="button" onClick={resetFilters} className="mt-3 rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white">{t("সব পণ্য দেখুন","Show all products")}</button></div> : <ProductGrid items={filtered}/>}
     </section>
 
-    {recentlyViewed.length>0 && <section className="mt-8 border-t border-slate-100 pt-5"><h2 className="mb-3 text-base font-extrabold text-slate-900 sm:text-lg">{t("সম্প্রতি দেখা পণ্য","Recently viewed")}</h2><div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">{recentlyViewed.slice(0,4).map(item=><ItemCard key={item.id} item={item} kind="product"/>)}</div></section>}
+    {recentlyViewed.length>0 && <section className="mt-8 border-t border-slate-100 pt-5"><h2 className="mb-3 text-base font-extrabold text-slate-900 sm:text-lg">{t("সম্প্রতি দেখা পণ্য","Recently viewed")}</h2><div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">{recentlyViewed.slice(0,4).map(item=><ItemCard key={item.id} item={item} kind="product"/>)}</div></section>}
   </main>;
 }
