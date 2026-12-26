@@ -269,6 +269,37 @@ function createAlphaCutoutCanvas(sourceImage, mask) {
   return sourceCanvas;
 }
 
+// Run inference on the optimized image, but composite the mask onto the
+// original image so exports do not inherit the model-input resolution cap.
+async function createFullResolutionCutout(file, mask) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 4096 / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context || !mask?.resize) throw new Error("Could not prepare the full-resolution image.");
+    context.drawImage(bitmap, 0, 0, width, height);
+    const fullMask = await mask.resize(width, height);
+    if (!fullMask?.data || fullMask.data.length < width * height) throw new Error("AI returned an invalid foreground mask.");
+    const pixels = context.getImageData(0, 0, width, height);
+    for (let i = 0, p = 0; i < width * height; i++, p += 4) {
+      const alpha = Math.max(0, Math.min(255, fullMask.data[i]));
+      pixels.data[p + 3] = alpha < 22 ? 0 : alpha;
+    }
+    context.putImageData(pixels, 0, 0);
+    return canvas;
+  } catch (error) {
+    bitmap.close?.();
+    throw error;
+  } finally {
+    bitmap.close?.();
+  }
+}
+
 export default function ToolConverter() {
   const { tool } = useParams();
   const { t } = useLanguage();
@@ -439,8 +470,8 @@ export default function ToolConverter() {
             const sourceImage = await RawImage.fromBlob(await prepareBackgroundInput(file));
             const { pixel_values } = await processor(sourceImage);
             const { output_image } = await model({ input_image: pixel_values });
-            const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8")).resize(sourceImage.width, sourceImage.height);
-            const canvas = createAlphaCutoutCanvas(sourceImage, mask);
+            const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8"));
+            const canvas = await createFullResolutionCutout(file, mask);
             const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png"));
             canvas.width = 0; canvas.height = 0;
             if (!(blob instanceof Blob) || !blob.size || !(await hasVisibleForeground(blob))) throw new Error(tr("AI ফলাফল সঠিক নয়। অন্য ছবি দিয়ে চেষ্টা করুন।", "The AI result was invalid. Please try another image."));
@@ -686,7 +717,7 @@ export default function ToolConverter() {
           </label>
           <p className="text-[11px] leading-5 text-slate-600 sm:col-span-2">{tr("ফ্রি AI মডেল আপনার ব্রাউজারেই চলে। প্রথমবার মডেল ডাউনলোড হবে; কোনো পেইড API বা সার্ভার আপলোড নেই। এটি ব্যাকগ্রাউন্ড আলাদা করে ও ছবি মাপে সাজায়—মুখ বা পোশাক জেনারেটিভভাবে পরিবর্তন করে না।", "The free AI model runs in your browser. It downloads on first use; no paid API or server upload. It separates the background and formats the photo—it does not generatively change your face or clothing.")}</p>
         </div>}
-        {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("দ্রুত AI প্রসেসিং: GPU + FP16 / CPU + Quantized","Fast AI processing: GPU + FP16 / CPU + Quantized")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("বড় ছবিকে ১৬০০px-এ অপটিমাইজ করা হয়। একই ব্রাউজার সেশনে AI মডেল একবারই লোড হয় এবং Background Remover ও Passport Photo—দুই টুলেই পুনরায় ব্যবহার হয়। WebGPU থাকলে FP16 GPU, না থাকলে Quantized WASM ব্যবহার হবে।","Large images are resized to 1600px before inference. The AI model is initialized once per browser session and reused by both background removal and passport photo tools; WebGPU FP16 is preferred, with quantized WASM as fallback.")}</p></div>}
+        {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("দ্রুত AI প্রসেসিং: GPU + FP16 / CPU + Quantized","Fast AI processing: GPU + FP16 / CPU + Quantized")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("ফ্রি BiRefNet-Lite মডেল আপনার ব্রাউজারেই চলে—কোনো পেইড API বা সার্ভার খরচ নেই। দ্রুত AI বিশ্লেষণের জন্য ছবির ছোট কপি ব্যবহার হয়, কিন্তু ফলাফল মূল ছবির রেজোলিউশনে (সর্বোচ্চ ৪০৯৬px) তৈরি হয়। মডেল একই সেশনে একবার লোড হয়ে দুই টুলে পুনরায় ব্যবহার হয়।","Free BiRefNet-Lite runs in your browser with no paid API or server cost. A smaller copy is used for fast inference, while the result is composited at the original image resolution (up to 4096px). The model is loaded once per session and reused by both tools.")}</p></div>}
         {tool==="image-enhance" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3">
           <p className="text-xs font-extrabold text-slate-800">AI Super Resolution — Swin2SR 2×</p>
           <label className="mt-3 block text-xs font-bold text-slate-700">{tr("এনহান্স কোয়ালিটি নির্বাচন করুন","Choose enhancement quality")}
