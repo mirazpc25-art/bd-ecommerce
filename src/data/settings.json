@@ -125,13 +125,6 @@
     "enabled": true,
     "autoplay": true,
     "intervalSeconds": 5,
-    "slides": [
-      {
-        "id": "services",
-        "active": true,
-        "imageUrl": "/uploads/1798204911556-0c59f6ce.jpg",
-        "link": "/products/jbl-m3-mini-portable-bluetooth-speaker"
-      }
-    ]
+    "slides": []
   }
 }
