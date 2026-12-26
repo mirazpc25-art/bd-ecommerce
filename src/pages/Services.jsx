@@ -37,7 +37,7 @@ export default function Services() {
       ) : filtered.length === 0 ? (
         <div className="mt-5 rounded-2xl bg-slate-50 p-7 text-center text-slate-500">{t("কোনো সার্ভিস পাওয়া যায়নি। অন্যভাবে খুঁজুন।", "No services found. Try another search.")}</div>
       ) : (
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3 md:gap-4 lg:grid-cols-3">{filtered.map((item) => <ItemCard key={item.id} item={item} kind="service" />)}</div>
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3 md:gap-4 lg:grid-cols-3">{filtered.map((item) => <ItemCard key={item.id} item={item} kind="service" />)}</div>
       )}
     </section>
   );
