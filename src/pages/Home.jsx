@@ -77,7 +77,7 @@ export default function Home() {
       </div>
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {[
-          {to:"/government-services/birth-registration",label:t("জন্ম নিবন্ধন","Birth Registration"),Icon:Baby,tone:"bg-emerald-50 text-emerald-700"},
+          {to:"/government-services/birth-registration",label:t("জন্ম নিবন্ধন","Birth Registration"),Icon:FileText,tone:"bg-emerald-50 text-emerald-700"},
           {to:"/government-services/nid",label:t("জাতীয় পরিচয়পত্র (NID)","National ID (NID)"),Icon:IdCard,tone:"bg-sky-50 text-sky-700"},
           {to:"/government-services/e-passport",label:t("ই-পাসপোর্ট","e-Passport"),Icon:Globe,tone:"bg-violet-50 text-violet-700"}
         ].map(({to,label,Icon,tone})=><Link key={to} to={to} className="group flex min-w-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-2.5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md active:scale-[.98] sm:gap-2.5 sm:px-3 sm:py-3">
