@@ -33,7 +33,7 @@ export default function ItemDetails({ kind }) {
   const activeImageUrl=gallery[activeImage]||"";
   const displayImageUrl=activeImageUrl?`${activeImageUrl}${activeImageUrl.includes("?")?"&":"?"}v=${encodeURIComponent(item.updatedAt||item.createdAt||"catalog")}`:"";
   const price=Number(item.price||0),oldPrice=Number(item.oldPrice||0),discount=oldPrice>price&&price>0?Math.round((oldPrice-price)/oldPrice*100):0;
-  const related=kind==="product"?items.filter(x=>String(x.id)!==String(item.id)&&x.active!==false&&(x.category===item.category||x.brand===item.brand)).slice(0,4):[];
+  const related=kind==="product"?items.filter(x=>String(x.id)!==String(item.id)&&x.active!==false&&(x.category===item.category||x.brand===item.brand)).slice(0,6):[];
   const addToCart=()=>{for(let i=0;i<quantity;i++)addItem(kind,{...item,price});};
   return <section className="container-shell py-10">
     <Link to={kind==="product"?"/products":"/services"} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brand-700"><ArrowLeft size={16}/>{t("ফিরে যান","Back")}</Link>
@@ -60,6 +60,6 @@ export default function ItemDetails({ kind }) {
       </div>
     </div>
     {kind==="product"&&<ProductReviews productId={item.id}/>}
-    {related.length>0&&<section className="mt-14 border-t pt-8"><h2 className="mb-5 text-2xl font-extrabold">{t("সম্পর্কিত পণ্য","Related Products")}</h2><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{related.map(product=><Link key={product.id} to={`/products/${encodeURIComponent(product.slug||product.id)}`} className="rounded-xl border p-3 hover:border-brand-300"><img src={product.image||""} alt={localized(product.name,language)} className="h-32 w-full object-contain"/><p className="mt-2 font-bold">{localized(product.name,language)}</p><p className="mt-1 text-sm font-bold text-brand-700">৳{Number(product.price||0).toLocaleString("en-BD")}</p></Link>)}</div></section>}
+    {related.length>0&&<section className="mt-14 border-t pt-8"><h2 className="mb-5 text-2xl font-extrabold">{t("সম্পর্কিত পণ্য","Related Products")}</h2><div className="grid grid-cols-3 gap-2 sm:gap-4">{related.map(product=><Link key={product.id} to={`/products/${encodeURIComponent(product.slug||product.id)}`} className="min-w-0 rounded-xl border p-2 transition hover:border-brand-300 sm:p-3"><img src={product.image||""} alt={localized(product.name,language)} className="h-24 w-full object-contain sm:h-32"/><p className="mt-2 line-clamp-2 text-xs font-bold sm:text-sm">{localized(product.name,language)}</p><p className="mt-1 text-xs font-bold text-brand-700 sm:text-sm">৳{Number(product.price||0).toLocaleString("en-BD")}</p></Link>)}</div></section>}
   </section>;
 }
