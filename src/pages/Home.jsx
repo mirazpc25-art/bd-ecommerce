@@ -19,8 +19,8 @@ const categoryRecordIcon = (records, category, fallback) => { const record=recor
 
 const suggestServiceCategoryIcon = category => { const s=String(category||"").toLowerCase(); if (/cv|resume|document|ডকুমেন্ট/.test(s)) return "file-text"; if (/online|অনলাইন|application|আবেদন/.test(s)) return "globe"; if (/print|প্রিন্ট/.test(s)) return "printer"; if (/graphic|design|ডিজাইন|গ্রাফিক/.test(s)) return "image"; if (/scan|স্ক্যান/.test(s)) return "scan-line"; if (/photo|ছবি/.test(s)) return "camera"; if (/id|card|কার্ড/.test(s)) return "id-card"; if (/typing|টাইপিং/.test(s)) return "keyboard"; if (/computer|software|কম্পিউটার/.test(s)) return "monitor-cog"; if (/mobile|মোবাইল/.test(s)) return "smartphone"; return "wrench"; };
 
-const ProductGrid=({items})=><div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">{items.slice(0,5).map(item=><ItemCard key={item.id} item={item} kind="product"/>)}</div>;
-const ServiceGrid=({items})=><div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">{items.slice(0,5).map(item=><ItemCard key={item.id} item={item} kind="service"/>)}</div>;
+const ProductGrid=({items})=><div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">{items.slice(0,5).map((item,index)=><div key={item.id} className={index>=3?"hidden lg:block":""}><ItemCard item={item} kind="product"/></div>)}</div>;
+const ServiceGrid=({items})=><div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5">{items.slice(0,5).map((item,index)=><div key={item.id} className={index>=3?"hidden lg:block":""}><ItemCard item={item} kind="service"/></div>)}</div>;
 
 export default function Home() {
   const { t, language } = useLanguage();
