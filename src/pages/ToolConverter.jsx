@@ -250,17 +250,30 @@ function UploadPreview({ file, onRemove, tr }) {
 
 
 
-function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, resultName, resultLabel, tr }) {
+function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, resultName, resultLabel, comparePosition = 50, onCompareChange, tr }) {
   const [src, setSrc] = useState("");
   useEffect(() => {
     const url = URL.createObjectURL(file);
     setSrc(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
+  const comparing = Boolean(resultUrl && onCompareChange);
   return <div className="absolute inset-0 bg-slate-950">
-    {<img src={resultUrl || src} alt={resultUrl ? resultLabel : tr("আপলোড করা ছবির প্রিভিউ", "Uploaded image preview")} className="h-full w-full object-contain"/>}
-    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-slate-950/80 px-3 py-2.5 text-left text-white" onClick={event=>event.stopPropagation()}>
-      <div className="min-w-0"><p className="truncate text-xs font-bold">{resultUrl ? resultName : file.name}</p><p className="text-[10px] text-white/75">{resultUrl ? resultLabel : (file.size/1048576).toFixed(2)+" MB"}</p></div>
+    {comparing ? <>
+      <img src={src} alt={tr("মূল ছবি","Original image")} className="absolute inset-0 h-full w-full object-contain"/>
+      <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - comparePosition}% 0 0)` }}>
+        <img src={resultUrl} alt={tr("উন্নত ছবি","Enhanced image")} className="h-full w-full object-contain"/>
+      </div>
+      <div className="pointer-events-none absolute inset-y-0 z-10" style={{ left: `${comparePosition}%` }}>
+        <div className="h-full w-0.5 -translate-x-1/2 bg-white shadow-[0_0_8px_rgba(0,0,0,.8)]"/>
+        <div className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-brand-700 text-white shadow-lg">↔</div>
+      </div>
+      <div className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-bold text-white">{tr("ENHANCED","ENHANCED")}</div>
+      <div className="absolute right-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-bold text-white">{tr("ORIGINAL","ORIGINAL")}</div>
+      <input aria-label={tr("Original ও Enhanced তুলনা করুন","Compare original and enhanced")} type="range" min="0" max="100" value={comparePosition} onChange={e=>onCompareChange(Number(e.target.value))} onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()} className="absolute inset-x-4 bottom-16 z-20 h-8 w-[calc(100%-2rem)] cursor-ew-resize accent-violet-500"/>
+    </> : <img src={resultUrl || src} alt={resultUrl ? resultLabel : tr("আপলোড করা ছবির প্রিভিউ", "Uploaded image preview")} className="h-full w-full object-contain"/>}
+    <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 bg-slate-950/85 px-3 py-2.5 text-left text-white" onClick={event=>event.stopPropagation()}>
+      <div className="min-w-0"><p className="truncate text-xs font-bold">{resultUrl ? resultName : file.name}</p><p className="text-[10px] text-white/75">{resultUrl ? (comparing ? tr("স্লাইডার টেনে Original ও Enhanced তুলনা করুন","Drag the slider to compare Original and Enhanced") : resultLabel) : (file.size/1048576).toFixed(2)+" MB"}</p></div>
       <div className="flex shrink-0 gap-2">{resultUrl && resultBlob && <button type="button" onClick={()=>saveBlob(resultBlob,resultName)} className="min-h-9 rounded-lg bg-emerald-500 px-3 text-xs font-bold">{tr("ডাউনলোড","Download")}</button>}<button type="button" onClick={onReplace} className="min-h-9 rounded-lg bg-white/15 px-3 text-xs font-bold">{tr("পরিবর্তন", "Change")}</button><button type="button" onClick={onRemove} aria-label={tr("ছবি সরান", "Remove image")} className="grid h-9 w-9 place-items-center rounded-lg bg-white/15"><X size={16}/></button></div>
     </div>
   </div>;
@@ -744,11 +757,29 @@ export default function ToolConverter() {
           if (!fullContext) throw new Error("Could not create the enhanced image.");
           const rgba = new Uint8ClampedArray(outputWidth * outputHeight * 4);
           const outputPlane = outputWidth * outputHeight;
+          let outputMin = Infinity, outputMax = -Infinity, outputSum = 0;
+          for (let i = 0; i < outputPlane * 3; i++) {
+            const value = output.data[i];
+            if (!Number.isFinite(value)) throw new Error(tr("AI মডেল অকার্যকর পিক্সেল তৈরি করেছে। আবার চেষ্টা করুন।","The AI model produced invalid pixel values. Please try again."));
+            outputMin = Math.min(outputMin, value);
+            outputMax = Math.max(outputMax, value);
+            outputSum += value;
+          }
+          const outputScale = outputMax > 1.5 ? 1 / 255 : 1;
+          const outputOffset = outputMin < -0.05 && outputMax <= 1.5 ? 1 : 0;
+          const outputDivisor = outputOffset ? 2 : 1;
           for (let i = 0; i < outputPlane; i++) {
-            rgba[i * 4] = Math.round(Math.max(0, Math.min(1, output.data[i])) * 255);
-            rgba[i * 4 + 1] = Math.round(Math.max(0, Math.min(1, output.data[outputPlane + i])) * 255);
-            rgba[i * 4 + 2] = Math.round(Math.max(0, Math.min(1, output.data[outputPlane * 2 + i])) * 255);
+            const r = (output.data[i] * outputScale + outputOffset) / outputDivisor;
+            const g = (output.data[outputPlane + i] * outputScale + outputOffset) / outputDivisor;
+            const b = (output.data[outputPlane * 2 + i] * outputScale + outputOffset) / outputDivisor;
+            rgba[i * 4] = Math.round(Math.max(0, Math.min(1, r)) * 255);
+            rgba[i * 4 + 1] = Math.round(Math.max(0, Math.min(1, g)) * 255);
+            rgba[i * 4 + 2] = Math.round(Math.max(0, Math.min(1, b)) * 255);
             rgba[i * 4 + 3] = 255;
+          }
+          const normalizedMean = ((outputSum / (outputPlane * 3)) * outputScale + outputOffset) / outputDivisor;
+          if (outputMax - outputMin < 0.002 || normalizedMean < 0.012) {
+            throw new Error(tr("AI মডেল কালো/ফাঁকা ফলাফল দিয়েছে, তাই ভুল ছবি ডেলিভারি বন্ধ করা হয়েছে। অন্য ছবি দিয়ে আবার চেষ্টা করুন।","The AI model returned a black or empty result, so the invalid image was blocked. Please retry with another image."));
           }
           fullContext.putImageData(new ImageData(rgba, outputWidth, outputHeight), 0, 0);
           setProgress(78);
@@ -833,7 +864,7 @@ export default function ToolConverter() {
       <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-6"><ol className="grid grid-cols-3 gap-2 text-center text-[10px] font-bold text-slate-500 sm:text-xs"><li className="rounded-xl bg-white px-2 py-2 shadow-sm"><span className="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-slate-700">1</span>{tr("ফাইল যোগ করুন","Add files")}</li><li className="rounded-xl bg-white px-2 py-2 shadow-sm"><span className="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-slate-700">2</span>{tr("সেটিং ঠিক করুন","Set options")}</li><li className="rounded-xl bg-white px-2 py-2 shadow-sm"><span className="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-slate-700">3</span>{tr("ফলাফল ডাউনলোড","Download result")}</li></ol></div>
       <div className="p-4 sm:p-6">
         {!["qr","textpdf"].includes(mode) && <input ref={inputRef} type="file" accept={config.accept} multiple={!!config.multiple && tool !== "image-enhance"} onChange={onSelect} className="hidden"/>}
-        {!["qr","textpdf"].includes(mode) && <div role="button" tabIndex={0} onClick={()=>!busy&&inputRef.current?.click()} onKeyDown={e=>{if((e.key==="Enter"||e.key===" ")&&!busy){e.preventDefault();inputRef.current?.click();}}} onDragEnter={e=>{e.preventDefault();if(!busy)setIsDragging(true);}} onDragOver={e=>{e.preventDefault();if(!busy)setIsDragging(true);}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))setIsDragging(false);}} onDrop={handleDrop} aria-label={tr("ফাইল আপলোড করুন বা এখানে টেনে আনুন","Upload files or drag them here")} className={`group relative flex ${(mode==="background" || tool==="image-enhance") && files.length ? "min-h-[340px] sm:min-h-[480px] p-0" : "min-h-44 px-4 py-7"} w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed text-center outline-none transition focus-visible:ring-4 focus-visible:ring-brand-100 ${isDragging?"scale-[1.01] border-emerald-500 bg-emerald-50 shadow-inner":mode==="ocr"?"border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-violet-50/50 hover:border-indigo-400":"border-brand-200 bg-brand-50/40 hover:border-brand-400"} ${busy?"cursor-wait opacity-60":""}`}>{(mode==="background" || tool==="image-enhance") && files[0] ? <FullImagePreview file={files[0]} resultUrl={mode==="background"?backgroundResults[0]?.resultUrl:enhanceResults[0]?.resultUrl} resultBlob={mode==="background"?backgroundResults[0]?.blob:enhanceResults[0]?.blob} resultName={mode==="background"?backgroundResults[0]?.name:enhanceResults[0]?.name} resultLabel={tr("প্রসেস সম্পন্ন","Processing complete")} tr={tr} onReplace={()=>inputRef.current?.click()} onRemove={()=>setFiles([])}/> : <><span className={`grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-sm ${mode==="ocr"?"text-indigo-700":"text-brand-700"}`}><Upload size={25}/></span><span className="mt-3 text-sm font-extrabold text-slate-800">{isDragging?tr("এখানে ছেড়ে দিন","Drop files here"):mode==="ocr"?tr("ছবি আপলোড করুন","Upload image files"):tr("ফাইল নির্বাচন করুন","Choose files")}</span><span className="mt-1 text-xs text-slate-500">{mode==="ocr"?tr("JPG, PNG, WEBP · সর্বোচ্চ ১০টি ছবি · টেনে এনে ছাড়ুন","JPG, PNG, WEBP · Up to 10 images · Drag and drop"):mode==="scan"?tr("সর্বোচ্চ ৩০টি ছবি · টেনে এনে ছাড়ুন · সব স্ক্যান একটি PDF হবে","Up to 30 images · Drag and drop · Combined into one PDF"):config.multiple?tr("একাধিক ফাইল নির্বাচন বা এখানে টেনে আনুন।","Select multiple files or drag them here."):tr("একটি ফাইল নির্বাচন করুন বা এখানে টেনে আনুন।","Choose one file or drag it here.")}</span><span className="mt-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">{tr("ফাইল আপনার ডিভাইসেই প্রসেস হবে","Files are processed on your device")}</span>{files.length>0 && mode!=="background" && <div className="mt-4 w-full border-t border-dashed border-slate-200 pt-4 text-left" onClick={event=>event.stopPropagation()}><div className="mb-2 flex items-center justify-between"><span className="text-xs font-extrabold text-slate-700">{tr("নির্বাচিত ফাইল","Selected files")}</span><span className="text-[10px] font-semibold text-slate-400">{files.length} {tr("টি ফাইল","files")}</span></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{files.map((f,i)=><UploadPreview key={f.name+f.size+f.lastModified+i} file={f} tr={tr} onRemove={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))}/>)}</div></div>}</>}</div>}
+        {!["qr","textpdf"].includes(mode) && <div role="button" tabIndex={0} onClick={()=>!busy&&inputRef.current?.click()} onKeyDown={e=>{if((e.key==="Enter"||e.key===" ")&&!busy){e.preventDefault();inputRef.current?.click();}}} onDragEnter={e=>{e.preventDefault();if(!busy)setIsDragging(true);}} onDragOver={e=>{e.preventDefault();if(!busy)setIsDragging(true);}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))setIsDragging(false);}} onDrop={handleDrop} aria-label={tr("ফাইল আপলোড করুন বা এখানে টেনে আনুন","Upload files or drag them here")} className={`group relative flex ${(mode==="background" || tool==="image-enhance") && files.length ? "min-h-[340px] sm:min-h-[480px] p-0" : "min-h-44 px-4 py-7"} w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed text-center outline-none transition focus-visible:ring-4 focus-visible:ring-brand-100 ${isDragging?"scale-[1.01] border-emerald-500 bg-emerald-50 shadow-inner":mode==="ocr"?"border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-violet-50/50 hover:border-indigo-400":"border-brand-200 bg-brand-50/40 hover:border-brand-400"} ${busy?"cursor-wait opacity-60":""}`}>{(mode==="background" || tool==="image-enhance") && files[0] ? <FullImagePreview file={files[0]} resultUrl={mode==="background"?backgroundResults[0]?.resultUrl:enhanceResults[0]?.resultUrl} resultBlob={mode==="background"?backgroundResults[0]?.blob:enhanceResults[0]?.blob} resultName={mode==="background"?backgroundResults[0]?.name:enhanceResults[0]?.name} resultLabel={tr("প্রসেস সম্পন্ন","Processing complete")} comparePosition={comparePosition} onCompareChange={tool==="image-enhance"?setComparePosition:undefined} tr={tr} onReplace={()=>inputRef.current?.click()} onRemove={()=>setFiles([])}/> : <><span className={`grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-sm ${mode==="ocr"?"text-indigo-700":"text-brand-700"}`}><Upload size={25}/></span><span className="mt-3 text-sm font-extrabold text-slate-800">{isDragging?tr("এখানে ছেড়ে দিন","Drop files here"):mode==="ocr"?tr("ছবি আপলোড করুন","Upload image files"):tr("ফাইল নির্বাচন করুন","Choose files")}</span><span className="mt-1 text-xs text-slate-500">{mode==="ocr"?tr("JPG, PNG, WEBP · সর্বোচ্চ ১০টি ছবি · টেনে এনে ছাড়ুন","JPG, PNG, WEBP · Up to 10 images · Drag and drop"):mode==="scan"?tr("সর্বোচ্চ ৩০টি ছবি · টেনে এনে ছাড়ুন · সব স্ক্যান একটি PDF হবে","Up to 30 images · Drag and drop · Combined into one PDF"):config.multiple?tr("একাধিক ফাইল নির্বাচন বা এখানে টেনে আনুন।","Select multiple files or drag them here."):tr("একটি ফাইল নির্বাচন করুন বা এখানে টেনে আনুন।","Choose one file or drag it here.")}</span><span className="mt-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">{tr("ফাইল আপনার ডিভাইসেই প্রসেস হবে","Files are processed on your device")}</span>{files.length>0 && mode!=="background" && <div className="mt-4 w-full border-t border-dashed border-slate-200 pt-4 text-left" onClick={event=>event.stopPropagation()}><div className="mb-2 flex items-center justify-between"><span className="text-xs font-extrabold text-slate-700">{tr("নির্বাচিত ফাইল","Selected files")}</span><span className="text-[10px] font-semibold text-slate-400">{files.length} {tr("টি ফাইল","files")}</span></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{files.map((f,i)=><UploadPreview key={f.name+f.size+f.lastModified+i} file={f} tr={tr} onRemove={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))}/>)}</div></div>}</>}</div>}
         {(downloadResults.length>0 || passportResults.length>0) && <section className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3 sm:p-4" aria-live="polite">
           <div className="mb-3 flex items-center gap-2"><CheckCircle2 size={17} className="text-emerald-600"/><h2 className="text-sm font-black text-slate-800">{tr("প্রসেস সম্পন্ন — ফলাফল প্রিভিউ","Processing complete — result preview")}</h2></div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
