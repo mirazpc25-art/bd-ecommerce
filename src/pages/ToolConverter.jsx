@@ -14,6 +14,111 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 
 let backgroundAiPromise = null;
+let backgroundOnnxPromise = null;
+let backgroundOnnxRuntime = null;
+async function loadBackgroundOnnx(tr, setStatus) {
+  if (!backgroundOnnxPromise) {
+    backgroundOnnxPromise = (async () => {
+      const hasGpu = !!(typeof navigator !== "undefined" && navigator.gpu);
+      let ort;
+      let device = "wasm";
+      let size = 512;
+      let modelUrl = "https://huggingface.co/clevr-tools/birefnet-lite-web/resolve/main/birefnet_lite_512_fp16w.onnx";
+      if (hasGpu) {
+        try {
+          ort = await import("onnxruntime-web/webgpu");
+          const adapter = await navigator.gpu.requestAdapter();
+          if (adapter) {
+            device = "webgpu";
+            size = 768;
+            modelUrl = "https://huggingface.co/clevr-tools/birefnet-lite-web/resolve/main/birefnet_lite_768_fp16w.onnx";
+          }
+        } catch { ort = null; }
+      }
+      if (!ort) {
+        ort = await import("onnxruntime-web");
+        device = "wasm";
+        size = 512;
+      }
+      setStatus(tr(device === "webgpu" ? "উন্নত ৭৬৮px GPU মডেল ডাউনলোড হচ্ছে…" : "হালকা ৫১২px CPU মডেল ডাউনলোড হচ্ছে…", device === "webgpu" ? "Downloading enhanced 768px GPU model…" : "Downloading lightweight 512px CPU model…"));
+      const response = await fetch(modelUrl);
+      if (!response.ok) throw new Error("AI model download failed (" + response.status + ").");
+      const total = Number(response.headers.get("content-length")) || 0;
+      let loaded = 0;
+      const reader = response.body?.getReader();
+      let modelBytes;
+      if (reader) {
+        const chunks = [];
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          loaded += value.byteLength;
+          if (total) setStatus(tr(`AI মডেল ডাউনলোড: ${Math.round(loaded / total * 100)}%`, `Downloading AI model: ${Math.round(loaded / total * 100)}%`));
+          else setStatus(tr(`AI মডেল ডাউনলোড: ${(loaded / 1048576).toFixed(0)} MB`, `Downloading AI model: ${(loaded / 1048576).toFixed(0)} MB`));
+        }
+        modelBytes = new Uint8Array(loaded);
+        let offset = 0;
+        for (const chunk of chunks) { modelBytes.set(chunk, offset); offset += chunk.byteLength; }
+      } else {
+        modelBytes = new Uint8Array(await response.arrayBuffer());
+      }
+      setStatus(tr("AI মডেল চালু হচ্ছে…", "Initializing AI model…"));
+      let session;
+      try {
+        session = await ort.InferenceSession.create(modelBytes, { executionProviders: [device] });
+      } catch (gpuError) {
+        if (device !== "webgpu") throw gpuError;
+        setStatus(tr("GPU সমর্থন পাওয়া যায়নি; CPU মডেল চালু হচ্ছে…", "GPU initialization failed; switching to CPU…"));
+        ort = await import("onnxruntime-web");
+        device = "wasm";
+        size = 512;
+        const cpuUrl = "https://huggingface.co/clevr-tools/birefnet-lite-web/resolve/main/birefnet_lite_512_fp16w.onnx";
+        const cpuResponse = await fetch(cpuUrl);
+        if (!cpuResponse.ok) throw new Error("CPU fallback model download failed (" + cpuResponse.status + ").");
+        session = await ort.InferenceSession.create(await cpuResponse.arrayBuffer(), { executionProviders: ["wasm"] });
+      }
+      backgroundOnnxRuntime = ort;
+      return { session, ort, device, size };
+    })().catch(error => { backgroundOnnxPromise = null; throw error; });
+  }
+  return backgroundOnnxPromise;
+}
+
+async function inferBackgroundMask(file, ai) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = ai.size;
+    canvas.height = ai.size;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("Could not prepare image for AI inference.");
+    ctx.drawImage(bitmap, 0, 0, ai.size, ai.size);
+    const pixels = ctx.getImageData(0, 0, ai.size, ai.size).data;
+    const plane = ai.size * ai.size;
+    const input = new Float32Array(plane * 3);
+    const mean = [0.485, 0.456, 0.406];
+    const std = [0.229, 0.224, 0.225];
+    for (let i = 0; i < plane; i++) {
+      input[i] = (pixels[i * 4] / 255 - mean[0]) / std[0];
+      input[plane + i] = (pixels[i * 4 + 1] / 255 - mean[1]) / std[1];
+      input[plane * 2 + i] = (pixels[i * 4 + 2] / 255 - mean[2]) / std[2];
+    }
+    canvas.width = 0; canvas.height = 0;
+    const tensor = new ai.ort.Tensor("float32", input, [1, 3, ai.size, ai.size]);
+    const output = await ai.session.run({ input_image: tensor });
+    const logits = output.output_image?.data;
+    if (!logits || logits.length < plane) throw new Error("AI returned an invalid mask.");
+    const mask = new Uint8Array(plane);
+    for (let i = 0; i < plane; i++) {
+      const value = logits[i];
+      const alpha = 1 / (1 + Math.exp(-value));
+      mask[i] = Math.max(0, Math.min(255, Math.round(alpha * 255)));
+    }
+    return { data: mask, width: ai.size, height: ai.size };
+  } finally { bitmap.close?.(); }
+}
+
 async function getBackgroundAI(tr, setStatus, forceCpu = false) {
   if (!backgroundAiPromise) {
     backgroundAiPromise = (async () => {
@@ -300,13 +405,26 @@ async function createFullResolutionCutout(file, mask) {
     const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context || !mask?.resize) throw new Error("Could not prepare the full-resolution image.");
     context.drawImage(bitmap, 0, 0, width, height);
-    const fullMask = await mask.resize(width, height);
-    if (!fullMask?.data || fullMask.data.length < width * height) throw new Error("AI returned an invalid foreground mask.");
+    if (!mask?.data || !mask.width || !mask.height || mask.data.length < mask.width * mask.height) throw new Error("AI returned an invalid foreground mask.");
+    const maskCanvas = document.createElement("canvas");
+    maskCanvas.width = mask.width; maskCanvas.height = mask.height;
+    const maskContext = maskCanvas.getContext("2d", { willReadFrequently: true });
+    if (!maskContext) throw new Error("Could not resize the AI mask.");
+    const maskPixels = maskContext.createImageData(mask.width, mask.height);
+    for (let i = 0, p = 0; i < mask.width * mask.height; i++, p += 4) {
+      maskPixels.data[p] = mask.data[i]; maskPixels.data[p + 1] = mask.data[i]; maskPixels.data[p + 2] = mask.data[i]; maskPixels.data[p + 3] = 255;
+    }
+    maskContext.putImageData(maskPixels, 0, 0);
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(maskCanvas, 0, 0, width, height);
+    const resizedMask = context.getImageData(0, 0, width, height);
     const pixels = context.getImageData(0, 0, width, height);
     for (let i = 0, p = 0; i < width * height; i++, p += 4) {
-      const alpha = Math.max(0, Math.min(255, fullMask.data[i]));
+      const alpha = Math.max(0, Math.min(255, resizedMask.data[p]));
       pixels.data[p + 3] = alpha < 22 ? 0 : alpha;
     }
+    maskCanvas.width = 0; maskCanvas.height = 0;
     context.putImageData(pixels, 0, 0);
     return canvas;
   } catch (error) {
@@ -476,10 +594,9 @@ export default function ToolConverter() {
         }
         setStatus(tr("পাসপোর্ট সাইজ ছবি তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।", "Passport-size photo created. Review the result and download it."));
       } else if (mode === "background") {
-        // Reuse the cached GPU/quantized model instead of loading it on every run.
+        // Prefer the higher-detail 768px WebGPU BiRefNet Lite export; fall back to 512px WASM.
         setProgress(-1); setStatus(tr("AI মডেল প্রস্তুত হচ্ছে…","Preparing AI model…"));
-        let ai = await getBackgroundAI(tr, setStatus);
-        const { RawImage } = ai;
+        let ai = await loadBackgroundOnnx(tr, setStatus);
         let completed = 0;
         const failed = [];
         const results = [];
@@ -487,23 +604,17 @@ export default function ToolConverter() {
           const file = files[i];
           setStatus(tr(`ছবি ${i + 1}/${files.length}: উন্নত AI প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: enhanced AI processing…`));
           try {
-            setStatus(tr("ছবির বিষয়বস্তু শনাক্ত করা হচ্ছে…","Detecting the subject in your image…"));
-            const sourceImage = await RawImage.fromBlob(await prepareBackgroundInput(file));
-            let output_image;
-            const { pixel_values } = await ai.processor(sourceImage);
+            setStatus(tr(ai.device === "webgpu" ? "৭৬৮px GPU-তে ছবির বিষয় শনাক্ত হচ্ছে…" : "৫১২px CPU-তে ছবির বিষয় শনাক্ত হচ্ছে…", ai.device === "webgpu" ? "Detecting subject with 768px GPU model…" : "Detecting subject with 512px CPU model…"));
+            let mask;
             try {
-              ({ output_image } = await ai.model({ input_image: pixel_values }));
+              mask = await inferBackgroundMask(file, ai);
             } catch (gpuInferenceError) {
               if (ai.device !== "webgpu") throw gpuInferenceError;
-              // Some browsers can load WebGPU weights but fail during inference.
-              // Retry once with the quantized WASM model instead of failing the image.
-              backgroundAiPromise = null;
-              setStatus(tr("GPU-তে সমস্যা হয়েছে; CPU-তে আবার চেষ্টা করা হচ্ছে…", "GPU inference failed; retrying with CPU…"));
-              ai = await getBackgroundAI(tr, setStatus, true);
-              const cpuInput = await ai.processor(sourceImage);
-              ({ output_image } = await ai.model({ input_image: cpuInput.pixel_values }));
+              setStatus(tr("GPU-তে সমস্যা হয়েছে; CPU মডেলে আবার চেষ্টা হচ্ছে…", "GPU inference failed; retrying with CPU model…"));
+              backgroundOnnxPromise = null;
+              ai = await loadBackgroundOnnx(tr, setStatus);
+              mask = await inferBackgroundMask(file, ai);
             }
-            const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8"));
             setStatus(tr("স্বচ্ছ ব্যাকগ্রাউন্ড তৈরি হচ্ছে…","Creating transparent background…"));
             setProgress(90);
             const canvas = await createFullResolutionCutout(file, mask);
