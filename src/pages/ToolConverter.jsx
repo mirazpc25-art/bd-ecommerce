@@ -44,15 +44,14 @@ async function getBackgroundAI(tr, setStatus, forceCpu = false) {
 
 const imageEnhancerPipelines = new Map();
 
-// WebGPU can occasionally leave inference pending forever on unsupported drivers.
-// Bound the wait so the existing WASM fallback can take over.
-function runEnhanceWithTimeout(session, feeds, timeoutMs = 45000) {
+// Run model work with a deadline so a stalled browser runtime never leaves the UI loading forever.
+function runWithTimeout(task, timeoutMs, message) {
   let timer;
-  const inference = session.run(feeds);
+  const work = Promise.resolve().then(task);
   return Promise.race([
-    inference,
+    work,
     new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error("GPU inference timed out after 45 seconds.")), timeoutMs);
+      timer = setTimeout(() => reject(new Error(message)), timeoutMs);
     })
   ]).finally(() => clearTimeout(timer));
 }
@@ -67,6 +66,8 @@ async function getEnhanceSession(provider) {
       if (provider === "wasm") {
         const isolated = typeof crossOriginIsolated !== "undefined" && crossOriginIsolated;
         const cores = typeof navigator !== "undefined" ? (navigator.hardwareConcurrency || 2) : 2;
+        // Keep the UI responsive by running WASM inference in ONNX Runtime's proxy worker.
+        ort.env.wasm.proxy = true;
         ort.env.wasm.numThreads = isolated ? Math.max(1, Math.min(4, cores)) : 1;
       }
       const modelBase = "https://huggingface.co/vlad-grig/realesr-general-x4v3-onnx/resolve/0e95d93e454cf6b5de9bdf5a1c9e7ec340d38231/onnx/";
@@ -734,30 +735,27 @@ export default function ToolConverter() {
           let runtime;
           let prepared;
           let outputs;
+          setProgress(10);
+          setStatus(tr("হালকা CPU মডেল প্রস্তুত হচ্ছে…","Preparing the lightweight CPU model…"));
           try {
-            setProgress(8);
-            setStatus(tr("দ্রুত GPU মডেল প্রস্তুত হচ্ছে…","Preparing the fast GPU model…"));
-            runtime = await getEnhanceSession("webgpu");
-            prepared = makeInput(768);
-            setProgress(30);
-            setStatus(tr("GPU দিয়ে ছবির ডিটেইল ও নয়েজ উন্নত হচ্ছে…","Restoring image detail and noise with GPU…"));
-            const tensor = new runtime.ort.Tensor("float32", prepared.data, [1, 3, prepared.height, prepared.width]);
-            outputs = await runEnhanceWithTimeout(runtime.session, { input: tensor }, 45000);
-          } catch (gpuError) {
-            console.warn("Real-ESRGAN WebGPU unavailable or inference failed; retrying with WASM.", gpuError);
-            const gpuKey = "realesr-general-x4v3-webgpu";
-            const failedGpu = imageEnhancerPipelines.get(gpuKey);
-            imageEnhancerPipelines.delete(gpuKey);
-            if (failedGpu) {
-              try { const value = await failedGpu; await value.session.release?.(); } catch {}
-            }
-            if (inputCanvas) { inputCanvas.width = 0; inputCanvas.height = 0; inputCanvas = null; }
-            setProgress(30);
-            setStatus(tr("GPU সমর্থন নেই; কম রিসোর্সে CPU দিয়ে প্রসেস হচ্ছে…","GPU is unavailable; switching to a lower-memory CPU pass…"));
-            runtime = await getEnhanceSession("wasm");
+            runtime = await runWithTimeout(
+              () => getEnhanceSession("wasm"),
+              90000,
+              tr("AI মডেল লোড হতে বেশি সময় লাগছে। ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।","The AI model took too long to load. Check your internet connection and try again.")
+            );
             prepared = makeInput(384);
+            setProgress(30);
+            setStatus(tr("CPU Worker দিয়ে ছবির ডিটেইল উন্নত হচ্ছে…","Enhancing image details in the CPU worker…"));
             const tensor = new runtime.ort.Tensor("float32", prepared.data, [1, 3, prepared.height, prepared.width]);
-            outputs = await runtime.session.run({ input: tensor });
+            outputs = await runWithTimeout(
+              () => runtime.session.run({ input: tensor }),
+              120000,
+              tr("এই ডিভাইসে AI প্রসেসিং ২ মিনিটেও শেষ হয়নি। ছোট ছবি দিয়ে আবার চেষ্টা করুন।","AI processing did not finish within 2 minutes on this device. Please try a smaller image.")
+            );
+          } catch (enhanceError) {
+            imageEnhancerPipelines.delete("realesr-general-x4v3-wasm");
+            try { await runtime?.session?.release?.(); } catch {}
+            throw enhanceError;
           }
           const output = outputs.output || outputs[Object.keys(outputs)[0]];
           if (!output?.data || !output.dims?.[2] || !output.dims?.[3]) {
