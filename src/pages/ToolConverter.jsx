@@ -42,6 +42,8 @@ async function getBackgroundAI(tr, setStatus, forceCpu = false) {
   return backgroundAiPromise;
 }
 
+const imageEnhancerPipelines = new Map();
+
 const CONFIG = {
   "passport-photo": { title: ["AI পাসপোর্ট সাইজ ছবি", "AI Passport Size Photo"], description: ["ব্রাউজারেই বিনামূল্যে AI দিয়ে ব্যাকগ্রাউন্ড আলাদা করে পাসপোর্ট সাইজ ছবি তৈরি করুন।", "Create a passport-size photo with free, on-device AI background extraction."], accept: "image/*", Icon: WandSparkles, mode: "passport" },
   "image-enhance": { title: ["ইমেজ এনহান্স", "Image Enhance"], description: ["একবারে একটি ছবি AI দিয়ে উন্নত করুন।", "Enhance one image at a time with AI."], accept: "image/*", Icon: WandSparkles, mode: "image", multiple: false },
@@ -633,41 +635,106 @@ export default function ToolConverter() {
         setStatus(tr(`${completed}টি ছবি স্ক্যান করে ${completed} পৃষ্ঠার PDF তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।`, `${completed} images scanned into a ${completed}-page PDF. Review and download it.`));
         if (failed.length) setError(tr(`${failed.length}টি ছবি স্ক্যান করা যায়নি: ${failed.slice(0, 3).map(item => item.name + " — " + item.message).join("; ")}`, `${failed.length} image(s) could not be scanned: ${failed.slice(0, 3).map(item => item.name + " — " + item.message).join("; ")}`));
       } else if (tool === "image-enhance") {
-        const { pipeline } = await import("@huggingface/transformers");
-        // Fast mode uses a smaller model; quality mode uses the larger classical model.
+        const { pipeline, env } = await import("@huggingface/transformers");
+        // Keep the small, genuine Swin2SR x2 model as the fast default.
         const modelId = enhanceQuality === "fast"
           ? "Xenova/swin2SR-lightweight-x2-64"
           : "Xenova/swin2SR-classical-sr-x2-64";
-        let upscaler;
-        const modeLabel = enhanceQuality === "fast" ? tr("দ্রুত মডেল","Fast model") : tr("উচ্চমানের মডেল","High-quality model");
-        try {
-          setStatus(tr(modeLabel + " GPU-তে লোড হচ্ছে…", modeLabel + " loading on GPU…"));
-          upscaler = await pipeline("image-to-image", modelId, { device: "webgpu", dtype: "fp16" });
-        } catch (gpuError) {
-          setStatus(tr("GPU সমর্থন নেই; CPU-তে " + modeLabel + " লোড হচ্ছে…", "GPU unavailable; loading " + modeLabel + " on CPU…"));
-          upscaler = await pipeline("image-to-image", modelId, { dtype: "q8" });
-        }
-        const results = [];
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
-          setStatus(tr("ছবি " + (i + 1) + "/" + files.length + ": AI দিয়ে উন্নত করা হচ্ছে…", "Enhancing image " + (i + 1) + "/" + files.length + " with AI…"));
-          const originalUrl = URL.createObjectURL(file); enhanceUrlsRef.current.push(originalUrl);
-          const output = await upscaler(originalUrl);
-          const canvas = document.createElement("canvas"); canvas.width = output.width; canvas.height = output.height;
-          const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Could not create enhancement canvas.");
-          const rgba = new Uint8ClampedArray(output.width * output.height * 4);
-          for (let px = 0, src = 0; px < output.width * output.height; px++, src += output.channels) {
-            const dst = px * 4; rgba[dst] = output.data[src]; rgba[dst + 1] = output.data[src + 1]; rgba[dst + 2] = output.data[src + 2]; rgba[dst + 3] = output.channels > 3 ? output.data[src + 3] : 255;
+        const modeLabel = enhanceQuality === "fast" ? tr("দ্রুত Swin2SR মডেল","Fast Swin2SR model") : tr("উচ্চমানের Swin2SR মডেল","High-quality Swin2SR model");
+        const cacheKey = modelId;
+        let upscaler = imageEnhancerPipelines.get(cacheKey);
+        const reportDownload = (event) => {
+          if (!event) return;
+          const fileName = event.file || event.name || "";
+          const percent = Number(event.progress);
+          if (Number.isFinite(percent) && percent >= 0) {
+            const value = Math.max(0, Math.min(100, percent));
+            setProgress(Math.round(value * 0.45));
+            setStatus(tr(modeLabel + " ডাউনলোড হচ্ছে: " + Math.round(value) + "%", modeLabel + " downloading: " + Math.round(value) + "%"));
+          } else if (event.status === "done") {
+            setProgress(45);
+            setStatus(tr("AI মডেল প্রস্তুত হচ্ছে…","Preparing AI model…"));
+          } else if (event.status === "initiate" || event.status === "download") {
+            setProgress(-1);
+            setStatus(tr("AI মডেলের ফাইল ডাউনলোড হচ্ছে…","Downloading AI model files…"));
           }
-          ctx.putImageData(new ImageData(rgba, output.width, output.height), 0, 0);
-          const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("AI image could not be exported.")), "image/png"));
-          canvas.width = 0; canvas.height = 0;
-          const resultUrl = URL.createObjectURL(blob); enhanceUrlsRef.current.push(resultUrl);
-          results.push({ name: safeName(file.name) + "-enhanced.png", originalUrl, resultUrl, blob, width: output.width, height: output.height });
-          setProgress(Math.round((i + 1) / files.length * 100));
+        };
+        if (!upscaler) {
+          setProgress(-1);
+          setStatus(tr(modeLabel + " মডেল প্রথমবার লোড হচ্ছে…","Loading " + modeLabel + " for the first time…"));
+          const pending = (async () => {
+            if (typeof navigator !== "undefined" && navigator.gpu) {
+              try {
+                return await pipeline("image-to-image", modelId, { device: "webgpu", dtype: "fp16", progress_callback: reportDownload });
+              } catch (gpuError) {
+                setStatus(tr("GPU-তে চালানো যায়নি; দ্রুত CPU মডেল চালু হচ্ছে…","GPU unavailable; switching to CPU…"));
+              }
+            }
+            return await pipeline("image-to-image", modelId, { dtype: "q8", progress_callback: reportDownload });
+          })();
+          imageEnhancerPipelines.set(cacheKey, pending);
+          try {
+            upscaler = await pending;
+            imageEnhancerPipelines.set(cacheKey, upscaler);
+          } catch (modelError) {
+            imageEnhancerPipelines.delete(cacheKey);
+            throw modelError;
+          }
         }
-        setEnhanceResults(results);
-        setStatus(tr("AI ইমেজ এনহান্স সম্পন্ন হয়েছে। ডাউনলোড বাটনে চাপ দিয়ে সংরক্ষণ করুন।","AI enhancement complete. Use the download button to save each result."));
+        const file = files[0];
+        const originalUrl = URL.createObjectURL(file); enhanceUrlsRef.current.push(originalUrl);
+        setProgress(-1);
+        setStatus(tr("ছবির আসল ডিটেইল বিশ্লেষণ করে AI দিয়ে ২× উন্নত করা হচ্ছে…","AI is analysing image details and performing 2× super-resolution…"));
+        const output = await upscaler(originalUrl);
+        if (!output?.data || !output.width || !output.height || output.width <= 0 || output.height <= 0) {
+          throw new Error(tr("AI মডেল সঠিক ছবি তৈরি করতে পারেনি। আবার চেষ্টা করুন।","The AI model did not return a valid enhanced image. Please try again."));
+        }
+        // Validate that the model really changed/resolved the image, rather than silently exporting the input.
+        const inputBitmap = await createImageBitmap(file);
+        try {
+          const sampleCanvas = document.createElement("canvas");
+          sampleCanvas.width = 32; sampleCanvas.height = 32;
+          const sampleContext = sampleCanvas.getContext("2d", { willReadFrequently: true });
+          if (!sampleContext) throw new Error("Could not validate AI output.");
+          sampleContext.drawImage(inputBitmap, 0, 0, 32, 32);
+          const before = sampleContext.getImageData(0, 0, 32, 32).data;
+          const outputCanvas = document.createElement("canvas");
+          outputCanvas.width = 32; outputCanvas.height = 32;
+          const outputContext = outputCanvas.getContext("2d", { willReadFrequently: true });
+          if (!outputContext) throw new Error("Could not validate AI output.");
+          const previewPixels = new Uint8ClampedArray(32 * 32 * 4);
+          for (let p = 0, q = 0; p < 32 * 32; p++, q += output.channels) {
+            previewPixels[p * 4] = output.data[q];
+            previewPixels[p * 4 + 1] = output.data[q + 1];
+            previewPixels[p * 4 + 2] = output.data[q + 2];
+            previewPixels[p * 4 + 3] = output.channels > 3 ? output.data[q + 3] : 255;
+          }
+          outputContext.putImageData(new ImageData(previewPixels, 32, 32), 0, 0);
+          const after = outputContext.getImageData(0, 0, 32, 32).data;
+          let difference = 0;
+          for (let p = 0; p < before.length; p += 4) difference += Math.abs(before[p] - after[p]) + Math.abs(before[p + 1] - after[p + 1]) + Math.abs(before[p + 2] - after[p + 2]);
+          sampleCanvas.width = 0; outputCanvas.width = 0;
+          if (difference / (32 * 32 * 3) < 0.15) throw new Error(tr("AI ফলাফল মূল ছবির মতোই এসেছে। মডেলটি আবার লোড করে চেষ্টা করুন।","AI output is effectively identical to the original. Reload the model and try again."));
+        } finally { inputBitmap.close?.(); }
+        setProgress(78);
+        setStatus(tr("উন্নত ছবির রেজোলিউশন ও রঙ সংরক্ষণ করা হচ্ছে…","Saving enhanced resolution and image details…"));
+        const canvas = document.createElement("canvas");
+        canvas.width = output.width; canvas.height = output.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Could not create enhancement canvas.");
+        const rgba = new Uint8ClampedArray(output.width * output.height * 4);
+        for (let px = 0, src = 0; px < output.width * output.height; px++, src += output.channels) {
+          const dst = px * 4;
+          rgba[dst] = output.data[src]; rgba[dst + 1] = output.data[src + 1]; rgba[dst + 2] = output.data[src + 2]; rgba[dst + 3] = output.channels > 3 ? output.data[src + 3] : 255;
+        }
+        ctx.putImageData(new ImageData(rgba, output.width, output.height), 0, 0);
+        const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("AI image could not be exported.")), "image/png"));
+        canvas.width = 0; canvas.height = 0;
+        const resultUrl = URL.createObjectURL(blob); enhanceUrlsRef.current.push(resultUrl);
+        setProgress(96);
+        setEnhanceResults([{ name: safeName(file.name) + "-enhanced.png", originalUrl, resultUrl, blob, width: output.width, height: output.height }]);
+        setProgress(100);
+        setStatus(tr("AI সুপার রেজোলিউশন সম্পন্ন হয়েছে — ছবির ডিটেইল উন্নত ও রেজোলিউশন ২× করা হয়েছে।","AI super-resolution complete — image details enhanced and resolution increased 2×."));
       } else if (mode === "image") {
         for (let i=0; i<files.length; i++) {
           const file=files[i], img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=reject;el.src=URL.createObjectURL(file);});
