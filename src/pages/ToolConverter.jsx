@@ -44,6 +44,33 @@ async function getBackgroundAI(tr, setStatus, forceCpu = false) {
 
 const imageEnhancerPipelines = new Map();
 
+async function getEnhanceSession(provider) {
+  const cacheKey = "realesr-general-x4v3-" + provider;
+  if (!imageEnhancerPipelines.has(cacheKey)) {
+    const pending = (async () => {
+      const ort = provider === "webgpu"
+        ? await import("onnxruntime-web/webgpu")
+        : await import("onnxruntime-web");
+      if (provider === "wasm") {
+        const isolated = typeof crossOriginIsolated !== "undefined" && crossOriginIsolated;
+        const cores = typeof navigator !== "undefined" ? (navigator.hardwareConcurrency || 2) : 2;
+        ort.env.wasm.numThreads = isolated ? Math.max(1, Math.min(4, cores)) : 1;
+      }
+      const modelBase = "https://huggingface.co/vlad-grig/realesr-general-x4v3-onnx/resolve/0e95d93e454cf6b5de9bdf5a1c9e7ec340d38231/onnx/";
+      const modelFile = provider === "webgpu" ? "model_fp16.onnx" : "model.onnx";
+      const session = await ort.InferenceSession.create(modelBase + modelFile, {
+        executionProviders: [provider]
+      });
+      return { ort, session, provider };
+    })().catch(error => {
+      imageEnhancerPipelines.delete(cacheKey);
+      throw error;
+    });
+    imageEnhancerPipelines.set(cacheKey, pending);
+  }
+  return imageEnhancerPipelines.get(cacheKey);
+}
+
 const CONFIG = {
   "passport-photo": { title: ["AI পাসপোর্ট সাইজ ছবি", "AI Passport Size Photo"], description: ["ব্রাউজারেই বিনামূল্যে AI দিয়ে ব্যাকগ্রাউন্ড আলাদা করে পাসপোর্ট সাইজ ছবি তৈরি করুন।", "Create a passport-size photo with free, on-device AI background extraction."], accept: "image/*", Icon: WandSparkles, mode: "passport" },
   "image-enhance": { title: ["ইমেজ এনহান্স", "Image Enhance"], description: ["একবারে একটি ছবি AI দিয়ে উন্নত করুন।", "Enhance one image at a time with AI."], accept: "image/*", Icon: WandSparkles, mode: "image", multiple: false },
@@ -656,11 +683,9 @@ export default function ToolConverter() {
         const originalUrl = URL.createObjectURL(file); enhanceUrlsRef.current.push(originalUrl);
         const maxInputSide = 512;
         setProgress(5);
-        setStatus(tr("দ্রুত Real-ESRGAN AI মডেল প্রস্তুত হচ্ছে…","Preparing the fast Real-ESRGAN AI model…"));
+        setStatus(tr("ছবিটি প্রস্তুত করা হচ্ছে…","Preparing the image…"));
         let bitmap;
         let inputCanvas;
-        let ort;
-        let session;
         try {
           bitmap = await createImageBitmap(file);
           const scale = Math.min(1, maxInputSide / Math.max(bitmap.width, bitmap.height));
@@ -680,23 +705,29 @@ export default function ToolConverter() {
             planar[planeSize + i] = pixels[p + 1] / 255;
             planar[planeSize * 2 + i] = pixels[p + 2] / 255;
           }
-          setProgress(18);
-          setStatus(tr("ছোট Real-ESRGAN মডেল লোড হচ্ছে (প্রথমবার ২–৫ MB)…","Loading the compact Real-ESRGAN model (about 2–5 MB on first use)…"));
-          const modelBase = "https://huggingface.co/vlad-grig/realesr-general-x4v3-onnx/resolve/main/onnx/";
+          setProgress(15);
+          setStatus(tr("দ্রুত GPU মডেল চালু হচ্ছে…","Starting the fast GPU model…"));
+          const inputTensorFor = ort => new ort.Tensor("float32", planar, [1, 3, inputHeight, inputWidth]);
+          let runtime;
+          let outputs;
           try {
-            ort = await import("onnxruntime-web/webgpu");
-            session = await ort.InferenceSession.create(modelBase + "model_fp16.onnx", { executionProviders: ["webgpu"] });
+            runtime = await getEnhanceSession("webgpu");
+            setProgress(30);
+            setStatus(tr("GPU দিয়ে AI ছবির মান উন্নত করছে…","AI is restoring the image with GPU…"));
+            outputs = await runtime.session.run({ input: inputTensorFor(runtime.ort) });
           } catch (gpuError) {
-            console.warn("Real-ESRGAN WebGPU unavailable; falling back to WASM.", gpuError);
-            ort = await import("onnxruntime-web");
-            ort.env.wasm.numThreads = 1;
-            session = await ort.InferenceSession.create(modelBase + "model.onnx", { executionProviders: ["wasm"] });
+            console.warn("Real-ESRGAN WebGPU failed; retrying with WASM.", gpuError);
+            const gpuKey = "realesr-general-x4v3-webgpu";
+            const failedGpu = imageEnhancerPipelines.get(gpuKey);
+            imageEnhancerPipelines.delete(gpuKey);
+            if (failedGpu) {
+              try { const value = await failedGpu; await value.session.release?.(); } catch {}
+            }
+            setProgress(30);
+            setStatus(tr("এই ডিভাইসে GPU সমর্থন নেই; CPU দিয়ে প্রসেস হচ্ছে…","GPU is unavailable on this device; processing with CPU…"));
+            runtime = await getEnhanceSession("wasm");
+            outputs = await runtime.session.run({ input: inputTensorFor(runtime.ort) });
           }
-          setProgress(35);
-          setProgress(-1);
-          setStatus(tr("AI ছবির ঝাপসাভাব ও কমপ্রেশন নয়েজ ঠিক করছে…","AI is restoring blur and compression noise…"));
-          const inputTensor = new ort.Tensor("float32", planar, [1, 3, inputHeight, inputWidth]);
-          const outputs = await session.run({ input: inputTensor });
           const output = outputs.output || outputs[Object.keys(outputs)[0]];
           if (!output?.data || !output.dims?.[2] || !output.dims?.[3]) {
             throw new Error(tr("AI মডেল সঠিক ফলাফল দেয়নি। আবার চেষ্টা করুন।","The AI model returned an invalid result. Please try again."));
@@ -707,10 +738,11 @@ export default function ToolConverter() {
           const fullContext = fullCanvas.getContext("2d");
           if (!fullContext) throw new Error("Could not create the enhanced image.");
           const rgba = new Uint8ClampedArray(outputWidth * outputHeight * 4);
-          for (let i = 0; i < outputWidth * outputHeight; i++) {
+          const outputPlane = outputWidth * outputHeight;
+          for (let i = 0; i < outputPlane; i++) {
             rgba[i * 4] = Math.round(Math.max(0, Math.min(1, output.data[i])) * 255);
-            rgba[i * 4 + 1] = Math.round(Math.max(0, Math.min(1, output.data[outputWidth * outputHeight + i])) * 255);
-            rgba[i * 4 + 2] = Math.round(Math.max(0, Math.min(1, output.data[2 * outputWidth * outputHeight + i])) * 255);
+            rgba[i * 4 + 1] = Math.round(Math.max(0, Math.min(1, output.data[outputPlane + i])) * 255);
+            rgba[i * 4 + 2] = Math.round(Math.max(0, Math.min(1, output.data[outputPlane * 2 + i])) * 255);
             rgba[i * 4 + 3] = 255;
           }
           fullContext.putImageData(new ImageData(rgba, outputWidth, outputHeight), 0, 0);
@@ -730,9 +762,8 @@ export default function ToolConverter() {
           setProgress(96);
           setEnhanceResults([{ name: safeName(file.name) + "-enhanced.png", originalUrl, resultUrl, blob, width: inputWidth * 2, height: inputHeight * 2 }]);
           setProgress(100);
-          setStatus(tr("Real-ESRGAN এনহান্স সম্পন্ন — ঝাপসাভাব ও কমপ্রেশন নয়েজ কমিয়ে ২× ছবি তৈরি হয়েছে।","Real-ESRGAN enhancement complete — blur and compression noise reduced and a 2× image created."));
+          setStatus(tr("Real-ESRGAN এনহান্স সম্পন্ন — ৪× AI পুনরুদ্ধার থেকে ২× ফলাফল তৈরি হয়েছে।","Real-ESRGAN enhancement complete — 2× output created from 4× AI restoration."));
         } finally {
-          if (session) await session.release?.();
           bitmap?.close?.();
           if (inputCanvas) { inputCanvas.width = 0; inputCanvas.height = 0; }
         }
@@ -842,7 +873,7 @@ export default function ToolConverter() {
         {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("দ্রুত AI প্রসেসিং: GPU + FP16 / CPU + Quantized","Fast AI processing: GPU + FP16 / CPU + Quantized")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("ফ্রি BiRefNet-Lite মডেল আপনার ব্রাউজারেই চলে—কোনো পেইড API বা সার্ভার খরচ নেই। দ্রুত AI বিশ্লেষণের জন্য ছবির ছোট কপি ব্যবহার হয়, কিন্তু ফলাফল মূল ছবির রেজোলিউশনে (সর্বোচ্চ ৪০৯৬px) তৈরি হয়। মডেল একই সেশনে একবার লোড হয়ে দুই টুলে পুনরায় ব্যবহার হয়।","Free BiRefNet-Lite runs in your browser with no paid API or server cost. A smaller copy is used for fast inference, while the result is composited at the original image resolution (up to 4096px). The model is loaded once per session and reused by both tools.")}</p></div>}
         {tool==="image-enhance" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3">
           <p className="text-xs font-extrabold text-slate-800">AI Photo Restore — Real-ESRGAN General v3</p>
-          <p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("আগের Swin2SR মডেলের বদলে ২.৪ MB WebGPU / ৪.৯ MB CPU Real-ESRGAN মডেল ব্যবহার হবে। এটি ঝাপসাভাব, JPEG কমপ্রেশন নয়েজ ও ডিটেইল উন্নত করে; সর্বোচ্চ ৫১২px ইনপুটে কাজ করে ২× আউটপুট দেয়। GPU না থাকলে CPU-তে চলবে; প্রথমবার মডেল ক্যাশ হবে।","Replaces Swin2SR with a 2.4 MB WebGPU / 4.9 MB CPU Real-ESRGAN model. It improves blur, JPEG compression noise and detail; processes images up to 512px and creates a 2× output. Uses CPU if GPU is unavailable; the model is cached after the first load.")}</p>
+          <p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("Real-ESRGAN General v3 দিয়ে ৪× AI restoration করে ২× ছবি তৈরি হয়। GPU আগে চেষ্টা করে; GPU ব্যর্থ হলে CPU-তে যায়। মডেল ও GPU/CPU session একই পেজ সেশনে ক্যাশ থাকে, তাই পরের ছবি দ্রুত চলে। CPU-তে একাধিক thread কেবল ব্রাউজার cross-origin isolated হলে চালু হয়।","Real-ESRGAN General v3 performs 4× AI restoration and creates a 2× image. GPU is tried first, with CPU fallback if GPU fails. Model and GPU/CPU sessions are cached for the page session, so later images run faster. CPU multithreading is enabled only when the browser is cross-origin isolated.")}</p>
         </div>}
         {tool==="image-scan" && <div className="mt-3 space-y-2 rounded-xl bg-cyan-50 p-3"><p className="text-xs leading-5 text-cyan-900">{tr("উন্নত পেজ শনাক্তকরণ, আলো-ছায়া সামঞ্জস্য, পার্সপেক্টিভ সংশোধন ও উচ্চ রেজোলিউশনে স্ক্যান হবে। একসঙ্গে সর্বোচ্চ ৩০টি ছবি একটি PDF-এ যুক্ত হবে।","Enhanced page detection, illumination normalization, perspective correction and high-resolution output. Up to 30 images are combined into one PDF.")}</p><label className="block text-xs font-bold text-slate-700">{tr("স্ক্যানের ধরন","Scan output")}<select value={scanMode} onChange={e=>setScanMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm sm:max-w-xs"><option value="color">{tr("রঙিন — মূল রঙ বজায় রাখুন","Color — preserve original colors")}</option><option value="gray">{tr("গ্রেস্কেল — পরিষ্কার ডকুমেন্ট","Grayscale — clean document")}</option><option value="bw">{tr("সাদা-কালো — লেখার জন্য","Black & white — text focused")}</option></select></label></div>}
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
