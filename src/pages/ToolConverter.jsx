@@ -652,123 +652,88 @@ export default function ToolConverter() {
         setStatus(tr(`${completed}টি ছবি স্ক্যান করে ${completed} পৃষ্ঠার PDF তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।`, `${completed} images scanned into a ${completed}-page PDF. Review and download it.`));
         if (failed.length) setError(tr(`${failed.length}টি ছবি স্ক্যান করা যায়নি: ${failed.slice(0, 3).map(item => item.name + " — " + item.message).join("; ")}`, `${failed.length} image(s) could not be scanned: ${failed.slice(0, 3).map(item => item.name + " — " + item.message).join("; ")}`));
       } else if (tool === "image-enhance") {
-        const { pipeline } = await import("@huggingface/transformers");
-        // Use one balanced lightweight Swin2SR model for predictable download size and faster inference.
-        const modelId = "Xenova/swin2SR-lightweight-x2-64";
-        const modeLabel = tr("AI Enhance মডেল","AI Enhance model");
-        const cacheKey = modelId;
-        let upscaler = imageEnhancerPipelines.get(cacheKey);
-        const reportDownload = (event) => {
-          if (!event) return;
-          const fileName = event.file || event.name || "";
-          const percent = Number(event.progress);
-          if (Number.isFinite(percent) && percent >= 0) {
-            const value = Math.max(0, Math.min(100, percent));
-            setProgress(Math.round(value * 0.45));
-            setStatus(tr(modeLabel + " ডাউনলোড হচ্ছে: " + Math.round(value) + "%", modeLabel + " downloading: " + Math.round(value) + "%"));
-          } else if (event.status === "done") {
-            setProgress(45);
-            setStatus(tr("AI মডেল প্রস্তুত হচ্ছে…","Preparing AI model…"));
-          } else if (event.status === "initiate" || event.status === "download") {
-            setProgress(-1);
-            setStatus(tr("AI মডেলের ফাইল ডাউনলোড হচ্ছে…","Downloading AI model files…"));
-          }
-        };
-        if (!upscaler) {
-          setProgress(-1);
-          setStatus(tr(modeLabel + " মডেল প্রথমবার লোড হচ্ছে…","Loading " + modeLabel + " for the first time…"));
-          const pending = (async () => {
-            if (typeof navigator !== "undefined" && navigator.gpu) {
-              try {
-                return await pipeline("image-to-image", modelId, { device: "webgpu", dtype: "fp16", progress_callback: reportDownload });
-              } catch (gpuError) {
-                setStatus(tr("GPU-তে চালানো যায়নি; দ্রুত CPU মডেল চালু হচ্ছে…","GPU unavailable; switching to CPU…"));
-              }
-            }
-            return await pipeline("image-to-image", modelId, { dtype: "q8", progress_callback: reportDownload });
-          })();
-          imageEnhancerPipelines.set(cacheKey, pending);
-          try {
-            upscaler = await pending;
-            imageEnhancerPipelines.set(cacheKey, upscaler);
-          } catch (modelError) {
-            imageEnhancerPipelines.delete(cacheKey);
-            throw modelError;
-          }
-        }
         const file = files[0];
         const originalUrl = URL.createObjectURL(file); enhanceUrlsRef.current.push(originalUrl);
-        const maxInputSide = 768;
-        setProgress(-1);
-        setStatus(tr("ছবিটি দ্রুত AI প্রসেসিংয়ের জন্য প্রস্তুত করা হচ্ছে…","Preparing image for faster AI processing…"));
-        let inferenceUrl = originalUrl;
-        let resizedInferenceUrl = null;
+        const maxInputSide = 512;
+        setProgress(5);
+        setStatus(tr("দ্রুত Real-ESRGAN AI মডেল প্রস্তুত হচ্ছে…","Preparing the fast Real-ESRGAN AI model…"));
+        let bitmap;
+        let inputCanvas;
+        let ort;
+        let session;
         try {
-          resizedInferenceUrl = await prepareEnhanceInput(file, maxInputSide);
-          if (resizedInferenceUrl) inferenceUrl = resizedInferenceUrl;
-          setStatus(tr("ছবির ডিটেইল AI দিয়ে ২× উন্নত করা হচ্ছে…","AI is enhancing image details at 2×…"));
-          let output;
-          try {
-            output = await upscaler(inferenceUrl);
-          } catch (gpuInferenceError) {
-            if (!navigator.gpu) throw gpuInferenceError;
-            setProgress(-1);
-            setStatus(tr("GPU-তে প্রসেসিং ব্যর্থ; CPU-তে আবার চেষ্টা হচ্ছে…","GPU inference failed; retrying on CPU…"));
-            const cpuPipeline = await pipeline("image-to-image", modelId, { dtype: "q8", progress_callback: reportDownload });
-            imageEnhancerPipelines.set(cacheKey, cpuPipeline);
-            upscaler = cpuPipeline;
-            output = await upscaler(inferenceUrl);
+          bitmap = await createImageBitmap(file);
+          const scale = Math.min(1, maxInputSide / Math.max(bitmap.width, bitmap.height));
+          const inputWidth = Math.max(1, Math.round(bitmap.width * scale));
+          const inputHeight = Math.max(1, Math.round(bitmap.height * scale));
+          inputCanvas = document.createElement("canvas");
+          inputCanvas.width = inputWidth; inputCanvas.height = inputHeight;
+          const inputContext = inputCanvas.getContext("2d", { willReadFrequently: true });
+          if (!inputContext) throw new Error("Could not prepare image for AI enhancement.");
+          inputContext.drawImage(bitmap, 0, 0, inputWidth, inputHeight);
+          const pixels = inputContext.getImageData(0, 0, inputWidth, inputHeight).data;
+          const planar = new Float32Array(3 * inputWidth * inputHeight);
+          const planeSize = inputWidth * inputHeight;
+          for (let i = 0; i < planeSize; i++) {
+            const p = i * 4;
+            planar[i] = pixels[p] / 255;
+            planar[planeSize + i] = pixels[p + 1] / 255;
+            planar[planeSize * 2 + i] = pixels[p + 2] / 255;
           }
-          if (!output?.data || !output.width || !output.height || output.width <= 0 || output.height <= 0) {
-            throw new Error(tr("AI মডেল সঠিক ছবি তৈরি করতে পারেনি। আবার চেষ্টা করুন।","The AI model did not return a valid enhanced image. Please try again."));
-          }
-          const inputBitmap = await createImageBitmap(file);
+          setProgress(18);
+          setStatus(tr("ছোট Real-ESRGAN মডেল লোড হচ্ছে (প্রথমবার ২–৫ MB)…","Loading the compact Real-ESRGAN model (about 2–5 MB on first use)…"));
+          const modelBase = "https://huggingface.co/vlad-grig/realesr-general-x4v3-onnx/resolve/main/onnx/";
           try {
-            const sampleCanvas = document.createElement("canvas");
-            sampleCanvas.width = 32; sampleCanvas.height = 32;
-            const sampleContext = sampleCanvas.getContext("2d", { willReadFrequently: true });
-            if (!sampleContext) throw new Error("Could not validate AI output.");
-            sampleContext.drawImage(inputBitmap, 0, 0, 32, 32);
-            const before = sampleContext.getImageData(0, 0, 32, 32).data;
-            const outputCanvas = document.createElement("canvas");
-            outputCanvas.width = 32; outputCanvas.height = 32;
-            const previewPixels = new Uint8ClampedArray(32 * 32 * 4);
-            for (let p = 0, q = 0; p < 32 * 32; p++, q += output.channels) {
-              previewPixels[p * 4] = output.data[q];
-              previewPixels[p * 4 + 1] = output.data[q + 1];
-              previewPixels[p * 4 + 2] = output.data[q + 2];
-              previewPixels[p * 4 + 3] = output.channels > 3 ? output.data[q + 3] : 255;
-            }
-            const outputContext = outputCanvas.getContext("2d", { willReadFrequently: true });
-            if (!outputContext) throw new Error("Could not validate AI output.");
-            outputContext.putImageData(new ImageData(previewPixels, 32, 32), 0, 0);
-            const after = outputContext.getImageData(0, 0, 32, 32).data;
-            let difference = 0;
-            for (let p = 0; p < before.length; p += 4) difference += Math.abs(before[p] - after[p]) + Math.abs(before[p + 1] - after[p + 1]) + Math.abs(before[p + 2] - after[p + 2]);
-            sampleCanvas.width = 0; outputCanvas.width = 0;
-            if (difference / (32 * 32 * 3) < 0.15) throw new Error(tr("AI ফলাফল মূল ছবির মতোই এসেছে। মডেলটি আবার লোড করে চেষ্টা করুন।","AI output is effectively identical to the original. Reload the model and try again."));
-          } finally { inputBitmap.close?.(); }
+            ort = await import("onnxruntime-web/webgpu");
+            session = await ort.InferenceSession.create(modelBase + "model_fp16.onnx", { executionProviders: ["webgpu"] });
+          } catch (gpuError) {
+            console.warn("Real-ESRGAN WebGPU unavailable; falling back to WASM.", gpuError);
+            ort = await import("onnxruntime-web");
+            ort.env.wasm.numThreads = 1;
+            session = await ort.InferenceSession.create(modelBase + "model.onnx", { executionProviders: ["wasm"] });
+          }
+          setProgress(35);
+          setStatus(tr("AI ছবির ঝাপসাভাব ও কমপ্রেশন নয়েজ ঠিক করছে…","AI is restoring blur and compression noise…"));
+          const inputTensor = new ort.Tensor("float32", planar, [1, 3, inputHeight, inputWidth]);
+          const outputs = await session.run({ input: inputTensor });
+          const output = outputs.output || outputs[Object.keys(outputs)[0]];
+          if (!output?.data || !output.dims?.[2] || !output.dims?.[3]) {
+            throw new Error(tr("AI মডেল সঠিক ফলাফল দেয়নি। আবার চেষ্টা করুন।","The AI model returned an invalid result. Please try again."));
+          }
+          const outputHeight = output.dims[2], outputWidth = output.dims[3];
+          const fullCanvas = document.createElement("canvas");
+          fullCanvas.width = outputWidth; fullCanvas.height = outputHeight;
+          const fullContext = fullCanvas.getContext("2d");
+          if (!fullContext) throw new Error("Could not create the enhanced image.");
+          const rgba = new Uint8ClampedArray(outputWidth * outputHeight * 4);
+          for (let i = 0; i < outputWidth * outputHeight; i++) {
+            rgba[i * 4] = Math.round(Math.max(0, Math.min(1, output.data[i])) * 255);
+            rgba[i * 4 + 1] = Math.round(Math.max(0, Math.min(1, output.data[outputWidth * outputHeight + i])) * 255);
+            rgba[i * 4 + 2] = Math.round(Math.max(0, Math.min(1, output.data[2 * outputWidth * outputHeight + i])) * 255);
+            rgba[i * 4 + 3] = 255;
+          }
+          fullContext.putImageData(new ImageData(rgba, outputWidth, outputHeight), 0, 0);
           setProgress(78);
-          setStatus(tr("উন্নত ছবির রেজোলিউশন ও রঙ সংরক্ষণ করা হচ্ছে…","Saving enhanced resolution and image details…"));
+          setStatus(tr("উন্নত ছবির ২× সংস্করণ তৈরি হচ্ছে…","Creating the enhanced 2× image…"));
           const canvas = document.createElement("canvas");
-          canvas.width = output.width; canvas.height = output.height;
+          canvas.width = inputWidth * 2; canvas.height = inputHeight * 2;
           const ctx = canvas.getContext("2d");
-          if (!ctx) throw new Error("Could not create enhancement canvas.");
-          const rgba = new Uint8ClampedArray(output.width * output.height * 4);
-          for (let px = 0, src = 0; px < output.width * output.height; px++, src += output.channels) {
-            const dst = px * 4;
-            rgba[dst] = output.data[src]; rgba[dst + 1] = output.data[src + 1]; rgba[dst + 2] = output.data[src + 2]; rgba[dst + 3] = output.channels > 3 ? output.data[src + 3] : 255;
-          }
-          ctx.putImageData(new ImageData(rgba, output.width, output.height), 0, 0);
+          if (!ctx) throw new Error("Could not create the final image.");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(fullCanvas, 0, 0, canvas.width, canvas.height);
+          fullCanvas.width = 0; fullCanvas.height = 0;
           const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("AI image could not be exported.")), "image/png"));
           canvas.width = 0; canvas.height = 0;
           const resultUrl = URL.createObjectURL(blob); enhanceUrlsRef.current.push(resultUrl);
           setProgress(96);
-          setEnhanceResults([{ name: safeName(file.name) + "-enhanced.png", originalUrl, resultUrl, blob, width: output.width, height: output.height }]);
+          setEnhanceResults([{ name: safeName(file.name) + "-enhanced.png", originalUrl, resultUrl, blob, width: inputWidth * 2, height: inputHeight * 2 }]);
           setProgress(100);
-          setStatus(tr("AI সুপার রেজোলিউশন সম্পন্ন হয়েছে — ছবির ডিটেইল উন্নত ও রেজোলিউশন ২× করা হয়েছে।","AI super-resolution complete — image details enhanced and resolution increased 2×."));
+          setStatus(tr("Real-ESRGAN এনহান্স সম্পন্ন — ঝাপসাভাব ও কমপ্রেশন নয়েজ কমিয়ে ২× ছবি তৈরি হয়েছে।","Real-ESRGAN enhancement complete — blur and compression noise reduced and a 2× image created."));
         } finally {
-          if (resizedInferenceUrl) URL.revokeObjectURL(resizedInferenceUrl);
+          if (session) await session.release?.();
+          bitmap?.close?.();
+          if (inputCanvas) { inputCanvas.width = 0; inputCanvas.height = 0; }
         }
       } else if (mode === "image") {
         for (let i=0; i<files.length; i++) {
@@ -857,8 +822,8 @@ export default function ToolConverter() {
         </div>}
         {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("দ্রুত AI প্রসেসিং: GPU + FP16 / CPU + Quantized","Fast AI processing: GPU + FP16 / CPU + Quantized")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("ফ্রি BiRefNet-Lite মডেল আপনার ব্রাউজারেই চলে—কোনো পেইড API বা সার্ভার খরচ নেই। দ্রুত AI বিশ্লেষণের জন্য ছবির ছোট কপি ব্যবহার হয়, কিন্তু ফলাফল মূল ছবির রেজোলিউশনে (সর্বোচ্চ ৪০৯৬px) তৈরি হয়। মডেল একই সেশনে একবার লোড হয়ে দুই টুলে পুনরায় ব্যবহার হয়।","Free BiRefNet-Lite runs in your browser with no paid API or server cost. A smaller copy is used for fast inference, while the result is composited at the original image resolution (up to 4096px). The model is loaded once per session and reused by both tools.")}</p></div>}
         {tool==="image-enhance" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3">
-          <p className="text-xs font-extrabold text-slate-800">AI Super Resolution — Swin2SR Lightweight 2×</p>
-          <p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("একটি মাত্র Lightweight AI মডেল ব্যবহার হবে—গতি ও ছবির ডিটেইলের মধ্যে ভারসাম্য রাখতে। দ্রুত প্রসেসিংয়ের জন্য AI সর্বোচ্চ ৭৬৮px ইনপুটে কাজ করবে এবং ২× আউটপুট তৈরি করবে। প্রথমবার মডেল ডাউনলোড হবে; পরেরবার ব্রাউজার ক্যাশ থেকে দ্রুত চালু হবে।","One Lightweight AI model is used to balance speed and image detail. For faster processing, AI works on an input capped at 768px and creates a 2× output. The model downloads once; later runs can reuse the browser cache.")}</p>
+          <p className="text-xs font-extrabold text-slate-800">AI Photo Restore — Real-ESRGAN General v3</p>
+          <p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("আগের Swin2SR মডেলের বদলে ২.৪ MB WebGPU / ৪.৯ MB CPU Real-ESRGAN মডেল ব্যবহার হবে। এটি ঝাপসাভাব, JPEG কমপ্রেশন নয়েজ ও ডিটেইল উন্নত করে; সর্বোচ্চ ৫১২px ইনপুটে কাজ করে ২× আউটপুট দেয়। GPU না থাকলে CPU-তে চলবে; প্রথমবার মডেল ক্যাশ হবে।","One Lightweight AI model is used to balance speed and image detail. For faster processing, AI works on an input capped at 768px and creates a 2× output. The model downloads once; later runs can reuse the browser cache.")}</p>
         </div>}
         {tool==="image-scan" && <div className="mt-3 space-y-2 rounded-xl bg-cyan-50 p-3"><p className="text-xs leading-5 text-cyan-900">{tr("উন্নত পেজ শনাক্তকরণ, আলো-ছায়া সামঞ্জস্য, পার্সপেক্টিভ সংশোধন ও উচ্চ রেজোলিউশনে স্ক্যান হবে। একসঙ্গে সর্বোচ্চ ৩০টি ছবি একটি PDF-এ যুক্ত হবে।","Enhanced page detection, illumination normalization, perspective correction and high-resolution output. Up to 30 images are combined into one PDF.")}</p><label className="block text-xs font-bold text-slate-700">{tr("স্ক্যানের ধরন","Scan output")}<select value={scanMode} onChange={e=>setScanMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm sm:max-w-xs"><option value="color">{tr("রঙিন — মূল রঙ বজায় রাখুন","Color — preserve original colors")}</option><option value="gray">{tr("গ্রেস্কেল — পরিষ্কার ডকুমেন্ট","Grayscale — clean document")}</option><option value="bw">{tr("সাদা-কালো — লেখার জন্য","Black & white — text focused")}</option></select></label></div>}
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
