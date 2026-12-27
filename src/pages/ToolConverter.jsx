@@ -272,27 +272,53 @@ function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, re
     return () => URL.revokeObjectURL(url);
   }, [file]);
   const comparing = Boolean(resultUrl && onCompareChange);
-  return <div className="absolute inset-0 bg-slate-950">
+  const stopCompareEvent = event => event.stopPropagation();
+
+  return <div className="absolute inset-0 isolate overflow-hidden bg-slate-950">
     {comparing ? <>
-      <img src={src} alt={tr("মূল ছবি","Original image")} className="absolute inset-0 h-full w-full object-contain"/>
-      <div className="absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - comparePosition}% 0 0)` }}>
-        <img src={resultUrl} alt={tr("উন্নত ছবি","Enhanced image")} className="h-full w-full object-contain"/>
+      <img src={src} alt={tr("মূল ছবি","Original image")} draggable="false" className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain"/>
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - comparePosition}% 0 0)` }}>
+        <img src={resultUrl} alt={tr("প্রসেস করা ছবি","Processed image")} draggable="false" className="h-full w-full select-none object-contain"/>
       </div>
+
       <div className="pointer-events-none absolute inset-y-0 z-10" style={{ left: `${comparePosition}%` }}>
-        <div className="h-full w-0.5 -translate-x-1/2 bg-white shadow-[0_0_8px_rgba(0,0,0,.8)]"/>
-        <div className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-brand-700 text-white shadow-lg">↔</div>
+        <div className="absolute inset-y-0 left-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_0_1px_rgba(15,23,42,.25),0_0_12px_rgba(0,0,0,.75)]"/>
+        <div className="absolute left-0 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-brand-700 text-white shadow-[0_4px_18px_rgba(0,0,0,.45)]">
+          <span className="text-lg font-black leading-none">↔</span>
+        </div>
       </div>
-      <div className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-bold text-white">{compareAfterLabel || tr("ENHANCED","ENHANCED")}</div>
-      <div className="absolute right-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-bold text-white">{compareBeforeLabel || tr("ORIGINAL","ORIGINAL")}</div>
-      <input aria-label={tr("মূল ও প্রসেস করা ছবি তুলনা করুন","Compare original and processed image")} type="range" min="0" max="100" value={comparePosition} onChange={e=>onCompareChange(Number(e.target.value))} onPointerDown={e=>e.stopPropagation()} onClick={e=>e.stopPropagation()} className="absolute inset-x-4 bottom-16 z-20 h-8 w-[calc(100%-2rem)] cursor-ew-resize accent-violet-500"/>
-    </> : <img src={resultUrl || src} alt={resultUrl ? resultLabel : tr("আপলোড করা ছবির প্রিভিউ", "Uploaded image preview")} className="h-full w-full object-contain"/>}
-    <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 bg-slate-950/85 px-3 py-2.5 text-left text-white" onClick={event=>event.stopPropagation()}>
-      <div className="min-w-0"><p className="truncate text-xs font-bold">{resultUrl ? resultName : file.name}</p><p className="text-[10px] text-white/75">{resultUrl ? (comparing ? tr("স্লাইডার টেনে মূল ও প্রসেস করা ছবি তুলনা করুন","Drag the slider to compare the original and processed image") : resultLabel) : (file.size/1048576).toFixed(2)+" MB"}</p></div>
-      <div className="flex shrink-0 gap-2">{resultUrl && resultBlob && <button type="button" onClick={()=>saveBlob(resultBlob,resultName)} className="min-h-9 rounded-lg bg-emerald-500 px-3 text-xs font-bold">{tr("ডাউনলোড","Download")}</button>}<button type="button" onClick={onReplace} className="min-h-9 rounded-lg bg-white/15 px-3 text-xs font-bold">{tr("পরিবর্তন", "Change")}</button><button type="button" onClick={onRemove} aria-label={tr("ছবি সরান", "Remove image")} className="grid h-9 w-9 place-items-center rounded-lg bg-white/15"><X size={16}/></button></div>
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-between p-3">
+        <span className="rounded-full border border-white/20 bg-slate-950/75 px-3 py-1.5 text-[10px] font-extrabold tracking-wider text-white shadow-lg backdrop-blur-sm">{compareAfterLabel || tr("প্রসেস করা","PROCESSED")}</span>
+        <span className="rounded-full border border-white/20 bg-slate-950/75 px-3 py-1.5 text-[10px] font-extrabold tracking-wider text-white shadow-lg backdrop-blur-sm">{compareBeforeLabel || tr("মূল ছবি","ORIGINAL")}</span>
+      </div>
+
+      <input
+        aria-label={tr("স্লাইডার ডানে-বামে টেনে মূল ও ফলাফলের ছবি তুলনা করুন","Drag left or right anywhere on the image to compare original and result")}
+        aria-valuetext={`${comparePosition}% ${tr("প্রসেস করা ছবি দেখা যাচ্ছে","processed image revealed")}`}
+        type="range" min="0" max="100" step="1" value={comparePosition}
+        onChange={event => onCompareChange(Number(event.target.value))}
+        onPointerDown={stopCompareEvent} onClick={stopCompareEvent} onKeyDown={stopCompareEvent}
+        className="absolute inset-0 z-20 h-full w-full cursor-ew-resize opacity-0 [touch-action:pan-y]"
+      />
+      <div className="pointer-events-none absolute bottom-16 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-slate-950/70 px-3 py-1.5 text-[10px] font-semibold text-white/90 shadow-lg backdrop-blur-sm">
+        {tr("ছবির যেকোনো জায়গায় টেনে তুলনা করুন","Drag anywhere on the image to compare")}
+      </div>
+    </> : <img src={resultUrl || src} alt={resultUrl ? resultLabel : tr("আপলোড করা ছবির প্রিভিউ", "Uploaded image preview")} draggable="false" className="h-full w-full select-none object-contain"/>}
+
+    <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 border-t border-white/10 bg-slate-950/90 px-3 py-2.5 text-left text-white backdrop-blur-md" onClick={stopCompareEvent}>
+      <div className="min-w-0">
+        <p className="truncate text-xs font-bold">{resultUrl ? resultName : file.name}</p>
+        <p className="text-[10px] text-white/70">{resultUrl ? (comparing ? tr("স্লাইডার টেনে Original ও ফলাফল পাশাপাশি তুলনা করুন","Drag the slider to compare the original and result") : resultLabel) : (file.size/1048576).toFixed(2)+" MB"}</p>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        {resultUrl && resultBlob && <button type="button" onClick={()=>saveBlob(resultBlob,resultName)} className="min-h-10 rounded-lg bg-emerald-500 px-3.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-400">{tr("ডাউনলোড","Download")}</button>}
+        <button type="button" onClick={onReplace} className="min-h-10 rounded-lg bg-white/15 px-3 text-xs font-bold text-white transition hover:bg-white/25">{tr("পরিবর্তন", "Change")}</button>
+        <button type="button" onClick={onRemove} aria-label={tr("ছবি সরান", "Remove image")} className="grid h-10 w-10 place-items-center rounded-lg bg-white/15 text-white transition hover:bg-rose-500"><X size={16}/></button>
+      </div>
     </div>
   </div>;
 }
-
 function ResultPreview({ item, tr }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
