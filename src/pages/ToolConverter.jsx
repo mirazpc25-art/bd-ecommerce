@@ -361,7 +361,6 @@ export default function ToolConverter() {
   const passportUrlsRef = useRef([]);
   const backgroundUrlsRef = useRef([]);
   const [enhanceResults, setEnhanceResults] = useState([]);
-  const [enhanceQuality, setEnhanceQuality] = useState("fast");
   const enhanceUrlsRef = useRef([]);
   const [width, setWidth] = useState("1200");
   const [height, setHeight] = useState("");
@@ -654,11 +653,9 @@ export default function ToolConverter() {
         if (failed.length) setError(tr(`${failed.length}টি ছবি স্ক্যান করা যায়নি: ${failed.slice(0, 3).map(item => item.name + " — " + item.message).join("; ")}`, `${failed.length} image(s) could not be scanned: ${failed.slice(0, 3).map(item => item.name + " — " + item.message).join("; ")}`));
       } else if (tool === "image-enhance") {
         const { pipeline } = await import("@huggingface/transformers");
-        // Keep the small, genuine Swin2SR x2 model as the fast default.
-        const modelId = enhanceQuality === "fast"
-          ? "Xenova/swin2SR-lightweight-x2-64"
-          : "Xenova/swin2SR-classical-sr-x2-64";
-        const modeLabel = enhanceQuality === "fast" ? tr("দ্রুত Swin2SR মডেল","Fast Swin2SR model") : tr("উচ্চমানের Swin2SR মডেল","High-quality Swin2SR model");
+        // Use one balanced lightweight Swin2SR model for predictable download size and faster inference.
+        const modelId = "Xenova/swin2SR-lightweight-x2-64";
+        const modeLabel = tr("AI Enhance মডেল","AI Enhance model");
         const cacheKey = modelId;
         let upscaler = imageEnhancerPipelines.get(cacheKey);
         const reportDownload = (event) => {
@@ -701,7 +698,7 @@ export default function ToolConverter() {
         }
         const file = files[0];
         const originalUrl = URL.createObjectURL(file); enhanceUrlsRef.current.push(originalUrl);
-        const maxInputSide = enhanceQuality === "fast" ? 768 : 1024;
+        const maxInputSide = 768;
         setProgress(-1);
         setStatus(tr("ছবিটি দ্রুত AI প্রসেসিংয়ের জন্য প্রস্তুত করা হচ্ছে…","Preparing image for faster AI processing…"));
         let inferenceUrl = originalUrl;
@@ -860,15 +857,8 @@ export default function ToolConverter() {
         </div>}
         {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("দ্রুত AI প্রসেসিং: GPU + FP16 / CPU + Quantized","Fast AI processing: GPU + FP16 / CPU + Quantized")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("ফ্রি BiRefNet-Lite মডেল আপনার ব্রাউজারেই চলে—কোনো পেইড API বা সার্ভার খরচ নেই। দ্রুত AI বিশ্লেষণের জন্য ছবির ছোট কপি ব্যবহার হয়, কিন্তু ফলাফল মূল ছবির রেজোলিউশনে (সর্বোচ্চ ৪০৯৬px) তৈরি হয়। মডেল একই সেশনে একবার লোড হয়ে দুই টুলে পুনরায় ব্যবহার হয়।","Free BiRefNet-Lite runs in your browser with no paid API or server cost. A smaller copy is used for fast inference, while the result is composited at the original image resolution (up to 4096px). The model is loaded once per session and reused by both tools.")}</p></div>}
         {tool==="image-enhance" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3">
-          <p className="text-xs font-extrabold text-slate-800">AI Super Resolution — Swin2SR 2×</p>
-          <label className="mt-3 block text-xs font-bold text-slate-700">{tr("এনহান্স কোয়ালিটি নির্বাচন করুন","Choose enhancement quality")}
-            <select value={enhanceQuality} onChange={e=>setEnhanceQuality(e.target.value)} disabled={busy} className="mt-1.5 min-h-11 w-full rounded-xl border border-violet-200 bg-white px-3 text-sm sm:max-w-sm">
-              <option value="fast">{tr("দ্রুত — ছোট AI মডেল, কম ডেটা","Fast — smaller AI model, less data")}</option>
-              <option value="quality">{tr("উচ্চমান — বড় AI মডেল, বেশি ডিটেইল","High quality — larger AI model, more detail")}</option>
-            </select>
-          </label>
-          <p className="mt-2 text-[11px] leading-5 text-slate-600">{enhanceQuality==="fast" ? tr("দ্রুত মোডে ছোট Swin2SR Lightweight মডেল ব্যবহার হবে। প্রথমবার তুলনামূলক কম ডেটা লাগবে; ২× রেজোলিউশন বাড়াবে।","Fast mode uses the smaller Swin2SR Lightweight model. It needs comparatively less data on first use and upscales 2×.") : tr("উচ্চমান মোডে Classical Swin2SR মডেল ব্যবহার হবে, যা বেশি ডিটেইল পুনরুদ্ধারের জন্য তৈরি। প্রথমবার বেশি ডেটা লাগবে।","High-quality mode uses the larger Classical Swin2SR model, designed for more detailed reconstruction. It requires more data on first use.")}</p>
-          <p className="mt-1 text-[10px] text-slate-500">{tr("প্রতিটি মোডের মডেল প্রথমবার আলাদাভাবে ডাউনলোড হবে; পরে ব্রাউজারে ক্যাশ থাকলে পুনরায় ডাউনলোড লাগবে না।","Each mode downloads its model separately the first time; later runs can reuse the browser cache.")}</p>
+          <p className="text-xs font-extrabold text-slate-800">AI Super Resolution — Swin2SR Lightweight 2×</p>
+          <p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("একটি মাত্র Lightweight AI মডেল ব্যবহার হবে—গতি ও ছবির ডিটেইলের মধ্যে ভারসাম্য রাখতে। দ্রুত প্রসেসিংয়ের জন্য AI সর্বোচ্চ ৭৬৮px ইনপুটে কাজ করবে এবং ২× আউটপুট তৈরি করবে। প্রথমবার মডেল ডাউনলোড হবে; পরেরবার ব্রাউজার ক্যাশ থেকে দ্রুত চালু হবে।","One Lightweight AI model is used to balance speed and image detail. For faster processing, AI works on an input capped at 768px and creates a 2× output. The model downloads once; later runs can reuse the browser cache.")}</p>
         </div>}
         {tool==="image-scan" && <div className="mt-3 space-y-2 rounded-xl bg-cyan-50 p-3"><p className="text-xs leading-5 text-cyan-900">{tr("উন্নত পেজ শনাক্তকরণ, আলো-ছায়া সামঞ্জস্য, পার্সপেক্টিভ সংশোধন ও উচ্চ রেজোলিউশনে স্ক্যান হবে। একসঙ্গে সর্বোচ্চ ৩০টি ছবি একটি PDF-এ যুক্ত হবে।","Enhanced page detection, illumination normalization, perspective correction and high-resolution output. Up to 30 images are combined into one PDF.")}</p><label className="block text-xs font-bold text-slate-700">{tr("স্ক্যানের ধরন","Scan output")}<select value={scanMode} onChange={e=>setScanMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm sm:max-w-xs"><option value="color">{tr("রঙিন — মূল রঙ বজায় রাখুন","Color — preserve original colors")}</option><option value="gray">{tr("গ্রেস্কেল — পরিষ্কার ডকুমেন্ট","Grayscale — clean document")}</option><option value="bw">{tr("সাদা-কালো — লেখার জন্য","Black & white — text focused")}</option></select></label></div>}
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
