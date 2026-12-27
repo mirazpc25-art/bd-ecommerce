@@ -278,7 +278,9 @@ function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, re
     {comparing ? <>
       <img src={src} alt={tr("মূল ছবি","Original image")} draggable="false" className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain"/>
       <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - comparePosition}% 0 0)` }}>
-        <img src={resultUrl} alt={tr("প্রসেস করা ছবি","Processed image")} draggable="false" className="h-full w-full select-none object-contain"/>
+        {/* Transparent pixels must reveal a checkerboard, never the original photo underneath. */}
+        <div aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: "#e5e7eb", backgroundImage: "linear-gradient(45deg,#cbd5e1 25%,transparent 25%),linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd5e1 75%),linear-gradient(-45deg,transparent 75%,#cbd5e1 75%)", backgroundSize: "24px 24px", backgroundPosition: "0 0,0 12px,12px -12px,-12px 0" }}/>
+        <img src={resultUrl} alt={tr("প্রসেস করা ছবি","Processed image")} draggable="false" className="relative h-full w-full select-none object-contain"/>
       </div>
 
       <div className="pointer-events-none absolute inset-y-0 z-10" style={{ left: `${comparePosition}%` }}>
