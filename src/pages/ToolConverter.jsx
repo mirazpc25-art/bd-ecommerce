@@ -53,7 +53,7 @@ async function loadBackgroundOnnx(tr, setStatus, setProgress, forceCpu = false) 
           if (done) break;
           chunks.push(value);
           loaded += value.byteLength;
-          if (total) { const percent = Math.round(loaded / total * 100); setStatus(tr(`AI মডেল ডাউনলোড: ${percent}%`, `Downloading AI model: ${percent}%`)); setProgress(Math.round(percent * 0.65); }
+          if (total) { const percent = Math.round(loaded / total * 100); setStatus(tr(`AI মডেল ডাউনলোড: ${percent}%`, `Downloading AI model: ${percent}%`)); setProgress(Math.round(percent * 0.65)); }
           else setStatus(tr(`AI মডেল ডাউনলোড: ${(loaded / 1048576).toFixed(0)} MB`, `Downloading AI model: ${(loaded / 1048576).toFixed(0)} MB`));
         }
         modelBytes = new Uint8Array(loaded);
