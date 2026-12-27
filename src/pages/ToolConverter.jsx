@@ -16,10 +16,10 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 let backgroundAiPromise = null;
 let backgroundOnnxPromise = null;
 let backgroundOnnxRuntime = null;
-async function loadBackgroundOnnx(tr, setStatus) {
+async function loadBackgroundOnnx(tr, setStatus, forceCpu = false) {
   if (!backgroundOnnxPromise) {
     backgroundOnnxPromise = (async () => {
-      const hasGpu = !!(typeof navigator !== "undefined" && navigator.gpu);
+      const hasGpu = !forceCpu && !!(typeof navigator !== "undefined" && navigator.gpu);
       let ort;
       let device = "wasm";
       let size = 512;
@@ -415,16 +415,20 @@ async function createFullResolutionCutout(file, mask) {
       maskPixels.data[p] = mask.data[i]; maskPixels.data[p + 1] = mask.data[i]; maskPixels.data[p + 2] = mask.data[i]; maskPixels.data[p + 3] = 255;
     }
     maskContext.putImageData(maskPixels, 0, 0);
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = "high";
-    context.drawImage(maskCanvas, 0, 0, width, height);
-    const resizedMask = context.getImageData(0, 0, width, height);
+    const resizedMaskCanvas = document.createElement("canvas");
+    resizedMaskCanvas.width = width; resizedMaskCanvas.height = height;
+    const resizedMaskContext = resizedMaskCanvas.getContext("2d", { willReadFrequently: true });
+    if (!resizedMaskContext) throw new Error("Could not resize the AI mask.");
+    resizedMaskContext.imageSmoothingEnabled = true;
+    resizedMaskContext.imageSmoothingQuality = "high";
+    resizedMaskContext.drawImage(maskCanvas, 0, 0, width, height);
+    const resizedMask = resizedMaskContext.getImageData(0, 0, width, height);
     const pixels = context.getImageData(0, 0, width, height);
     for (let i = 0, p = 0; i < width * height; i++, p += 4) {
       const alpha = Math.max(0, Math.min(255, resizedMask.data[p]));
       pixels.data[p + 3] = alpha < 22 ? 0 : alpha;
     }
-    maskCanvas.width = 0; maskCanvas.height = 0;
+    maskCanvas.width = 0; maskCanvas.height = 0; resizedMaskCanvas.width = 0; resizedMaskCanvas.height = 0;
     context.putImageData(pixels, 0, 0);
     return canvas;
   } catch (error) {
@@ -596,7 +600,7 @@ export default function ToolConverter() {
       } else if (mode === "background") {
         // Prefer the higher-detail 768px WebGPU BiRefNet Lite export; fall back to 512px WASM.
         setProgress(-1); setStatus(tr("AI মডেল প্রস্তুত হচ্ছে…","Preparing AI model…"));
-        let ai = await loadBackgroundOnnx(tr, setStatus);
+        let ai = await loadBackgroundOnnx(tr, setStatus, true);
         let completed = 0;
         const failed = [];
         const results = [];
