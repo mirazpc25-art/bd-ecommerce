@@ -795,7 +795,7 @@ export default function ToolConverter() {
             <p className="mb-3 truncate text-xs font-bold text-slate-600">{item.name}</p>
             <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(45deg,#e5e7eb_25%,transparent_25%),linear-gradient(-45deg,#e5e7eb_25%,transparent_25%),linear-gradient(45deg,transparent_75%,#e5e7eb_75%),linear-gradient(-45deg,transparent_75%,#e5e7eb_75%)] bg-[length:20px_20px] bg-[position:0_0,0_10px,10px_-10px,-10px_0px] sm:aspect-[16/10]">
               <img src={item.resultUrl} alt={tr("এনহান্স করা ছবি","Enhanced image")} className="absolute inset-0 h-full w-full object-contain"/>
-              <div className="absolute inset-y-0 left-0 overflow-hidden" style={{width:comparePosition+"%"}}>
+              <div className="absolute inset-0 overflow-hidden" style={{clipPath:`inset(0 ${100-comparePosition}% 0 0)`}}>
                 <img src={item.originalUrl} alt={tr("মূল ছবি","Original image")} className="absolute inset-0 h-full w-full object-contain"/>
               </div>
               <div className="pointer-events-none absolute inset-y-0" style={{left:comparePosition+"%"}}>
