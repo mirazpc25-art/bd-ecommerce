@@ -685,7 +685,18 @@ export default function ToolConverter() {
         const originalUrl = URL.createObjectURL(file); enhanceUrlsRef.current.push(originalUrl);
         setProgress(-1);
         setStatus(tr("ছবির আসল ডিটেইল বিশ্লেষণ করে AI দিয়ে ২× উন্নত করা হচ্ছে…","AI is analysing image details and performing 2× super-resolution…"));
-        const output = await upscaler(originalUrl);
+        let output;
+        try {
+          output = await upscaler(originalUrl);
+        } catch (gpuInferenceError) {
+          if (!navigator.gpu) throw gpuInferenceError;
+          setProgress(-1);
+          setStatus(tr("GPU-তে প্রসেসিং ব্যর্থ; CPU-তে আবার চেষ্টা হচ্ছে…","GPU inference failed; retrying on CPU…"));
+          const cpuPipeline = await pipeline("image-to-image", modelId, { dtype: "q8", progress_callback: reportDownload });
+          imageEnhancerPipelines.set(cacheKey, cpuPipeline);
+          upscaler = cpuPipeline;
+          output = await upscaler(originalUrl);
+        }
         if (!output?.data || !output.width || !output.height || output.width <= 0 || output.height <= 0) {
           throw new Error(tr("AI মডেল সঠিক ছবি তৈরি করতে পারেনি। আবার চেষ্টা করুন।","The AI model did not return a valid enhanced image. Please try again."));
         }
