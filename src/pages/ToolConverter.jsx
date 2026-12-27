@@ -871,7 +871,7 @@ export default function ToolConverter() {
               </div>
               <span className="absolute left-3 top-3 rounded-lg bg-slate-950/70 px-2.5 py-1.5 text-[11px] font-bold text-white">{tr("আগের ছবি","Before")}</span>
               <span className="absolute right-3 top-3 rounded-lg bg-violet-700/90 px-2.5 py-1.5 text-[11px] font-bold text-white">{tr("AI এনহান্স","Enhanced")}</span>
-              <input type="range" min="0" max="100" value={comparePosition} onChange={e=>setComparePosition(Number(e.target.value))} aria-label={tr("আগের ও পরের ছবি তুলনা করুন","Compare before and after")} className="absolute inset-x-0 bottom-0 z-20 h-10 w-full cursor-ew-resize opacity-0"/>
+              <input type="range" min="0" max="100" value={comparePosition} onChange={e=>setComparePosition(Number(e.target.value))} aria-label={tr("আগের ও পরের ছবি তুলনা করুন","Compare before and after")} className="absolute inset-0 z-20 h-full w-full cursor-ew-resize opacity-0 touch-pan-y"/>
             </div>
             <p className="mt-2 text-center text-[11px] text-slate-500">{tr("স্লাইডার টেনে আগের ও এনহান্স করা ছবি তুলনা করুন","Drag the slider to compare the original and enhanced image")}</p>
             <p className="mt-2 text-[11px] text-slate-500">{item.width} × {item.height} px · 2× {tr("রেজোলিউশন","resolution")}</p>
