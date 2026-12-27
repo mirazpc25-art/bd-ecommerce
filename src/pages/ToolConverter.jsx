@@ -44,6 +44,19 @@ async function getBackgroundAI(tr, setStatus, forceCpu = false) {
 
 const imageEnhancerPipelines = new Map();
 
+// WebGPU can occasionally leave inference pending forever on unsupported drivers.
+// Bound the wait so the existing WASM fallback can take over.
+function runEnhanceWithTimeout(session, feeds, timeoutMs = 45000) {
+  let timer;
+  const inference = session.run(feeds);
+  return Promise.race([
+    inference,
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("GPU inference timed out after 45 seconds.")), timeoutMs);
+    })
+  ]).finally(() => clearTimeout(timer));
+}
+
 async function getEnhanceSession(provider) {
   const cacheKey = "realesr-general-x4v3-" + provider;
   if (!imageEnhancerPipelines.has(cacheKey)) {
@@ -729,7 +742,7 @@ export default function ToolConverter() {
             setProgress(30);
             setStatus(tr("GPU দিয়ে ছবির ডিটেইল ও নয়েজ উন্নত হচ্ছে…","Restoring image detail and noise with GPU…"));
             const tensor = new runtime.ort.Tensor("float32", prepared.data, [1, 3, prepared.height, prepared.width]);
-            outputs = await runtime.session.run({ input: tensor });
+            outputs = await runEnhanceWithTimeout(runtime.session, { input: tensor }, 45000);
           } catch (gpuError) {
             console.warn("Real-ESRGAN WebGPU unavailable or inference failed; retrying with WASM.", gpuError);
             const gpuKey = "realesr-general-x4v3-webgpu";
