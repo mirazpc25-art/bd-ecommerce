@@ -15,7 +15,6 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 let backgroundAiPromise = null;
 let backgroundOnnxPromise = null;
-let backgroundOnnxRuntime = null;
 async function loadBackgroundOnnx(tr, setStatus, forceCpu = false) {
   if (!backgroundOnnxPromise) {
     backgroundOnnxPromise = (async () => {
@@ -78,7 +77,6 @@ async function loadBackgroundOnnx(tr, setStatus, forceCpu = false) {
         if (!cpuResponse.ok) throw new Error("CPU fallback model download failed (" + cpuResponse.status + ").");
         session = await ort.InferenceSession.create(await cpuResponse.arrayBuffer(), { executionProviders: ["wasm"] });
       }
-      backgroundOnnxRuntime = ort;
       return { session, ort, device, size };
     })().catch(error => { backgroundOnnxPromise = null; throw error; });
   }
@@ -403,7 +401,7 @@ async function createFullResolutionCutout(file, mask) {
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (!context || !mask?.resize) throw new Error("Could not prepare the full-resolution image.");
+    if (!context) throw new Error("Could not prepare the full-resolution image.");
     context.drawImage(bitmap, 0, 0, width, height);
     if (!mask?.data || !mask.width || !mask.height || mask.data.length < mask.width * mask.height) throw new Error("AI returned an invalid foreground mask.");
     const maskCanvas = document.createElement("canvas");
@@ -600,7 +598,7 @@ export default function ToolConverter() {
       } else if (mode === "background") {
         // Prefer the higher-detail 768px WebGPU BiRefNet Lite export; fall back to 512px WASM.
         setProgress(-1); setStatus(tr("AI মডেল প্রস্তুত হচ্ছে…","Preparing AI model…"));
-        let ai = await loadBackgroundOnnx(tr, setStatus, true);
+        let ai = await loadBackgroundOnnx(tr, setStatus);
         let completed = 0;
         const failed = [];
         const results = [];
@@ -616,7 +614,7 @@ export default function ToolConverter() {
               if (ai.device !== "webgpu") throw gpuInferenceError;
               setStatus(tr("GPU-তে সমস্যা হয়েছে; CPU মডেলে আবার চেষ্টা হচ্ছে…", "GPU inference failed; retrying with CPU model…"));
               backgroundOnnxPromise = null;
-              ai = await loadBackgroundOnnx(tr, setStatus);
+              ai = await loadBackgroundOnnx(tr, setStatus, true);
               mask = await inferBackgroundMask(file, ai);
             }
             setStatus(tr("স্বচ্ছ ব্যাকগ্রাউন্ড তৈরি হচ্ছে…","Creating transparent background…"));
