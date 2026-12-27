@@ -31,7 +31,7 @@ async function loadBackgroundOnnx(tr, setStatus, setProgress, forceCpu = false) 
             device = "webgpu";
             size = 768;
             modelUrl = "https://huggingface.co/clevr-tools/birefnet-lite-web/resolve/main/birefnet_lite_768_fp16w.onnx";
-          }
+          } else { ort = null; }
         } catch { ort = null; }
       }
       if (!ort) {
