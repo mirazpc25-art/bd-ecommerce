@@ -776,19 +776,15 @@ export default function ToolConverter() {
             outputMax = Math.max(outputMax, value);
             outputSum += value;
           }
-          const outputScale = outputMax > 1.5 ? 1 / 255 : 1;
-          const outputOffset = outputMin < -0.05 && outputMax <= 1.5 ? 1 : 0;
-          const outputDivisor = outputOffset ? 2 : 1;
+          // This ONNX model returns RGB float32 pixels in [0, 1].
+          // Do not shift/halve negative edge values: clamp them directly as specified by the model.
           for (let i = 0; i < outputPlane; i++) {
-            const r = (output.data[i] * outputScale + outputOffset) / outputDivisor;
-            const g = (output.data[outputPlane + i] * outputScale + outputOffset) / outputDivisor;
-            const b = (output.data[outputPlane * 2 + i] * outputScale + outputOffset) / outputDivisor;
-            rgba[i * 4] = Math.round(Math.max(0, Math.min(1, r)) * 255);
-            rgba[i * 4 + 1] = Math.round(Math.max(0, Math.min(1, g)) * 255);
-            rgba[i * 4 + 2] = Math.round(Math.max(0, Math.min(1, b)) * 255);
+            rgba[i * 4] = Math.round(Math.max(0, Math.min(1, output.data[i])) * 255);
+            rgba[i * 4 + 1] = Math.round(Math.max(0, Math.min(1, output.data[outputPlane + i])) * 255);
+            rgba[i * 4 + 2] = Math.round(Math.max(0, Math.min(1, output.data[outputPlane * 2 + i])) * 255);
             rgba[i * 4 + 3] = 255;
           }
-          const normalizedMean = ((outputSum / (outputPlane * 3)) * outputScale + outputOffset) / outputDivisor;
+          const normalizedMean = outputSum / (outputPlane * 3);
           if (outputMax - outputMin < 0.002 || normalizedMean < 0.012) {
             throw new Error(tr("AI মডেল কালো/ফাঁকা ফলাফল দিয়েছে, তাই ভুল ছবি ডেলিভারি বন্ধ করা হয়েছে। অন্য ছবি দিয়ে আবার চেষ্টা করুন।","The AI model returned a black or empty result, so the invalid image was blocked. Please retry with another image."));
           }
