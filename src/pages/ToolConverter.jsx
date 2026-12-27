@@ -15,7 +15,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 let backgroundAiPromise = null;
 let backgroundOnnxPromise = null;
-async function loadBackgroundOnnx(tr, setStatus, forceCpu = false) {
+async function loadBackgroundOnnx(tr, setStatus, setProgress, forceCpu = false) {
   if (!backgroundOnnxPromise) {
     backgroundOnnxPromise = (async () => {
       const hasGpu = !forceCpu && !!(typeof navigator !== "undefined" && navigator.gpu);
@@ -53,7 +53,7 @@ async function loadBackgroundOnnx(tr, setStatus, forceCpu = false) {
           if (done) break;
           chunks.push(value);
           loaded += value.byteLength;
-          if (total) setStatus(tr(`AI মডেল ডাউনলোড: ${Math.round(loaded / total * 100)}%`, `Downloading AI model: ${Math.round(loaded / total * 100)}%`));
+          if (total) { const percent = Math.round(loaded / total * 100); setStatus(tr(`AI মডেল ডাউনলোড: ${percent}%`, `Downloading AI model: ${percent}%`)); setProgress(Math.round(percent * 0.65); }
           else setStatus(tr(`AI মডেল ডাউনলোড: ${(loaded / 1048576).toFixed(0)} MB`, `Downloading AI model: ${(loaded / 1048576).toFixed(0)} MB`));
         }
         modelBytes = new Uint8Array(loaded);
@@ -62,6 +62,7 @@ async function loadBackgroundOnnx(tr, setStatus, forceCpu = false) {
       } else {
         modelBytes = new Uint8Array(await response.arrayBuffer());
       }
+      setProgress(65);
       setStatus(tr("AI মডেল চালু হচ্ছে…", "Initializing AI model…"));
       let session;
       try {
@@ -598,7 +599,7 @@ export default function ToolConverter() {
       } else if (mode === "background") {
         // Prefer the higher-detail 768px WebGPU BiRefNet Lite export; fall back to 512px WASM.
         setProgress(-1); setStatus(tr("AI মডেল প্রস্তুত হচ্ছে…","Preparing AI model…"));
-        let ai = await loadBackgroundOnnx(tr, setStatus);
+        let ai = await loadBackgroundOnnx(tr, setStatus, setProgress);
         let completed = 0;
         const failed = [];
         const results = [];
@@ -606,6 +607,7 @@ export default function ToolConverter() {
           const file = files[i];
           setStatus(tr(`ছবি ${i + 1}/${files.length}: উন্নত AI প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: enhanced AI processing…`));
           try {
+            setProgress(-1);
             setStatus(tr(ai.device === "webgpu" ? "৭৬৮px GPU-তে ছবির বিষয় শনাক্ত হচ্ছে…" : "৫১২px CPU-তে ছবির বিষয় শনাক্ত হচ্ছে…", ai.device === "webgpu" ? "Detecting subject with 768px GPU model…" : "Detecting subject with 512px CPU model…"));
             let mask;
             try {
@@ -614,7 +616,7 @@ export default function ToolConverter() {
               if (ai.device !== "webgpu") throw gpuInferenceError;
               setStatus(tr("GPU-তে সমস্যা হয়েছে; CPU মডেলে আবার চেষ্টা হচ্ছে…", "GPU inference failed; retrying with CPU model…"));
               backgroundOnnxPromise = null;
-              ai = await loadBackgroundOnnx(tr, setStatus, true);
+              ai = await loadBackgroundOnnx(tr, setStatus, setProgress, true);
               mask = await inferBackgroundMask(file, ai);
             }
             setStatus(tr("স্বচ্ছ ব্যাকগ্রাউন্ড তৈরি হচ্ছে…","Creating transparent background…"));
