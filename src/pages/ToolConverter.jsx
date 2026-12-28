@@ -428,6 +428,8 @@ export default function ToolConverter() {
   const [resultText, setResultText] = useState("");
   const [downloadResults, setDownloadResults] = useState([]);
   const [progress, setProgress] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const startedAtRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
   const [ocrLanguage, setOcrLanguage] = useState("ben+eng");
   const [ocrMode, setOcrMode] = useState("auto");
@@ -453,6 +455,13 @@ export default function ToolConverter() {
   const [qrInput, setQrInput] = useState("");
   const [comparePosition, setComparePosition] = useState(50);
   const inputRef = useRef(null);
+  useEffect(() => {
+    if (!busy) return undefined;
+    const updateElapsed = () => setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
+    updateElapsed();
+    const interval = window.setInterval(updateElapsed, 1000);
+    return () => window.clearInterval(interval);
+  }, [busy]);
   const tr = (bn, en) => t(bn, en);
   const hasResults = downloadResults.length > 0 || passportResults.length > 0 || backgroundResults.length > 0 || enhanceResults.length > 0 || Boolean(resultText);
   const workflowStep = hasResults ? 3 : busy ? 2 : files.length ? 2 : 1;
@@ -513,7 +522,7 @@ export default function ToolConverter() {
     if (mode === "textpdf" && !textInput.trim()) { setError(tr("লেখা লিখুন।","Enter some text.")); return; }
     if (!["qr","textpdf"].includes(mode) && !files.length) { setError(tr("প্রথমে ফাইল নির্বাচন করুন।","Please select a file first.")); return; }
     if (mode === "merge" && files.length < 2) { setError(tr("PDF মার্জ করতে অন্তত ২টি ফাইল নির্বাচন করুন।","Select at least 2 PDF files to merge.")); return; }
-    setBusy(true); setError(""); setStatus(""); setProgress(0); setDownloadResults([]);
+    startedAtRef.current = Date.now(); setElapsedSeconds(0); setBusy(true); setError(""); setStatus(""); setProgress(0); setDownloadResults([]);
     try {
       if (mode === "qr") {
         const qr = (await import("qrcode")).default;
@@ -957,7 +966,11 @@ export default function ToolConverter() {
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
         {tool==="image-resizer" && <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ প্রস্থ (px)","Max width (px)")}<input type="number" min="1" value={width} onChange={e=>setWidth(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ উচ্চতা (ঐচ্ছিক, px)","Max height (optional, px)")}<input type="number" min="1" value={height} onChange={e=>setHeight(e.target.value)} placeholder={tr("মূল অনুপাত বজায় থাকবে","Keep original ratio")} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><p className="text-xs text-slate-500 sm:col-span-2">{tr("ছবির অনুপাত ঠিক রেখে নির্ধারিত সীমার মধ্যে ছোট করা হবে; বড় করা হবে না।","Images are scaled down within the selected bounds while preserving aspect ratio; they will not be enlarged.")}</p></div>}
         <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);setBackgroundResults([]);setPassportResults([]);setEnhanceResults([]);passportUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));passportUrlsRef.current=[];backgroundUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));backgroundUrlsRef.current=[];enhanceUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));enhanceUrlsRef.current=[];if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
-        {busy&&<div className="mt-4 rounded-xl border border-slate-100 bg-white p-3" role="status" aria-live="polite"><div className="mb-2 flex items-center justify-between gap-3 text-xs"><span className="min-w-0 font-semibold text-slate-700">{status||tr("ফাইল প্রক্রিয়া হচ্ছে…","Processing files…")}</span><span className="shrink-0 font-bold tabular-nums text-brand-700">{progress<0?tr("চলমান","In progress"):`${progress}%`}</span></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full bg-brand-600 transition-all duration-300 ${progress<0?"w-1/3 animate-pulse":""}`} style={progress>=0?{width:progress+"%"}:undefined}/></div><p className="mt-2 text-[10px] text-slate-400">{progress<0?tr("এই ধাপে নির্ভুল শতাংশ পাওয়া যায় না; কাজ শেষ হলে সম্পন্ন দেখাবে।","Exact percentage is unavailable for this step; completion will be shown when it finishes."):tr("সম্পন্ন কাজের পরিমাণ","Measured task completion")}</p></div>}
+         {busy&&<section className="mt-4 overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-br from-white to-brand-50/50 p-3.5 shadow-sm sm:p-4" role="status" aria-live="polite" aria-label={tr("প্রসেসিং অগ্রগতি","Processing progress")}>
+           <div className="mb-3 flex items-start gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-700"><LoaderCircle size={20} className="animate-spin"/></span><div className="min-w-0 flex-1"><p className="text-xs font-black text-slate-900">{tr("আপনার ফাইল প্রসেস হচ্ছে","Your file is being processed")}</p><p className="mt-1 break-words text-xs leading-5 text-slate-600">{status||tr("ফাইল প্রস্তুত করা হচ্ছে…","Preparing your file…")}</p></div><div className="shrink-0 text-right"><p className="text-lg font-black tabular-nums text-brand-700">{progress<0?tr("…","…"):`${progress}%`}</p><p className="mt-0.5 text-[10px] font-semibold text-slate-400">{tr("সময়","Elapsed")}: {Math.floor(elapsedSeconds/60).toString().padStart(2,"0")}:{(elapsedSeconds%60).toString().padStart(2,"0")}</p></div></div>
+           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={tr("প্রসেসিং অগ্রগতি","Processing progress")} aria-valuemin={0} aria-valuemax={100} {...(progress>=0?{"aria-valuenow":progress}:{})}><div className={`h-full rounded-full bg-gradient-to-r from-brand-600 to-emerald-500 transition-all duration-500 ease-out ${progress<0?"w-2/5 animate-pulse":""}`} style={progress>=0?{width:progress+"%"}:undefined}/></div>
+           <div className="mt-2.5 flex items-center justify-between gap-2 text-[10px] font-semibold text-slate-400"><span>{progress<0?tr("AI মডেল প্রস্তুত হচ্ছে — শতাংশ নির্ধারণ করা যাচ্ছে না","AI model is loading — exact percentage is unavailable"):progress>=80?tr("শেষ ধাপ: ফলাফল তৈরি হচ্ছে","Final step: preparing result"):progress>=30?tr("ফাইল বিশ্লেষণ ও প্রসেসিং চলছে","Analyzing and processing file"):tr("প্রসেসিং শুরু হচ্ছে","Getting processing started")}</span><span>{tr("পেজ খোলা রাখুন","Keep this page open")}</span></div>
+         </section>}
         {error&&<div className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-800" role="alert"><span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-rose-100 text-xs font-black">!</span><div className="min-w-0"><p className="font-extrabold">{tr("প্রসেস করা যায়নি","Could not process")}</p><p className="mt-0.5 break-words text-xs leading-5">{error}</p><p className="mt-1 text-[10px] text-rose-600">{tr("ফাইল বা সেটিং পরীক্ষা করে আবার চেষ্টা করুন।","Check the file or options, then try again.")}</p></div></div>}
         {status&&!busy&&<p className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-semibold text-emerald-800" role="status" aria-live="polite"><CheckCircle2 size={18} className="mt-0.5 shrink-0"/><span>{status}</span></p>}
         <p className="mt-5 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] leading-5 text-slate-500">{tr("গোপনীয়তা: ফাইল আপনার ব্রাউজারেই প্রক্রিয়া হয়; আমাদের সার্ভারে আপলোড করা হয় না।","Privacy: Files are processed in your browser and are not uploaded to our server.")}</p>
