@@ -109,10 +109,39 @@ export default function PdfEditor() {
         for (const textItem of item.textItems || []) {
           const replacement = textReplacements[`${item.id}:${textItem.index}`];
           if (typeof replacement !== "string" || replacement === textItem.text) continue;
-          if (/[\\u0980-\\u09FF]/.test(replacement)) throw new Error(tr("এই সংস্করণে মূল PDF টেক্সট প্রতিস্থাপনে ইংরেজি/ল্যাটিন অক্ষর ব্যবহার করুন। বাংলা ফন্ট এমবেডিং পরবর্তী আপডেটে যুক্ত করতে হবে।", "This version supports Latin text replacement only; Bengali font embedding is not yet available."));
           const fontSize = Math.max(6, Math.min(48, textItem.height * 0.92));
-          page.drawRectangle({ x: Math.max(0, textItem.x - 1), y: Math.max(0, textItem.y - textItem.height * 0.28), width: Math.min(width - textItem.x, textItem.width + 3), height: textItem.height * 1.35, color: rgb(1, 1, 1) });
-          if (replacement.trim()) page.drawText(replacement.slice(0, 240), { x: textItem.x, y: textItem.y, size: fontSize, font, color: rgb(0.08, 0.08, 0.08), maxWidth: Math.max(10, Math.min(width - textItem.x - 8, textItem.width * 2.5)) });
+          const patchX = Math.max(0, textItem.x - 1);
+          const patchY = Math.max(0, textItem.y - textItem.height * 0.28);
+          const patchWidth = Math.min(width - textItem.x, Math.max(textItem.width + 3, textItem.width * 2.5));
+          const patchHeight = textItem.height * 1.55;
+          page.drawRectangle({ x: patchX, y: patchY, width: patchWidth, height: patchHeight, color: rgb(1, 1, 1) });
+          if (replacement.trim()) {
+            const value = replacement.slice(0, 240);
+            if (/[\\u0980-\\u09FF]/.test(value)) {
+              // Use browser Unicode shaping for Bengali, then embed the rendered glyphs in the PDF.
+              const scale = 3;
+              const canvas = document.createElement("canvas");
+              const ctx = canvas.getContext("2d");
+              if (!ctx) throw new Error(tr("বাংলা লেখা রেন্ডার করা যায়নি। আবার চেষ্টা করুন।", "Could not render Bengali text. Please try again."));
+              const cssFont = `${fontSize * scale}px "Noto Sans Bengali", "Nirmala UI", "Vrinda", sans-serif`;
+              ctx.font = cssFont;
+              const measured = Math.ceil(ctx.measureText(value).width) + 12 * scale;
+              canvas.width = Math.max(1, Math.min(4096, measured));
+              canvas.height = Math.max(1, Math.ceil(fontSize * scale * 2.1));
+              ctx.font = cssFont;
+              ctx.fillStyle = "#141414";
+              ctx.textBaseline = "middle";
+              ctx.direction = "auto";
+              ctx.fillText(value, 4 * scale, canvas.height / 2, canvas.width - 8 * scale);
+              const png = await result.embedPng(canvas.toDataURL("image/png"));
+              const drawWidth = Math.min(patchWidth, Math.max(textItem.width, png.width / scale));
+              const drawHeight = Math.min(patchHeight, fontSize * 1.45);
+              page.drawImage(png, { x: textItem.x, y: textItem.y - textItem.height * 0.22, width: drawWidth, height: drawHeight });
+              canvas.width = 0; canvas.height = 0;
+            } else {
+              page.drawText(value, { x: textItem.x, y: textItem.y, size: fontSize, font, color: rgb(0.08, 0.08, 0.08), maxWidth: Math.max(10, Math.min(width - textItem.x - 8, textItem.width * 2.5)) });
+            }
+          }
         }
         if (watermark.trim()) {
           const text = watermark.trim().slice(0, 80);
@@ -157,7 +186,7 @@ export default function PdfEditor() {
           {pages.map((page, index) => <article key={page.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"><div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-slate-100 p-2"><img src={page.thumbnail} alt={tr("PDF পৃষ্ঠা","PDF page")+" "+(index+1)} className="max-h-full max-w-full object-contain" style={{ transform: `rotate(${page.rotation}deg)` }}/><span className="absolute left-2 top-2 rounded-md bg-slate-900/75 px-2 py-1 text-[10px] font-bold text-white">{tr("পৃষ্ঠা","Page")} {index+1}</span></div><div className="flex flex-wrap items-center justify-center gap-1.5 p-2"><button type="button" title={tr("আগে সরান","Move up")} aria-label={tr("পৃষ্ঠা উপরে সরান","Move page up")} disabled={busy || index===0} onClick={()=>updatePage(index,"up")} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-30"><ArrowUp size={15}/></button><button type="button" title={tr("পরে সরান","Move down")} aria-label={tr("পৃষ্ঠা নিচে সরান","Move page down")} disabled={busy || index===pages.length-1} onClick={()=>updatePage(index,"down")} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-30"><ArrowDown size={15}/></button><button type="button" title={tr("৯০° ঘোরান","Rotate 90°")} aria-label={tr("পৃষ্ঠা ঘোরান","Rotate page")} disabled={busy} onClick={()=>updatePage(index,"rotate")} className="grid h-9 w-9 place-items-center rounded-lg border border-violet-200 text-violet-700 disabled:opacity-30"><RotateCw size={15}/></button><button type="button" title={tr("পৃষ্ঠা বাদ দিন","Delete page")} aria-label={tr("পৃষ্ঠা বাদ দিন","Delete page")} disabled={busy} onClick={()=>updatePage(index,"delete")} className="grid h-9 w-9 place-items-center rounded-lg border border-rose-200 text-rose-600 disabled:opacity-30"><Trash2 size={15}/></button></div></article>)}
         </div></section>}
         {pages.length > 0 && <section className="mt-5 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4">
-          <div className="mb-3"><h2 className="text-sm font-black text-slate-900">{tr("PDF-এর বিদ্যমান টেক্সট সম্পাদনা","Edit existing PDF text")}</h2><p className="mt-1 text-[11px] leading-5 text-slate-600">{tr("একটি পৃষ্ঠা বেছে শনাক্ত করা টেক্সটের পাশে নতুন লেখা দিন। পুরোনো লেখার জায়গায় সাদা ব্যাকগ্রাউন্ড দিয়ে নতুন লেখা বসানো হবে। আপাতত ইংরেজি/ল্যাটিন টেক্সট সমর্থিত।","Choose a page and replace detected text. The original text area is covered with white and the replacement is drawn on top. English/Latin text is supported for now.")}</p></div>
+          <div className="mb-3"><h2 className="text-sm font-black text-slate-900">{tr("PDF-এর বিদ্যমান টেক্সট সম্পাদনা","Edit existing PDF text")}</h2><p className="mt-1 text-[11px] leading-5 text-slate-600">{tr("একটি পৃষ্ঠা বেছে শনাক্ত করা টেক্সটের পাশে নতুন লেখা দিন। ইংরেজি ও বাংলা লেখা সমর্থিত; বাংলা লেখা PDF-এ রেন্ডার করে যুক্ত হবে।","Choose a page and replace detected text. English and Bengali are supported; Bengali text is rendered into the PDF.")}</p></div>
           <div className="mb-3 flex flex-wrap gap-2">{pages.map((page,index)=><button key={page.id} type="button" onClick={()=>setActiveTextPage(page.id)} className={`min-h-9 rounded-lg px-3 text-xs font-bold ${activeTextPage===page.id?"bg-indigo-700 text-white":"border border-indigo-200 bg-white text-indigo-800"}`}>{tr("পৃষ্ঠা","Page")} {index+1} · {(page.textItems||[]).length}</button>)}</div>
           {(() => { const page=pages.find(item=>item.id===activeTextPage)||pages[0]; const items=(page?.textItems||[]).slice(0,60); return <div className="space-y-2">{items.length ? items.map(item=><label key={page.id+":"+item.index} className="grid gap-1 text-[11px] font-bold text-slate-700 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-center"><span className="truncate" title={item.text}>{item.text}</span><input value={textReplacements[`${page.id}:${item.index}`] ?? item.text} onChange={event=>{setTextReplacements(current=>({...current,[`${page.id}:${item.index}`]:event.target.value}));setOutput(null);}} disabled={busy} className="min-h-10 w-full rounded-lg border border-indigo-200 bg-white px-3 text-xs font-normal"/></label>) : <p className="rounded-lg bg-white p-3 text-xs text-slate-500">{tr("এই পৃষ্ঠায় selectable text পাওয়া যায়নি। এটি স্ক্যান করা ছবি হতে পারে; OCR দরকার হবে।","No selectable text was found on this page. It may be a scanned image and needs OCR.")}</p>}</div>; })()}
           <p className="mt-3 text-[10px] leading-5 text-slate-500">{tr("সতর্কতা: এটি PDF-এর মূল টেক্সট অবজেক্ট সরাসরি বদলায় না; নির্দিষ্ট জায়গা ঢেকে নতুন টেক্সট বসায়। জটিল ব্যাকগ্রাউন্ডে সাদা প্যাচ দেখা যেতে পারে।","Note: This overlays replacement text rather than modifying the original PDF text object. White patches may be visible on complex backgrounds.")}</p>
