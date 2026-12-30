@@ -266,15 +266,26 @@ function UploadPreview({ file, onRemove, tr }) {
 
 function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, resultName, resultLabel, comparePosition = 50, onCompareChange, compareBeforeLabel, compareAfterLabel, tr }) {
   const [src, setSrc] = useState("");
+  const [imageSize, setImageSize] = useState({ width: 4, height: 3 });
   useEffect(() => {
     const url = URL.createObjectURL(file);
     setSrc(url);
+    setImageSize({ width: 4, height: 3 });
     return () => URL.revokeObjectURL(url);
   }, [file]);
   const comparing = Boolean(resultUrl && onCompareChange);
   const stopCompareEvent = event => event.stopPropagation();
+  const updateImageSize = event => {
+    const image = event.currentTarget;
+    if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+      setImageSize({ width: image.naturalWidth, height: image.naturalHeight });
+    }
+  };
 
-  return <div className="absolute inset-0 isolate overflow-hidden bg-slate-950">
+  return <div
+    className="relative isolate w-full overflow-hidden rounded-xl bg-slate-950"
+    style={{ aspectRatio: `${imageSize.width} / ${imageSize.height}`, maxHeight: "min(76vh, 900px)" }}
+  >
     {comparing ? <>
       {/* Render the processed PNG as the base layer. The original is a separate,
           absolutely positioned overlay clipped to the left of the comparison handle. */}
@@ -294,6 +305,7 @@ function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, re
           key={src}
           src={src}
           alt={tr("মূল ছবি","Original image")}
+          onLoad={updateImageSize}
           draggable="false"
           className="absolute inset-0 h-full w-full select-none object-contain"
         />
@@ -322,7 +334,7 @@ function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, re
       <div className="pointer-events-none absolute bottom-16 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-slate-950/70 px-3 py-1.5 text-[10px] font-semibold text-white/90 shadow-lg backdrop-blur-sm">
         {tr("ছবির যেকোনো জায়গায় টেনে তুলনা করুন","Drag anywhere on the image to compare")}
       </div>
-    </> : <img src={resultUrl || src} alt={resultUrl ? resultLabel : tr("আপলোড করা ছবির প্রিভিউ", "Uploaded image preview")} draggable="false" className="h-full w-full select-none object-contain"/>}
+    </> : <img src={resultUrl || src} alt={resultUrl ? resultLabel : tr("আপলোড করা ছবির প্রিভিউ", "Uploaded image preview")} onLoad={updateImageSize} draggable="false" className="absolute inset-0 h-full w-full select-none object-contain"/>}
 
     <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 border-t border-white/10 bg-slate-950/90 px-3 py-2.5 text-left text-white backdrop-blur-md" onClick={stopCompareEvent}>
       <div className="min-w-0">
