@@ -372,7 +372,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
   const cv = await getCv();
   const bitmap = await createImageBitmap(file);
   const input = document.createElement("canvas");
-  let src, srcPts, dstPts, transform, warped, shadowGray, shadowCorrected, shadowClahe, cleanupGray, cleanupBinary;
+  let src, srcPts, dstPts, transform, warped, cleanupGray, cleanupBinary, enhanceBlur, sharpened, filterGray, filterProcessed, filterClahe;
   try {
     const scale = Math.min(1, 2800 / Math.max(bitmap.width, bitmap.height));
     input.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -401,24 +401,96 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
     warped = new cv.Mat();
     cv.warpPerspective(src, warped, transform, new cv.Size(outWidth, outHeight), cv.INTER_CUBIC, cv.BORDER_REPLICATE);
     const cropped = document.createElement("canvas");
-    if (filter === "shadow") {
-      // Local contrast normalization helps reduce uneven illumination and soft shadows.
-      shadowGray = new cv.Mat();
-      shadowCorrected = new cv.Mat();
-      shadowClahe = cv.createCLAHE(2.2, new cv.Size(8, 8));
-      cv.cvtColor(warped, shadowGray, cv.COLOR_RGBA2GRAY);
-      shadowClahe.apply(shadowGray, shadowCorrected);
-      cv.imshow(cropped, shadowCorrected);
-    } else if (filter === "cleanup") {
-      // Adaptive thresholding removes mild paper discoloration and improves text contrast.
+    cropped.width = outWidth; cropped.height = outHeight;
+    const cropCtx = cropped.getContext("2d", { willReadFrequently: true });
+    if (!cropCtx) throw new Error("স্ক্যান ছবি প্রসেস করা যাচ্ছে না।");
+
+    if (filter === "cleanup") {
+      // Adaptive thresholding removes uneven paper tone while retaining fine text.
       cleanupGray = new cv.Mat();
       cleanupBinary = new cv.Mat();
       cv.cvtColor(warped, cleanupGray, cv.COLOR_RGBA2GRAY);
       cv.adaptiveThreshold(cleanupGray, cleanupBinary, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, 35, 13);
       cv.imshow(cropped, cleanupBinary);
+    } else if (filter === "bw") {
+      // Global Otsu threshold gives a crisp, high-contrast black-and-white scan.
+      cleanupGray = new cv.Mat();
+      cleanupBinary = new cv.Mat();
+      cv.cvtColor(warped, cleanupGray, cv.COLOR_RGBA2GRAY);
+      cv.threshold(cleanupGray, cleanupBinary, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
+      cv.imshow(cropped, cleanupBinary);
+    } else if (filter === "gray") {
+      cleanupGray = new cv.Mat();
+      cleanupBinary = new cv.Mat();
+      cv.cvtColor(warped, cleanupGray, cv.COLOR_RGBA2GRAY);
+      cv.cvtColor(cleanupGray, cleanupBinary, cv.COLOR_GRAY2RGBA);
+      cv.imshow(cropped, cleanupBinary);
+    } else if (filter === "enhanced") {
+      // Unsharp masking increases text edge clarity without converting the page to gray.
+      enhanceBlur = new cv.Mat();
+      sharpened = new cv.Mat();
+      cv.GaussianBlur(warped, enhanceBlur, new cv.Size(0, 0), 1.15);
+      cv.addWeighted(warped, 1.42, enhanceBlur, -0.42, 0, sharpened);
+      cv.imshow(cropped, sharpened);
+    } else if (filter === "shadow" || filter === "auto") {
+      // CLAHE corrects local illumination; apply its luminance gain to RGB to preserve ink colour.
+      filterGray = new cv.Mat();
+      filterProcessed = new cv.Mat();
+      filterClahe = cv.createCLAHE(filter === "shadow" ? 3.0 : 1.65, new cv.Size(8, 8));
+      cv.cvtColor(warped, filterGray, cv.COLOR_RGBA2GRAY);
+      filterClahe.apply(filterGray, filterProcessed);
+      const grayCanvas = document.createElement("canvas");
+      grayCanvas.width = outWidth; grayCanvas.height = outHeight;
+      cv.imshow(grayCanvas, filterProcessed);
+      const originalFrame = document.createElement("canvas");
+      originalFrame.width = outWidth; originalFrame.height = outHeight;
+      cv.imshow(originalFrame, warped);
+      const sourcePixels = originalFrame.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, outWidth, outHeight);
+      const correctedPixels = grayCanvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, outWidth, outHeight).data;
+      for (let i = 0; i < sourcePixels.data.length; i += 4) {
+        const before = Math.max(24, 0.299 * sourcePixels.data[i] + 0.587 * sourcePixels.data[i + 1] + 0.114 * sourcePixels.data[i + 2]);
+        const after = correctedPixels[i];
+        const gain = Math.max(0.68, Math.min(1.65, after / before));
+        sourcePixels.data[i] = Math.min(255, sourcePixels.data[i] * gain);
+        sourcePixels.data[i + 1] = Math.min(255, sourcePixels.data[i + 1] * gain);
+        sourcePixels.data[i + 2] = Math.min(255, sourcePixels.data[i + 2] * gain);
+      }
+      cropCtx.putImageData(sourcePixels, 0, 0);
+      grayCanvas.width = grayCanvas.height = 0;
+      originalFrame.width = originalFrame.height = 0;
     } else {
+      // Color, light and original are deliberately distinct and all preserve full colour.
       cv.imshow(cropped, warped);
+      if (filter === "color" || filter === "light") {
+        const frame = cropCtx.getImageData(0, 0, outWidth, outHeight);
+        const data = frame.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const y = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          const saturation = filter === "color" ? 1.22 : 1.02;
+          const contrast = filter === "color" ? 1.06 : 1.08;
+          const brightness = filter === "color" ? 1.025 : 1.14;
+          for (let c = 0; c < 3; c++) {
+            const value = y + (data[i + c] - y) * saturation;
+            data[i + c] = Math.max(0, Math.min(255, (value - 128) * contrast + 128));
+            data[i + c] = Math.max(0, Math.min(255, data[i + c] * brightness));
+          }
+        }
+        cropCtx.putImageData(frame, 0, 0);
+      }
     }
+
+    const quarterTurn = ((Number(rotation) % 360) + 360) % 360;
+    const sideways = quarterTurn === 90 || quarterTurn === 270;
+    const output = document.createElement("canvas");
+    output.width = sideways ? cropped.height : cropped.width;
+    output.height = sideways ? cropped.width : cropped.height;
+    const outCtx = output.getContext("2d", { willReadFrequently: true });
+    if (!outCtx) throw new Error("ফলাফল তৈরি করা যায়নি।");
+    outCtx.save();
+    outCtx.translate(output.width / 2, output.height / 2);
+    outCtx.rotate(quarterTurn * Math.PI / 180);
+    outCtx.drawImage(cropped, -cropped.width / 2, -cropped.height / 2);
+    outCtx.restore();
 
     const quarterTurn = ((Number(rotation) % 360) + 360) % 360;
     const sideways = quarterTurn === 90 || quarterTurn === 270;
@@ -454,7 +526,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
     if (!blob?.size) throw new Error("স্ক্যান ফলাফল খালি এসেছে।");
     return blob;
   } finally {
-    [src, srcPts, dstPts, transform, warped, shadowGray, shadowCorrected, shadowClahe, cleanupGray, cleanupBinary].forEach(mat => { try { mat?.delete?.(); } catch {} });
+    [src, srcPts, dstPts, transform, warped, cleanupGray, cleanupBinary, enhanceBlur, sharpened, filterGray, filterProcessed, filterClahe].forEach(mat => { try { mat?.delete?.(); } catch {} });
     bitmap.close?.();
     input.width = 0; input.height = 0;
   }
