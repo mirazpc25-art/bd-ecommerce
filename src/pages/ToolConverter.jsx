@@ -962,7 +962,8 @@ export default function ToolConverter() {
             while(blob&&blob.size>limit&&q>20){q=Math.max(20,q-5);blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,q/100));}
           }          if(!blob) throw new Error("Could not process image.");
           const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped","image-enhance":"enhanced","image-scan":"scanned"}[tool]||"processed";
-          const resultName = safeName(file.name)+"-"+suffix+(png?".png":".jpg");
+          const extension=tool==="image-compressor"?(compressFormat==="image/png"?"png":compressFormat==="image/webp"?"webp":"jpg"):png?"png":"jpg";
+          const resultName = safeName(file.name)+"-"+suffix+"."+extension;
           if (tool !== "image-enhance") setDownloadResults(current => [...current, { name: resultName, blob, kind: "image" }]);
           canvas.width=0; canvas.height=0; setProgress(Math.round((i+1)/files.length*100));
         }
