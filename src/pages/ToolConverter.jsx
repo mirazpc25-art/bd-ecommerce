@@ -115,7 +115,8 @@ async function createOcrImageVariants(file) {
   const bitmap = await createImageBitmap(file);
   try {
     const longest = Math.max(bitmap.width, bitmap.height);
-    const scale = Math.min(2800 / longest, longest < 1500 ? 1.6 : 1);
+    // Upscale small handwriting more aggressively, while keeping memory bounded.
+    const scale = Math.min(3200 / longest, longest < 1100 ? 2 : longest < 1800 ? 1.5 : 1);
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
     const source = document.createElement("canvas");
@@ -637,45 +638,76 @@ export default function ToolConverter() {
         const worker = await createWorker(ocrLanguage, 1, {
           logger: m => {
             if (m.status) setStatus(m.status === "recognizing text"
-              ? tr(`ছবি ${currentIndex + 1}/${files.length}: লেখা পড়া হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: recognizing text…`)
+              ? tr(`ছবি ${currentIndex + 1}/${files.length}: লেখা পড়া হচ্ছে…`, `Image ${currentIndex + 1} of ${files.length}: recognizing text…`)
               : m.status);
             if (m.progress != null) setProgress(Math.min(99, Math.round(((currentIndex + m.progress) / files.length) * 100)));
           }
         });
         try {
-          await worker.setParameters({ tessedit_pageseg_mode: "3", preserve_interword_spaces: "1" });
           const extracted = [];
           const confidenceNotes = [];
           for (currentIndex = 0; currentIndex < files.length; currentIndex++) {
             const file = files[currentIndex];
-            setStatus(tr(`ছবি ${currentIndex + 1}/${files.length}: ${file.name} প্রস্তুত করা হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: preparing ${file.name}…`));
+            setStatus(tr(`ছবি ${currentIndex + 1}/${files.length}: ছবি পরিষ্কার ও বড় করা হচ্ছে…`, `Image ${currentIndex + 1} of ${files.length}: preparing image…`));
             let variants = null;
             try {
               variants = await createOcrImageVariants(file);
-              let best;
-              if (ocrMode === "original") best = await worker.recognize(file);
-              else if (ocrMode === "bw") best = await worker.recognize(variants.binary);
-              else {
-                const first = await worker.recognize(variants.enhanced);
-                best = first;
-                if ((Number(first.data.confidence) || 0) < 78) {
-                  setStatus(tr(`ছবি ${currentIndex + 1}/${files.length}: B&W পদ্ধতিতে আবার পড়া হচ্ছে…`, `Image ${currentIndex + 1}/${files.length}: retrying with B&W…`));
-                  const second = await worker.recognize(variants.binary);
-                  if ((Number(second.data.confidence) || 0) > (Number(first.data.confidence) || 0)) best = second;
+              const candidates = [];
+              const runPass = async (label, image, pageMode) => {
+                setStatus(tr(
+                  `ছবি ${currentIndex + 1}/${files.length}: ${label} পদ্ধতিতে পরীক্ষা…`,
+                  `Image ${currentIndex + 1} of ${files.length}: trying ${label}…`
+                ));
+                await worker.setParameters({
+                  tessedit_pageseg_mode: String(pageMode),
+                  preserve_interword_spaces: "1",
+                  user_defined_dpi: "300"
+                });
+                const result = await worker.recognize(image);
+                const text = (result.data.text || "").trim();
+                const confidence = Math.max(0, Math.min(100, Number(result.data.confidence) || 0));
+                // Prefer readable, non-empty output when confidence scores are close.
+                const usefulChars = (text.match(/[\p{L}\p{N}]/gu) || []).length;
+                const score = confidence + Math.min(8, usefulChars / 80) - (text ? 0 : 25);
+                candidates.push({ text, confidence, score });
+              };
+
+              if (ocrMode === "original") {
+                await runPass("মূল ছবি", file, 3);
+              } else if (ocrMode === "bw") {
+                await runPass("সাদা-কালো", variants.binary, 6);
+                await runPass("সাদা-কালো বিকল্প", variants.binary, 11);
+              } else {
+                // Multiple page layouts and image treatments help with both paragraphs and scattered handwriting.
+                await runPass("উন্নত ছবি", variants.enhanced, 6);
+                await runPass("উন্নত ছবি / আলাদা লাইন", variants.enhanced, 11);
+                await runPass("সাদা-কালো", variants.binary, 6);
+                const bestSoFar = candidates.reduce((best, item) => !best || item.score > best.score ? item : best, null);
+                if (!bestSoFar || bestSoFar.confidence < 45 || bestSoFar.text.length < 8) {
+                  await runPass("মূল ছবি", file, 3);
                 }
               }
-              const confidence = Math.round(Number(best.data.confidence) || 0);
+              const best = candidates.reduce((winner, item) => !winner || item.score > winner.score ? item : winner, null);
+              const confidence = Math.round(best?.confidence || 0);
               confidenceNotes.push(`${file.name}: ${confidence}%`);
-              extracted.push(`--- ${file.name} (confidence: ${confidence}%) ---\\n${(best.data.text || "").trim()}`);
+              extracted.push(`--- ${file.name} (confidence: ${confidence}%) ---\n${best?.text || ""}`);
             } finally {
-              if (variants) { variants.enhanced.width = variants.enhanced.height = 0; variants.binary.width = variants.binary.height = 0; }
+              if (variants) {
+                variants.enhanced.width = variants.enhanced.height = 0;
+                variants.binary.width = variants.binary.height = 0;
+              }
             }
             setProgress(Math.round(((currentIndex + 1) / files.length) * 100));
           }
-          setResultText(extracted.join("\\n\\n"));
-          setStatus(tr(`${files.length}টি ছবি থেকে লেখা বের করা সম্পন্ন হয়েছে। Confidence: ${confidenceNotes.map(x => x.split(": ").pop()).join(", ")}`, `OCR completed for ${files.length} image(s). Confidence: ${confidenceNotes.map(x => x.split(": ").pop()).join(", ")}`));
+          setResultText(extracted.join("\n\n"));
+          setStatus(tr(
+            `${files.length}টি ছবি থেকে লেখা বের করা সম্পন্ন হয়েছে। Confidence: ${confidenceNotes.map(x => x.split(": ").pop()).join(", ")}`,
+            `OCR completed for ${files.length} image(s). Confidence: ${confidenceNotes.map(x => x.split(": ").pop()).join(", ")}`
+          ));
           setProgress(100);
-        } finally { await worker.terminate(); }
+        } finally {
+          await worker.terminate();
+        }
       } else if (mode === "jpgpdf") {
         const pdf = new jsPDF({ orientation: "p", unit: "pt", format: "a4", compress: true });
         for (let i = 0; i < files.length; i++) {
