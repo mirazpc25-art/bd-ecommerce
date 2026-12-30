@@ -44,7 +44,7 @@ async function optimizeInput(file) {
   const bitmap = await createImageBitmap(file);
   try {
     const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-    if (scale === 1) return bitmap;
+    if (scale === 1) return file;
     const canvas = new OffscreenCanvas(
       Math.max(1, Math.round(bitmap.width * scale)),
       Math.max(1, Math.round(bitmap.height * scale))
@@ -53,8 +53,7 @@ async function optimizeInput(file) {
     if (!context) throw new Error("ছবি প্রস্তুত করা যায়নি।");
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const optimized = await canvas.convertToBlob({ type: file.type === "image/png" ? "image/png" : "image/jpeg", quality: 0.9 });
-    bitmap.close();
-    return await createImageBitmap(optimized);
+    return optimized;
   } catch (error) {
     bitmap.close?.();
     throw error;
@@ -114,7 +113,7 @@ self.onmessage = async event => {
   try {
     postStatus("AI Worker-এ ছবি প্রস্তুত হচ্ছে…");
     const file = event.data.file;
-    const source = await optimizeInput(file);
+    const source = await RawImage.fromBlob(await optimizeInput(file));
     const ai = await loadAI();
     postStatus("ছবির বিষয়বস্তু শনাক্ত করা হচ্ছে…");
     const { pixel_values } = await ai.processor(source);
@@ -129,7 +128,6 @@ self.onmessage = async event => {
       const input = await cpu.processor(source);
       ({ output_image: output } = await cpu.model({ input_image: input.pixel_values }));
     }
-    source.close?.();
     postStatus("মূল ছবির রেজোলিউশনে স্বচ্ছ PNG তৈরি হচ্ছে…");
     const mask = await RawImage.fromTensor(output[0].sigmoid().mul(255).to("uint8"));
     const blob = await createTransparentPng(file, {
