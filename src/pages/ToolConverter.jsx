@@ -977,7 +977,7 @@ export default function ToolConverter() {
             let q=tool==="image-compressor"?quality:90;
             while(blob&&blob.size>limit&&q>20){q=Math.max(20,q-5);blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,q/100));}
           }
-          }          if(!blob) throw new Error("Could not process image.");
+          if(!blob) throw new Error("Could not process image.");
           const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped","image-enhance":"enhanced","image-scan":"scanned"}[tool]||"processed";
           const outputFormat=tool==="image-compressor"?compressFormat:tool==="image-resizer"&&resizeMode==="file-size"?resizeOutput:null;
           const extension=outputFormat?(outputFormat==="image/png"?"png":outputFormat==="image/webp"?"webp":"jpg"):png?"png":"jpg";
