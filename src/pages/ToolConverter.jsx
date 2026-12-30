@@ -583,7 +583,7 @@ export default function ToolConverter() {
               setStatus(tr(data.text, data.text));
             } else if (data.type === "result") {
               cleanup();
-              resolve({ width: data.width, height: data.height, data: new Uint8Array(data.data) });
+              resolve(data.data);
             } else if (data.type === "error") {
               cleanup();
               reject(new Error(data.message));
