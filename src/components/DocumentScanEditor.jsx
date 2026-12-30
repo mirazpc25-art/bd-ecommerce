@@ -465,12 +465,14 @@ export default function DocumentScanEditor() {
                 <svg ref={svgRef} viewBox="0 0 1000 1000" preserveAspectRatio="none" className="absolute inset-0 h-full w-full touch-none" onPointerMove={handlePointerMove} onPointerUp={stopDrag} onPointerCancel={stopDrag}>
                   <polygon points={cornerPoints} fill="rgba(6,182,212,.16)" stroke="#06b6d4" strokeWidth="5" vectorEffect="non-scaling-stroke"/>
                   {(active.corners||[]).map((point,index)=><g key={index}>
-                    <circle cx={point.x*1000} cy={point.y*1000} r="25" fill="#fff" stroke="#0891b2" strokeWidth="8" vectorEffect="non-scaling-stroke" onPointerDown={event=>{event.preventDefault();draggingRef.current=true;setDragPoint(index);event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}}/>
-                    <circle cx={point.x*1000} cy={point.y*1000} r="7" fill="#0891b2" pointerEvents="none"/>
+                    <circle cx={point.x*1000} cy={point.y*1000} r="62" fill="transparent" stroke="transparent" strokeWidth="1" style={{cursor:"grab",touchAction:"none"}} onPointerDown={event=>{event.preventDefault();draggingRef.current=true;setDragPoint(index);event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}}/>
+                    <circle cx={point.x*1000} cy={point.y*1000} r="25" fill="#fff" stroke="#0891b2" strokeWidth="7" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
+                    <circle cx={point.x*1000} cy={point.y*1000} r="8" fill="#0891b2" pointerEvents="none"/>
+                    <text x={point.x*1000} y={point.y*1000-42} textAnchor="middle" fontSize="30" fontWeight="800" fill="#fff" stroke="#0e7490" strokeWidth="3" paintOrder="stroke" pointerEvents="none">{index+1}</text>
                   </g>)}
                 </svg>
               </div>
-              <p className="mt-2 text-[11px] text-slate-500">{tr("চারটি গোল পয়েন্ট টেনে কাগজের সীমানায় বসান।","Drag the four round handles to the paper edges.")}</p>
+              <p className="mt-2 text-[11px] text-slate-500">{tr("বড় নীল-সাদা হ্যান্ডেল বা ১–৪ নম্বর পয়েন্ট ধরে টেনে কাগজের ঠিক চার কোণায় বসান।","Drag the larger numbered handles (1–4) onto the exact four corners of the paper.")}</p>
               {active.detectError && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{active.detectError}</p>}
             </div>
             <div className="space-y-4">
@@ -482,7 +484,7 @@ export default function DocumentScanEditor() {
               </div>
               <div className="rounded-2xl border border-slate-200 p-3">
                 <h3 className="mb-1 text-sm font-extrabold text-slate-800">{tr("ফিল্টার নির্বাচন করুন","Choose a filter")}</h3>
-                <p className="mb-3 text-[11px] text-slate-500">{tr("ছায়া কমান ফিল্টারটি অসম আলো ও হালকা ছায়ায় সাহায্য করে।","Shadow fix helps with uneven lighting and soft shadows.")}</p>
+                <p className="mb-3 text-[11px] text-slate-500">{tr("প্রতিটি ফিল্টারের আলাদা প্রসেসিং আছে। নির্বাচন করলে ডান পাশের প্রিভিউ সঙ্গে সঙ্গে বদলাবে; PDF ও JPG-তেও একই ফলাফল থাকবে।","Each filter uses a distinct image-processing method. The preview updates when selected, and the same result is used in PDF and JPG exports.")}</p>
                 <div className="grid grid-cols-3 gap-2">
                   {FILTERS.map(filter=><button key={filter.id} type="button" onClick={()=>updateActive({filter:filter.id})} className={`min-h-10 rounded-lg border px-2 text-xs font-bold ${active.filter===filter.id?"border-cyan-600 bg-cyan-50 text-cyan-800":"border-slate-200 text-slate-600"}`}>{tr(filter.bn,filter.en)}</button>)}
                 </div>
