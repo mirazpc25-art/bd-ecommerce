@@ -492,32 +492,6 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
     outCtx.drawImage(cropped, -cropped.width / 2, -cropped.height / 2);
     outCtx.restore();
 
-    const quarterTurn = ((Number(rotation) % 360) + 360) % 360;
-    const sideways = quarterTurn === 90 || quarterTurn === 270;
-    const output = document.createElement("canvas");
-    output.width = sideways ? cropped.height : cropped.width;
-    output.height = sideways ? cropped.width : cropped.height;
-    const outCtx = output.getContext("2d", { willReadFrequently: true });
-    if (!outCtx) throw new Error("ফলাফল তৈরি করা যায়নি।");
-    outCtx.save();
-    outCtx.translate(output.width / 2, output.height / 2);
-    outCtx.rotate(quarterTurn * Math.PI / 180);
-    const cssFilter = filter === "auto" ? "contrast(1.12) brightness(1.04) saturate(1.05)"
-      : filter === "enhanced" ? "contrast(1.3) brightness(1.08) saturate(1.12)"
-      : filter === "light" ? "contrast(1.12) brightness(1.14)"
-      : filter === "gray" || filter === "bw" || filter === "shadow" || filter === "cleanup" ? "grayscale(1) contrast(1.08)" : "none";
-    outCtx.filter = cssFilter;
-    outCtx.drawImage(cropped, -cropped.width / 2, -cropped.height / 2);
-    outCtx.restore();
-    if (filter === "bw") {
-      const frame = outCtx.getImageData(0, 0, output.width, output.height);
-      for (let i = 0; i < frame.data.length; i += 4) {
-        const y = 0.299 * frame.data[i] + 0.587 * frame.data[i + 1] + 0.114 * frame.data[i + 2];
-        const value = y > 176 ? 255 : y < 118 ? 0 : Math.round((y - 118) * 255 / 58);
-        frame.data[i] = frame.data[i + 1] = frame.data[i + 2] = value;
-      }
-      outCtx.putImageData(frame, 0, 0);
-    }
     const blob = await new Promise((resolve, reject) =>
       output.toBlob(value => value ? resolve(value) : reject(new Error("স্ক্যান ছবি এক্সপোর্ট করা যায়নি।")), "image/jpeg", 0.96)
     );
