@@ -276,9 +276,27 @@ function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, re
 
   return <div className="absolute inset-0 isolate overflow-hidden bg-slate-950">
     {comparing ? <>
-      <img src={src} alt={tr("মূল ছবি","Original image")} draggable="false" className="pointer-events-none absolute inset-0 h-full w-full select-none object-contain"/>
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ clipPath: `inset(0 ${100 - comparePosition}% 0 0)` }}>
-        <img src={resultUrl} alt={tr("প্রসেস করা ছবি","Processed image")} draggable="false" className="h-full w-full select-none object-contain"/>
+      {/* Render the processed PNG as the base layer. The original is a separate,
+          absolutely positioned overlay clipped to the left of the comparison handle. */}
+      <img
+        key={resultUrl}
+        src={resultUrl}
+        alt={tr("ব্যাকগ্রাউন্ড রিমুভ করা ছবি","Background-removed image")}
+        draggable="false"
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-contain"
+        onError={(event) => { event.currentTarget.dataset.previewError = "true"; }}
+      />
+      <div
+        className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+        style={{ clipPath: `inset(0 ${100 - comparePosition}% 0 0)` }}
+      >
+        <img
+          key={src}
+          src={src}
+          alt={tr("মূল ছবি","Original image")}
+          draggable="false"
+          className="absolute inset-0 h-full w-full select-none object-contain"
+        />
       </div>
 
       <div className="pointer-events-none absolute inset-y-0 z-10" style={{ left: `${comparePosition}%` }}>
