@@ -86,7 +86,6 @@ async function getEnhanceSession(provider) {
 }
 
 const CONFIG = {
-  "passport-photo": { title: ["AI পাসপোর্ট সাইজ ছবি", "AI Passport Size Photo"], description: ["ব্রাউজারেই বিনামূল্যে AI দিয়ে ব্যাকগ্রাউন্ড আলাদা করে পাসপোর্ট সাইজ ছবি তৈরি করুন।", "Create a passport-size photo with free, on-device AI background extraction."], accept: "image/*", Icon: WandSparkles, mode: "passport" },
   "image-enhance": { title: ["ইমেজ এনহান্স", "Image Enhance"], description: ["একবারে একটি ছবি AI দিয়ে উন্নত করুন।", "Enhance one image at a time with AI."], accept: "image/*", Icon: WandSparkles, mode: "image", multiple: false },
   "background-remove": { title: ["ব্যাকগ্রাউন্ড রিমুভ", "Background Remover"], description: ["একবারে একটি ছবি থেকে ফ্রি AI দিয়ে ব্যাকগ্রাউন্ড সরান।", "Remove the background from one image at a time with free AI."], accept: "image/*", Icon: Eraser, mode: "background", multiple: false },
   "image-scan": { title: ["ডকুমেন্ট স্ক্যানার", "Document Scanner"], description: ["একসঙ্গে সর্বোচ্চ ৩০টি ছবি স্ক্যান করে একটি PDF তৈরি ও ডাউনলোড করুন।", "Scan up to 30 images at once and download them as one PDF."], accept: "image/*", Icon: Scan, mode: "scan", multiple: true },
@@ -472,10 +471,6 @@ export default function ToolConverter() {
   const [enhance, setEnhance] = useState(65);
   const [scanMode, setScanMode] = useState("color");
   const [backgroundResults, setBackgroundResults] = useState([]);
-  const [passportResults, setPassportResults] = useState([]);
-  const [passportBackground, setPassportBackground] = useState("#ffffff");
-  const [passportFormat, setPassportFormat] = useState("35x45");
-  const passportUrlsRef = useRef([]);
   const backgroundUrlsRef = useRef([]);
   const [enhanceResults, setEnhanceResults] = useState([]);
   const enhanceUrlsRef = useRef([]);
@@ -493,10 +488,10 @@ export default function ToolConverter() {
   const tr = (bn, en) => t(bn, en);
 
   useEffect(() => {
-    setFiles([]); setStatus(""); setError(""); setResultText(""); setProgress(0); setBackgroundResults([]); setPassportResults([]); setEnhanceResults([]);
+    setFiles([]); setStatus(""); setError(""); setResultText(""); setProgress(0); setBackgroundResults([]); setEnhanceResults([]);
     backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
     backgroundUrlsRef.current = [];
-    passportUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); passportUrlsRef.current = [];
+   
     enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = [];
     return () => { backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = []; passportUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); passportUrlsRef.current = []; enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = []; };
   }, [tool]);
@@ -504,7 +499,7 @@ export default function ToolConverter() {
   if (tool === "pdf-editor") return <PdfEditor />;
   const Icon = config.Icon;
   const mode = config.mode;
-  const accent = tool === "image-to-text" ? "indigo" : tool === "background-remove" ? "rose" : tool === "image-enhance" ? "violet" : mode === "pdfinfo" || mode === "pdftotext" || mode === "merge" || mode === "split" || mode === "rotatepdf" || mode === "jpgpdf" || mode === "pdfjpg" ? "sky" : tool === "passport-photo" ? "blue" : "emerald";
+  const accent = tool === "image-to-text" ? "indigo" : tool === "background-remove" ? "rose" : tool === "image-enhance" ? "violet" : mode === "pdfinfo" || mode === "pdftotext" || mode === "merge" || mode === "split" || mode === "rotatepdf" || mode === "jpgpdf" || mode === "pdfjpg" ? "sky" : "emerald";
   const accentStyles = { indigo: "from-indigo-50 via-white to-violet-50 border-indigo-100 text-indigo-700", rose: "from-rose-50 via-white to-orange-50 border-rose-100 text-rose-700", violet: "from-violet-50 via-white to-fuchsia-50 border-violet-100 text-violet-700", sky: "from-sky-50 via-white to-cyan-50 border-sky-100 text-sky-700", blue: "from-blue-50 via-white to-indigo-50 border-blue-100 text-blue-700", emerald: "from-emerald-50 via-white to-teal-50 border-emerald-100 text-emerald-700" }[accent];
   if (tool === "image-scan") return <DocumentScanEditor />;
 
@@ -517,7 +512,7 @@ export default function ToolConverter() {
     enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = [];
     backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = [];
     passportUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); passportUrlsRef.current = [];
-    setPassportResults([]);
+    
     const max = mode === "background" || tool === "image-enhance" ? 1 : mode === "scan" || mode === "jpgpdf" ? 30 : mode === "merge" ? 20 : 10;
     const accepted = config.accept.split(",").map(value => value.trim().toLowerCase());
     const valid = chosen.filter(file => accepted.some(rule =>
@@ -574,43 +569,6 @@ export default function ToolConverter() {
         pdf.getPages().forEach(page=>page.setRotation(degrees((page.getRotation().angle+90)%360)));
         const blob = new Blob([await pdf.save()],{type:"application/pdf"}); setDownloadResults([{ name: safeName(files[0].name)+"-rotated.pdf", blob, kind: "pdf" }]);
         setStatus(tr("PDF-এর পৃষ্ঠা ঘোরানো হয়েছে।","PDF pages rotated."));setProgress(100);
-      } else if (mode === "passport") {
-        // Reuse the same cached AI model across both image tools.
-        const { model, processor, RawImage } = await getBackgroundAI(tr, setStatus);
-        const outputWidth = passportFormat === "square" ? 600 : 413;
-        const outputHeight = passportFormat === "square" ? 600 : 531;
-        const results = [];
-        for (let i = 0; i < files.length; i++) {
-          setStatus(tr(`ছবি ${i + 1}/${files.length}: উন্নত AI দিয়ে মানুষ ও পোশাক আলাদা করা হচ্ছে…`, `Image ${i + 1} of ${files.length}: refining person and clothing edges…`));
-          const sourceImage = await RawImage.fromBlob(await prepareBackgroundInput(files[i]));
-          const { pixel_values } = await processor(sourceImage);
-          const { output_image } = await model({ input_image: pixel_values });
-          const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8")).resize(sourceImage.width, sourceImage.height);
-          const cutoutCanvas = createAlphaCutoutCanvas(sourceImage, mask);
-          try {
-            const ratio = outputWidth / outputHeight;
-            let sx = 0, sy = 0, sw = cutoutCanvas.width, sh = cutoutCanvas.height;
-            if (sw / sh > ratio) { sw = sh * ratio; sx = (cutoutCanvas.width - sw) / 2; }
-            else { sh = sw / ratio; sy = Math.max(0, (cutoutCanvas.height - sh) * 0.28); }
-            const canvas = document.createElement("canvas");
-            canvas.width = outputWidth; canvas.height = outputHeight;
-            const ctx = canvas.getContext("2d");
-            if (!ctx) throw new Error("Could not create passport photo canvas.");
-            ctx.fillStyle = passportBackground; ctx.fillRect(0, 0, outputWidth, outputHeight);
-            ctx.drawImage(cutoutCanvas, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
-            const blob = await new Promise((resolve, reject) => canvas.toBlob(v => v ? resolve(v) : reject(new Error("Could not export passport photo.")), "image/jpeg", 0.95));
-            const originalUrl = URL.createObjectURL(files[i]);
-            const resultUrl = URL.createObjectURL(blob);
-            passportUrlsRef.current.push(originalUrl, resultUrl);
-            results.push({ name: safeName(files[i].name) + "-passport.jpg", originalUrl, resultUrl, blob });
-            setPassportResults([...results]);
-            canvas.width = 0; canvas.height = 0;
-          } finally {
-            cutoutCanvas.width = 0; cutoutCanvas.height = 0;
-          }
-          setProgress(Math.round(((i + 1) / files.length) * 100));
-        }
-        setStatus(tr("পাসপোর্ট সাইজ ছবি তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।", "Passport-size photo created. Review the result and download it."));
       } else if (mode === "background") {
         setProgress(-1);
         setStatus(tr("আলাদা AI Worker প্রস্তুত হচ্ছে…", "Preparing isolated AI worker…"));
@@ -648,11 +606,8 @@ export default function ToolConverter() {
             const file = files[i];
             try {
               setStatus(tr(`ছবি ${i + 1}/${files.length}: AI Worker-এ প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: processing in AI worker…`));
-              const mask = await runWorker(await prepareBackgroundInput(file));
-              setStatus(tr("স্বচ্ছ ব্যাকগ্রাউন্ড তৈরি হচ্ছে…", "Creating transparent background…"));
-              const canvas = await createFullResolutionCutout(file, mask);
-              const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png"));
-              canvas.width = 0;
+              const output = await runWorker(file);
+              const blob = new Blob([output], { type: "image/png" });
               if (!(blob instanceof Blob) || !blob.size || !(await hasVisibleForeground(blob))) {
                 throw new Error(tr("AI ফলাফল সঠিক নয়। অন্য ছবি দিয়ে চেষ্টা করুন।", "The AI result was invalid. Please try another image."));
               }
@@ -952,7 +907,7 @@ export default function ToolConverter() {
       <div className="p-4 sm:p-6">
         {!["qr","textpdf"].includes(mode) && <input ref={inputRef} type="file" accept={config.accept} multiple={!!config.multiple && tool !== "image-enhance"} onChange={onSelect} className="hidden"/>}
         {!["qr","textpdf"].includes(mode) && <div role="button" tabIndex={0} onClick={()=>!busy&&inputRef.current?.click()} onKeyDown={e=>{if((e.key==="Enter"||e.key===" ")&&!busy){e.preventDefault();inputRef.current?.click();}}} onDragEnter={e=>{e.preventDefault();if(!busy)setIsDragging(true);}} onDragOver={e=>{e.preventDefault();if(!busy)setIsDragging(true);}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))setIsDragging(false);}} onDrop={handleDrop} aria-label={tr("ফাইল আপলোড করুন বা এখানে টেনে আনুন","Upload files or drag them here")} className={`group relative flex ${(mode==="background" || tool==="image-enhance") && files.length ? "min-h-[340px] sm:min-h-[480px] p-0" : "min-h-44 px-4 py-7"} w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed text-center outline-none transition focus-visible:ring-4 focus-visible:ring-brand-100 ${isDragging?"scale-[1.01] border-emerald-500 bg-emerald-50 shadow-inner":mode==="ocr"?"border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-violet-50/50 hover:border-indigo-400":"border-brand-200 bg-brand-50/40 hover:border-brand-400"} ${busy?"cursor-wait opacity-60":""}`}>{(mode==="background" || tool==="image-enhance") && files[0] ? <FullImagePreview file={files[0]} resultUrl={mode==="background"?backgroundResults[0]?.resultUrl:enhanceResults[0]?.resultUrl} resultBlob={mode==="background"?backgroundResults[0]?.blob:enhanceResults[0]?.blob} resultName={mode==="background"?backgroundResults[0]?.name:enhanceResults[0]?.name} resultLabel={tr("প্রসেস সম্পন্ন","Processing complete")} comparePosition={comparePosition} onCompareChange={(tool==="image-enhance" || mode==="background")?setComparePosition:undefined} compareBeforeLabel={tr("ORIGINAL","ORIGINAL")} compareAfterLabel={mode==="background"?tr("BACKGROUND REMOVED","BACKGROUND REMOVED"):tr("ENHANCED","ENHANCED")} tr={tr} onReplace={()=>inputRef.current?.click()} onRemove={()=>setFiles([])}/> : <><span className={`grid h-12 w-12 place-items-center rounded-2xl bg-white shadow-sm ${mode==="ocr"?"text-indigo-700":"text-brand-700"}`}><Upload size={25}/></span><span className="mt-3 text-sm font-extrabold text-slate-800">{isDragging?tr("এখানে ছেড়ে দিন","Drop files here"):mode==="ocr"?tr("ছবি আপলোড করুন","Upload image files"):tr("ফাইল নির্বাচন করুন","Choose files")}</span><span className="mt-1 text-xs text-slate-500">{mode==="ocr"?tr("JPG, PNG, WEBP · সর্বোচ্চ ১০টি ছবি · টেনে এনে ছাড়ুন","JPG, PNG, WEBP · Up to 10 images · Drag and drop"):mode==="scan"?tr("সর্বোচ্চ ৩০টি ছবি · টেনে এনে ছাড়ুন · সব স্ক্যান একটি PDF হবে","Up to 30 images · Drag and drop · Combined into one PDF"):config.multiple?tr("একাধিক ফাইল নির্বাচন বা এখানে টেনে আনুন।","Select multiple files or drag them here."):tr("একটি ফাইল নির্বাচন করুন বা এখানে টেনে আনুন।","Choose one file or drag it here.")}</span><span className="mt-3 rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200">{tr("ফাইল আপনার ডিভাইসেই প্রসেস হবে","Files are processed on your device")}</span>{files.length>0 && mode!=="background" && <div className="mt-4 w-full border-t border-dashed border-slate-200 pt-4 text-left" onClick={event=>event.stopPropagation()}><div className="mb-2 flex items-center justify-between"><span className="text-xs font-extrabold text-slate-700">{tr("নির্বাচিত ফাইল","Selected files")}</span><span className="text-[10px] font-semibold text-slate-400">{files.length} {tr("টি ফাইল","files")}</span></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{files.map((f,i)=><UploadPreview key={f.name+f.size+f.lastModified+i} file={f} tr={tr} onRemove={()=>setFiles(cur=>cur.filter((_,n)=>n!==i))}/>)}</div></div>}</>}</div>}
-        {(downloadResults.length>0 || passportResults.length>0) && <section className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3 sm:p-4" aria-live="polite">
+        {downloadResults.length>0 && <section className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3 sm:p-4" aria-live="polite">
           <div className="mb-3 flex items-center gap-2"><CheckCircle2 size={17} className="text-emerald-600"/><h2 className="text-sm font-black text-slate-800">{tr("প্রসেস সম্পন্ন — ফলাফল প্রিভিউ","Processing complete — result preview")}</h2></div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {downloadResults.map((item,index)=><article key={item.name+index} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-3"><p className="mb-2 truncate text-xs font-bold text-slate-700">{item.name}</p><ResultPreview item={item} tr={tr}/><button type="button" onClick={()=>saveBlob(item.blob,item.name)} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-700 px-3 py-2 text-xs font-extrabold text-white"><Download size={15}/>{tr("ডাউনলোড","Download")}</button></article>)}
@@ -984,15 +939,6 @@ export default function ToolConverter() {
           </label>
           <p className="text-[11px] leading-5 text-slate-600 sm:col-span-2">{tr("স্মার্ট অটো ছবির রেজোলিউশন ও কনট্রাস্ট ঠিক করে; ফলের confidence কম হলে B&W পদ্ধতিতে আবার পড়ে এবং ভালো ফলটি রাখে। ঝাপসা বা খুব ছোট লেখা শতভাগ নির্ভুল হওয়ার নিশ্চয়তা নেই।","Smart Auto adjusts resolution and contrast; if confidence is low it retries in B&W and keeps the higher-confidence result. Blurry or tiny text cannot be guaranteed perfectly accurate.")}</p>
         </div>}
-        {tool==="passport-photo" && <div className="mt-4 grid gap-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-3 sm:grid-cols-2">
-          <label className="text-xs font-bold text-slate-700">{tr("ছবির ব্যাকগ্রাউন্ড","Photo background")}
-            <select value={passportBackground} onChange={e=>setPassportBackground(e.target.value)} disabled={busy} className="mt-1.5 min-h-11 w-full rounded-xl border border-blue-200 bg-white px-3 text-sm"><option value="#ffffff">{tr("সাদা","White")}</option><option value="#dbeafe">{tr("হালকা নীল","Light blue")}</option><option value="#fce7f3">{tr("হালকা গোলাপি","Light pink")}</option></select>
-          </label>
-          <label className="text-xs font-bold text-slate-700">{tr("ছবির মাপ","Photo size")}
-            <select value={passportFormat} onChange={e=>setPassportFormat(e.target.value)} disabled={busy} className="mt-1.5 min-h-11 w-full rounded-xl border border-blue-200 bg-white px-3 text-sm"><option value="35x45">35 × 45 mm</option><option value="square">2 × 2 inch (square)</option></select>
-          </label>
-          <p className="text-[11px] leading-5 text-slate-600 sm:col-span-2">{tr("ফ্রি AI মডেল আপনার ব্রাউজারেই চলে। প্রথমবার মডেল ডাউনলোড হবে; কোনো পেইড API বা সার্ভার আপলোড নেই। এটি ব্যাকগ্রাউন্ড আলাদা করে ও ছবি মাপে সাজায়—মুখ বা পোশাক জেনারেটিভভাবে পরিবর্তন করে না।", "The free AI model runs in your browser. It downloads on first use; no paid API or server upload. It separates the background and formats the photo—it does not generatively change your face or clothing.")}</p>
-        </div>}
         {tool==="background-remove" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3"><p className="text-xs font-extrabold text-slate-800">{tr("দ্রুত AI প্রসেসিং: GPU + FP16 / CPU + Quantized","Fast AI processing: GPU + FP16 / CPU + Quantized")}</p><p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("ফ্রি BiRefNet-Lite মডেল আপনার ব্রাউজারেই চলে—কোনো পেইড API বা সার্ভার খরচ নেই। দ্রুত AI বিশ্লেষণের জন্য ছবির ছোট কপি ব্যবহার হয়, কিন্তু ফলাফল মূল ছবির রেজোলিউশনে (সর্বোচ্চ ৪০৯৬px) তৈরি হয়। মডেল একই সেশনে একবার লোড হয়ে দুই টুলে পুনরায় ব্যবহার হয়।","Free BiRefNet-Lite runs in your browser with no paid API or server cost. A smaller copy is used for fast inference, while the result is composited at the original image resolution (up to 4096px). The model is loaded once per session and reused by both tools.")}</p></div>}
         {tool==="image-enhance" && <div className="mt-4 rounded-xl border border-violet-100 bg-violet-50/60 p-3">
           <p className="text-xs font-extrabold text-slate-800">AI Photo Restore — Real-ESRGAN General v3</p>
@@ -1001,7 +947,7 @@ export default function ToolConverter() {
         {tool==="image-scan" && <div className="mt-3 space-y-2 rounded-xl bg-cyan-50 p-3"><p className="text-xs leading-5 text-cyan-900">{tr("উন্নত পেজ শনাক্তকরণ, আলো-ছায়া সামঞ্জস্য, পার্সপেক্টিভ সংশোধন ও উচ্চ রেজোলিউশনে স্ক্যান হবে। একসঙ্গে সর্বোচ্চ ৩০টি ছবি একটি PDF-এ যুক্ত হবে।","Enhanced page detection, illumination normalization, perspective correction and high-resolution output. Up to 30 images are combined into one PDF.")}</p><label className="block text-xs font-bold text-slate-700">{tr("স্ক্যানের ধরন","Scan output")}<select value={scanMode} onChange={e=>setScanMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm sm:max-w-xs"><option value="color">{tr("রঙিন — মূল রঙ বজায় রাখুন","Color — preserve original colors")}</option><option value="gray">{tr("গ্রেস্কেল — পরিষ্কার ডকুমেন্ট","Grayscale — clean document")}</option><option value="bw">{tr("সাদা-কালো — লেখার জন্য","Black & white — text focused")}</option></select></label></div>}
         {tool==="image-compressor" && <div className="mt-4"><label className="mb-1.5 block text-xs font-bold text-slate-700">{tr("ছবির গুণমান","Image quality")}: {quality}%</label><input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} className="w-full sm:max-w-sm"/></div>}
         {tool==="image-resizer" && <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ প্রস্থ (px)","Max width (px)")}<input type="number" min="1" value={width} onChange={e=>setWidth(e.target.value)} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><label className="text-xs font-bold text-slate-700">{tr("সর্বোচ্চ উচ্চতা (ঐচ্ছিক, px)","Max height (optional, px)")}<input type="number" min="1" value={height} onChange={e=>setHeight(e.target.value)} placeholder={tr("মূল অনুপাত বজায় থাকবে","Keep original ratio")} className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 px-3 text-sm"/></label><p className="text-xs text-slate-500 sm:col-span-2">{tr("ছবির অনুপাত ঠিক রেখে নির্ধারিত সীমার মধ্যে ছোট করা হবে; বড় করা হবে না।","Images are scaled down within the selected bounds while preserving aspect ratio; they will not be enlarged.")}</p></div>}
-        <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);setBackgroundResults([]);setPassportResults([]);setEnhanceResults([]);passportUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));passportUrlsRef.current=[];backgroundUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));backgroundUrlsRef.current=[];enhanceUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));enhanceUrlsRef.current=[];if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
+        <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);setBackgroundResults([]);setPassportResults([]);setEnhanceResults([]);backgroundUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));backgroundUrlsRef.current=[];enhanceUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));enhanceUrlsRef.current=[];if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
         {busy&&<div className="mt-4 rounded-xl border border-slate-100 bg-white p-3" role="status" aria-live="polite"><div className="mb-2 flex items-center justify-between gap-3 text-xs"><span className="min-w-0 font-semibold text-slate-700">{status||tr("ফাইল প্রক্রিয়া হচ্ছে…","Processing files…")}</span><span className="shrink-0 font-bold tabular-nums text-brand-700">{progress<0?tr("চলমান","In progress"):`${progress}%`}</span></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full bg-brand-600 transition-all duration-300 ${progress<0?"w-1/3 animate-pulse":""}`} style={progress>=0?{width:progress+"%"}:undefined}/></div><p className="mt-2 text-[10px] text-slate-400">{progress<0?tr("এই ধাপে নির্ভুল শতাংশ পাওয়া যায় না; কাজ শেষ হলে সম্পন্ন দেখাবে।","Exact percentage is unavailable for this step; completion will be shown when it finishes."):tr("সম্পন্ন কাজের পরিমাণ","Measured task completion")}</p></div>}
         {status&&!busy&&<p className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-800"><CheckCircle2 size={17}/>{status}</p>}
         <p className="mt-5 rounded-xl bg-slate-50 px-3 py-2.5 text-[11px] leading-5 text-slate-500">{tr("গোপনীয়তা: ফাইল আপনার ব্রাউজারেই প্রক্রিয়া হয়; আমাদের সার্ভারে আপলোড করা হয় না।","Privacy: Files are processed in your browser and are not uploaded to our server.")}</p>
