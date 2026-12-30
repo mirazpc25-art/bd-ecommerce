@@ -522,6 +522,7 @@ export default function ToolConverter() {
   const [resizeMode, setResizeMode] = useState("dimensions");
   const [resizeRatio, setResizeRatio] = useState("original");
   const [resizeTargetMB, setResizeTargetMB] = useState("1");
+  const [resizeTargetUnit, setResizeTargetUnit] = useState("MB");
   const [resizeOutput, setResizeOutput] = useState("image/jpeg");
   const [resizePreset, setResizePreset] = useState("custom");
   const [resizeLock, setResizeLock] = useState(true);
@@ -972,10 +973,31 @@ export default function ToolConverter() {
           URL.revokeObjectURL(img.src);
           const png=["jpg-to-png","webp-to-png"].includes(tool), mime=tool==="image-compressor"?compressFormat:tool==="image-resizer"&&resizeMode==="file-size"?resizeOutput:png?"image/png":"image/jpeg";
           let blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,tool==="image-compressor"?quality/100:tool==="image-resizer"&&resizeMode==="file-size"?0.9:0.92));
-          if(((tool==="image-compressor"&&Number(targetSize)>0)||(tool==="image-resizer"&&resizeMode==="file-size"&&Number(resizeTargetMB)>0))&&mime!=="image/png"){
-            const limit=(tool==="image-compressor"?Number(targetSize)/1024:Number(resizeTargetMB))*1024*1024;
+          if(!blob) throw new Error("This image format is not supported by your browser.");
+          if((tool==="image-compressor"&&Number(targetSize)>0)||(tool==="image-resizer"&&resizeMode==="file-size"&&Number(resizeTargetMB)>0)){
+            const limit=tool==="image-compressor"?Number(targetSize)*1024:Number(resizeTargetMB)*(resizeTargetUnit==="KB"?1024:1024*1024);
             let q=tool==="image-compressor"?quality:90;
-            while(blob&&blob.size>limit&&q>20){q=Math.max(20,q-5);blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,q/100));}
+            let attempts=0;
+            while(blob&&blob.size>limit&&attempts<18){
+              attempts++;
+              if(mime!=="image/png"&&q>20){q=Math.max(20,q-5);}
+              else {
+                const scale=Math.max(0.55,Math.min(0.9,Math.sqrt(limit/blob.size)*0.92));
+                const nextW=Math.max(1,Math.floor(canvas.width*scale));
+                const nextH=Math.max(1,Math.floor(canvas.height*scale));
+                if(nextW===canvas.width&&nextH===canvas.height) break;
+                const smaller=document.createElement("canvas"); smaller.width=nextW; smaller.height=nextH;
+                const smallerContext=smaller.getContext("2d");
+                if(!smallerContext) break;
+                if(mime==="image/jpeg"){smallerContext.fillStyle="#fff";smallerContext.fillRect(0,0,nextW,nextH);}
+                smallerContext.drawImage(canvas,0,0,nextW,nextH);
+                canvas.width=nextW; canvas.height=nextH;
+                const resizedContext=canvas.getContext("2d");
+                if(!resizedContext) { smaller.width=0; smaller.height=0; break; }
+                resizedContext.drawImage(smaller,0,0); smaller.width=0; smaller.height=0;
+              }
+              blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,q/100));
+            }
           }
           if(!blob) throw new Error("Could not process image.");
           const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped","image-enhance":"enhanced","image-scan":"scanned"}[tool]||"processed";
@@ -1095,9 +1117,9 @@ export default function ToolConverter() {
             <p className="text-[11px] text-slate-500">{tr("নির্বাচিত রেশিও অনুযায়ী ছবির মাঝখান থেকে ক্রপ হবে; ছবির বাইরের অংশ বাদ যাবে।","The image is center-cropped to the selected ratio; outer edges may be removed.")}</p>
           </div>}
           {resizeMode==="file-size" && <div className="space-y-3">
-            <label className="block text-xs font-bold">{tr("ফাইল সাইজ কত MB করতে চান?","Target file size (MB)")}<input type="number" min="0.05" max="50" step="0.05" value={resizeTargetMB} onChange={e=>setResizeTargetMB(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"/></label>
-            <label className="block text-xs font-bold">{tr("ছবির ফরম্যাট","Image format")}<select value={resizeOutput} onChange={e=>setResizeOutput(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="image/jpeg">JPG — {tr("সবার জন্য উপযোগী","widely compatible")}</option><option value="image/webp">WebP — {tr("কম সাইজ","smaller file")}</option></select></label>
-            <p className="text-[11px] text-slate-500">{tr("ছবির গুণমান কমিয়ে নির্ধারিত MB-এর কাছাকাছি আনার চেষ্টা করবে। খুব ছোট সাইজ নিশ্চিত নয়; প্রয়োজনে Image Compressor ব্যবহার করুন।","It lowers image quality to get close to the target MB. Exact size is not guaranteed; use Image Compressor if needed.")}</p>
+            <div className="grid grid-cols-2 gap-3"><label className="block text-xs font-bold">{tr("লক্ষ্য ফাইল সাইজ","Target file size")}<input type="number" min="1" max="50000" step="1" value={resizeTargetMB} onChange={e=>setResizeTargetMB(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"/></label><label className="block text-xs font-bold">{tr("একক","Unit")}<select value={resizeTargetUnit} onChange={e=>setResizeTargetUnit(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="MB">MB</option><option value="KB">KB</option></select></label></div>
+            <label className="block text-xs font-bold">{tr("ছবির ফরম্যাট","Image format")}<select value={resizeOutput} onChange={e=>setResizeOutput(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="image/jpeg">JPG / JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label>
+            <p className="text-[11px] text-slate-500">{tr("নির্ধারিত KB বা MB-এর কাছাকাছি আনতে প্রথমে ছবির গুণমান, প্রয়োজনে রেজোলিউশন কমাবে। খুব কম সাইজে ছবির মান কমতে পারে; নির্দিষ্ট সাইজ সব ছবিতে নিশ্চিত নয়।","To approach the target KB or MB, it first reduces image quality and then resolution if needed. Very small targets can reduce image quality; an exact size cannot be guaranteed for every image.")}</p>
           </div>}
         </div>}
         <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);setBackgroundResults([]);setEnhanceResults([]);backgroundUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));backgroundUrlsRef.current=[];enhanceUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));enhanceUrlsRef.current=[];if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
