@@ -952,7 +952,7 @@ export default function ToolConverter() {
             ctx.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);
           }
           else if(tool==="image-crop")ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
-          else{if(tool==="grayscale-image")ctx.filter="grayscale(1)";if(tool==="image-enhance"){const a=enhance/100;ctx.filter=\`brightness(\${0.92+a*0.25}) contrast(\${0.95+a*0.65}) saturate(\${0.85+a*0.6})\`;}ctx.drawImage(img,0,0,w,h);}
+          else{if(tool==="grayscale-image")ctx.filter="grayscale(1)";if(tool==="image-enhance"){const a=enhance/100;ctx.filter="brightness("+(0.92+a*0.25)+") contrast("+(0.95+a*0.65)+") saturate("+(0.85+a*0.6)+")";}ctx.drawImage(img,0,0,w,h);}
           URL.revokeObjectURL(img.src);
           const png=["jpg-to-png","webp-to-png"].includes(tool), mime=tool==="image-compressor"?compressFormat:png?"image/png":"image/jpeg";
           let blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,tool==="image-compressor"?quality/100:0.92));
