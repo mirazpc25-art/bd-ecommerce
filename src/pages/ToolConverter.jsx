@@ -416,20 +416,39 @@ async function createFullResolutionCutout(file, mask) {
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (!context || !mask?.resize) throw new Error("Could not prepare the full-resolution image.");
+    if (!context || !mask?.data || !mask.width || !mask.height || mask.data.length < mask.width * mask.height) {
+      throw new Error("AI returned an invalid foreground mask.");
+    }
     context.drawImage(bitmap, 0, 0, width, height);
-    const fullMask = await mask.resize(width, height);
-    if (!fullMask?.data || fullMask.data.length < width * height) throw new Error("AI returned an invalid foreground mask.");
+    const maskCanvas = document.createElement("canvas");
+    maskCanvas.width = mask.width;
+    maskCanvas.height = mask.height;
+    const maskContext = maskCanvas.getContext("2d");
+    if (!maskContext) throw new Error("Could not prepare the foreground mask.");
+    const maskPixels = maskContext.createImageData(mask.width, mask.height);
+    for (let i = 0, p = 0; i < mask.width * mask.height; i++, p += 4) {
+      const alpha = mask.data[i];
+      maskPixels.data[p] = maskPixels.data[p + 1] = maskPixels.data[p + 2] = alpha;
+      maskPixels.data[p + 3] = 255;
+    }
+    maskContext.putImageData(maskPixels, 0, 0);
+    const scaledMask = document.createElement("canvas");
+    scaledMask.width = width;
+    scaledMask.height = height;
+    const scaledContext = scaledMask.getContext("2d", { willReadFrequently: true });
+    if (!scaledContext) throw new Error("Could not resize the foreground mask.");
+    scaledContext.imageSmoothingEnabled = true;
+    scaledContext.imageSmoothingQuality = "high";
+    scaledContext.drawImage(maskCanvas, 0, 0, width, height);
+    const alphaPixels = scaledContext.getImageData(0, 0, width, height).data;
     const pixels = context.getImageData(0, 0, width, height);
     for (let i = 0, p = 0; i < width * height; i++, p += 4) {
-      const alpha = Math.max(0, Math.min(255, fullMask.data[i]));
+      const alpha = alphaPixels[p];
       pixels.data[p + 3] = alpha < 22 ? 0 : alpha;
     }
     context.putImageData(pixels, 0, 0);
+    maskCanvas.width = maskCanvas.height = scaledMask.width = scaledMask.height = 0;
     return canvas;
-  } catch (error) {
-    bitmap.close?.();
-    throw error;
   } finally {
     bitmap.close?.();
   }
@@ -577,67 +596,69 @@ export default function ToolConverter() {
             canvas.width = outputWidth; canvas.height = outputHeight;
             const ctx = canvas.getContext("2d");
             if (!ctx) throw new Error("Could not create passport photo canvas.");
-            ctx.fillStyle = passportBackground; ctx.fillRect(0, 0, outputWidth, outputHeight);
-            ctx.drawImage(cutoutCanvas, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
-            const blob = await new Promise((resolve, reject) => canvas.toBlob(v => v ? resolve(v) : reject(new Error("Could not export passport photo.")), "image/jpeg", 0.95));
-            const originalUrl = URL.createObjectURL(files[i]);
-            const resultUrl = URL.createObjectURL(blob);
-            passportUrlsRef.current.push(originalUrl, resultUrl);
-            results.push({ name: safeName(files[i].name) + "-passport.jpg", originalUrl, resultUrl, blob });
-            setPassportResults([...results]);
-            canvas.width = 0; canvas.height = 0;
-          } finally {
-            cutoutCanvas.width = 0; cutoutCanvas.height = 0;
-          }
-          setProgress(Math.round(((i + 1) / files.length) * 100));
-        }
-        setStatus(tr("পাসপোর্ট সাইজ ছবি তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।", "Passport-size photo created. Review the result and download it."));
-      } else if (mode === "background") {
-        // Reuse the cached GPU/quantized model instead of loading it on every run.
-        setProgress(-1); setStatus(tr("AI মডেল প্রস্তুত হচ্ছে…","Preparing AI model…"));
-        let ai = await getBackgroundAI(tr, setStatus);
-        const { RawImage } = ai;
+            ctx.fillStyle =       } else if (mode === "background") {
+        setProgress(-1);
+        setStatus(tr("আলাদা AI Worker প্রস্তুত হচ্ছে…", "Preparing isolated AI worker…"));
+        const worker = new Worker(new URL("../workers/backgroundRemoval.worker.js", import.meta.url), { type: "module" });
         let completed = 0;
         const failed = [];
         const results = [];
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
-          setStatus(tr(`ছবি ${i + 1}/${files.length}: উন্নত AI প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: enhanced AI processing…`));
-          try {
-            setStatus(tr("ছবির বিষয়বস্তু শনাক্ত করা হচ্ছে…","Detecting the subject in your image…"));
-            const sourceImage = await RawImage.fromBlob(await prepareBackgroundInput(file));
-            let output_image;
-            const { pixel_values } = await ai.processor(sourceImage);
-            try {
-              ({ output_image } = await ai.model({ input_image: pixel_values }));
-            } catch (gpuInferenceError) {
-              if (ai.device !== "webgpu") throw gpuInferenceError;
-              // Some browsers can load WebGPU weights but fail during inference.
-              // Retry once with the quantized WASM model instead of failing the image.
-              backgroundAiPromise = null;
-              setStatus(tr("GPU-তে সমস্যা হয়েছে; CPU-তে আবার চেষ্টা করা হচ্ছে…", "GPU inference failed; retrying with CPU…"));
-              ai = await getBackgroundAI(tr, setStatus, true);
-              const cpuInput = await ai.processor(sourceImage);
-              ({ output_image } = await ai.model({ input_image: cpuInput.pixel_values }));
+        const runWorker = file => new Promise((resolve, reject) => {
+          const handleMessage = event => {
+            const data = event.data || {};
+            if (data.type === "status") {
+              setStatus(tr(data.text, data.text));
+            } else if (data.type === "result") {
+              cleanup();
+              resolve({ width: data.width, height: data.height, data: new Uint8Array(data.data) });
+            } else if (data.type === "error") {
+              cleanup();
+              reject(new Error(data.message));
             }
-            const mask = await RawImage.fromTensor(output_image[0].sigmoid().mul(255).to("uint8"));
-            setStatus(tr("স্বচ্ছ ব্যাকগ্রাউন্ড তৈরি হচ্ছে…","Creating transparent background…"));
-            setProgress(90);
-            const canvas = await createFullResolutionCutout(file, mask);
-            const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png"));
-            canvas.width = 0; canvas.height = 0;
-            if (!(blob instanceof Blob) || !blob.size || !(await hasVisibleForeground(blob))) throw new Error(tr("AI ফলাফল সঠিক নয়। অন্য ছবি দিয়ে চেষ্টা করুন।", "The AI result was invalid. Please try another image."));
-            const originalUrl = URL.createObjectURL(file);
-            const resultUrl = URL.createObjectURL(blob);
-            backgroundUrlsRef.current.push(originalUrl, resultUrl);
-            results.push({ name: safeName(file.name) + "-no-background.png", originalUrl, resultUrl, blob });
-            completed++;
-            setProgress(100);
-            setBackgroundResults([...results]);
-          } catch (itemError) { failed.push({ name: file.name, reason: itemError?.message || String(itemError || "Unknown processing error") }); }
-          setProgress(Math.round(((i + 1) / files.length) * 100));
+          };
+          const handleError = event => {
+            cleanup();
+            reject(new Error(event.message || "AI worker stopped unexpectedly."));
+          };
+          const cleanup = () => {
+            worker.removeEventListener("message", handleMessage);
+            worker.removeEventListener("error", handleError);
+          };
+          worker.addEventListener("message", handleMessage);
+          worker.addEventListener("error", handleError);
+          worker.postMessage({ type: "process", file });
+        });
+        try {
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            try {
+              setStatus(tr(`ছবি ${i + 1}/${files.length}: AI Worker-এ প্রসেসিং চলছে…`, `Image ${i + 1} of ${files.length}: processing in AI worker…`));
+              const mask = await runWorker(await prepareBackgroundInput(file));
+              setStatus(tr("স্বচ্ছ ব্যাকগ্রাউন্ড তৈরি হচ্ছে…", "Creating transparent background…"));
+              const canvas = await createFullResolutionCutout(file, mask);
+              const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png"));
+              canvas.width = 0;
+              if (!(blob instanceof Blob) || !blob.size || !(await hasVisibleForeground(blob))) {
+                throw new Error(tr("AI ফলাফল সঠিক নয়। অন্য ছবি দিয়ে চেষ্টা করুন।", "The AI result was invalid. Please try another image."));
+              }
+              const originalUrl = URL.createObjectURL(file);
+              const resultUrl = URL.createObjectURL(blob);
+              backgroundUrlsRef.current.push(originalUrl, resultUrl);
+              results.push({ name: safeName(file.name) + "-no-background.png", originalUrl, resultUrl, blob });
+              completed++;
+              setBackgroundResults([...results]);
+            } catch (itemError) {
+              failed.push({ name: file.name, reason: itemError?.message || String(itemError || "Unknown processing error") });
+            }
+            setProgress(Math.round(((i + 1) / files.length) * 100));
+          }
+        } finally {
+          worker.terminate();
         }
-        if (!completed) { const reason = failed[0]?.reason; throw new Error(tr(`ব্যাকগ্রাউন্ড রিমুভ করা যায়নি। ${reason ? `কারণ: ${reason}` : "ছবিটি JPG বা PNG ফরম্যাটে দিয়ে আবার চেষ্টা করুন।"}`, `Background removal failed. ${reason ? `Reason: ${reason}` : "Please try a JPG or PNG image."}`)); }
+        if (!completed) {
+          const reason = failed[0]?.reason;
+          throw new Error(tr(`ব্যাকগ্রাউন্ড রিমুভ করা যায়নি। ${reason ? `কারণ: ${reason}` : "ছবিটি JPG বা PNG ফরম্যাটে দিয়ে আবার চেষ্টা করুন।"}`, `Background removal failed. ${reason ? `Reason: ${reason}` : "Please try a JPG or PNG image."}`));
+        }
         setStatus(tr(`${completed}টি ছবির ব্যাকগ্রাউন্ড সরানো সম্পন্ন। নিচে মূল ও পরিবর্তিত ছবি দেখুন।`, `Background removed from ${completed} image(s). Compare the original and result below.`));
         if (failed.length) setError(tr(`${failed.length}টি ছবি করা যায়নি: ${failed.slice(0, 3).map(item=>`${item.name} (${item.reason})`).join("; ")}`, `${failed.length} image(s) could not be processed: ${failed.slice(0, 3).map(item=>`${item.name} (${item.reason})`).join("; ")}`));
       } else if (mode === "ocr") {
