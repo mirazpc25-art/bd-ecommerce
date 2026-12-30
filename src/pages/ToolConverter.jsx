@@ -108,11 +108,25 @@ async function inferBackgroundMask(file, ai) {
     const output = await ai.session.run({ input_image: tensor });
     const logits = output.output_image?.data;
     if (!logits || logits.length < plane) throw new Error("AI returned an invalid mask.");
+    // Some ONNX exports expose probabilities while others expose raw logits.
+    // Applying sigmoid to probabilities pushes every pixel toward the foreground,
+    // which can make the "removed" preview look identical to the original.
+    let minValue = Infinity;
+    let maxValue = -Infinity;
+    for (let i = 0; i < plane; i++) {
+      const value = Number(logits[i]);
+      if (!Number.isFinite(value)) throw new Error("AI returned non-finite mask values.");
+      if (value < minValue) minValue = value;
+      if (value > maxValue) maxValue = value;
+    }
+    const valuesAreProbabilities = minValue >= 0 && maxValue <= 1;
     const mask = new Uint8Array(plane);
     for (let i = 0; i < plane; i++) {
-      const value = logits[i];
-      const alpha = 1 / (1 + Math.exp(-value));
-      mask[i] = Math.max(0, Math.min(255, Math.round(alpha * 255)));
+      const value = Number(logits[i]);
+      const probability = valuesAreProbabilities
+        ? value
+        : 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, value))));
+      mask[i] = Math.max(0, Math.min(255, Math.round(probability * 255)));
     }
     return { data: mask, width: ai.size, height: ai.size };
   } finally { bitmap.close?.(); }
@@ -340,7 +354,7 @@ async function hasVisibleForeground(blob) {
   const bitmap = await createImageBitmap(blob);
   try {
     const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 128 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, 192 / Math.max(bitmap.width, bitmap.height));
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -348,10 +362,17 @@ async function hasVisibleForeground(blob) {
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
     let visible = 0;
-    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 12) visible++;
+    let transparent = 0;
+    for (let i = 3; i < pixels.length; i += 4) {
+      if (pixels[i] > 12) visible++;
+      if (pixels[i] < 12) transparent++;
+    }
     canvas.width = 0;
     canvas.height = 0;
-    return visible > pixels.length / 4 * 0.002;
+    const total = pixels.length / 4;
+    // A successful cutout must contain both a visible subject and genuinely
+    // transparent background pixels; otherwise don't show the original as a result.
+    return visible > total * 0.02 && transparent > total * 0.005;
   } finally { bitmap.close?.(); }
 }
 
