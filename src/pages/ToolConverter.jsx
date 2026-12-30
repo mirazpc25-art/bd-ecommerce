@@ -519,6 +519,10 @@ export default function ToolConverter() {
   const [angle, setAngle] = useState("90");
   const [rotateFlip, setRotateFlip] = useState("none");
   const [cropPreset, setCropPreset] = useState("free");
+  const [resizeMode, setResizeMode] = useState("dimensions");
+  const [resizeRatio, setResizeRatio] = useState("original");
+  const [resizeTargetMB, setResizeTargetMB] = useState("1");
+  const [resizeOutput, setResizeOutput] = useState("image/jpeg");
   const [resizePreset, setResizePreset] = useState("custom");
   const [resizeLock, setResizeLock] = useState(true);
   const [compressFormat, setCompressFormat] = useState("image/jpeg");
@@ -936,12 +940,24 @@ export default function ToolConverter() {
           }
           if(rotation===90||rotation===270)[w,h]=[h,w];
           if (tool==="image-resizer") {
+            if (resizeMode==="ratio" && resizeRatio!=="original") {
+              const ratios={"1:1":1,"4:3":4/3,"3:2":3/2,"16:9":16/9,"9:16":9/16,"3:4":3/4};
+              const wanted=ratios[resizeRatio];
+              if (w/h>wanted) { sw=Math.round(h*wanted); sx=Math.floor((w-sw)/2); }
+              else { sh=Math.round(w/wanted); sy=Math.floor((h-sh)/2); }
+              w=sw; h=sh;
+            }
             const presets={"small":640,"medium":1280,"large":1920,"hd":2560};
-            const targetW=resizePreset==="custom"?Math.max(1,Number(width)||w):presets[resizePreset];
-            const targetH=resizePreset==="custom"&&Number(height)>0?Number(height):0;
-            const ratio=resizeLock?Math.min(targetW/w,targetH>0?targetH/h:Infinity):1;
-            w=resizeLock?Math.max(1,Math.round(w*ratio)):targetW;
-            h=resizeLock?Math.max(1,Math.round(h*ratio)):(targetH||h);
+            if (resizeMode==="dimensions") {
+              const targetW=resizePreset==="custom"?Math.max(1,Number(width)||w):presets[resizePreset];
+              const targetH=resizePreset==="custom"&&Number(height)>0?Number(height):0;
+              const ratio=resizeLock?Math.min(targetW/w,targetH>0?targetH/h:Infinity):1;
+              w=resizeLock?Math.max(1,Math.round(w*ratio)):targetW;
+              h=resizeLock?Math.max(1,Math.round(h*ratio)):(targetH||h);
+            } else if (resizeMode==="ratio") {
+              const maxSide=Math.max(1,Number(width)||1200);
+              const scale=Math.min(1,maxSide/Math.max(w,h)); w=Math.max(1,Math.round(w*scale)); h=Math.max(1,Math.round(h*scale));
+            }
           }
           const canvas=document.createElement("canvas"); canvas.width=w; canvas.height=h;
           const ctx=canvas.getContext("2d");
@@ -954,15 +970,20 @@ export default function ToolConverter() {
           else if(tool==="image-crop")ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
           else{if(tool==="grayscale-image")ctx.filter="grayscale(1)";if(tool==="image-enhance"){const a=enhance/100;ctx.filter="brightness("+(0.92+a*0.25)+") contrast("+(0.95+a*0.65)+") saturate("+(0.85+a*0.6)+")";}ctx.drawImage(img,0,0,w,h);}
           URL.revokeObjectURL(img.src);
-          const png=["jpg-to-png","webp-to-png"].includes(tool), mime=tool==="image-compressor"?compressFormat:png?"image/png":"image/jpeg";
-          let blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,tool==="image-compressor"?quality/100:0.92));
-          if(tool==="image-compressor"&&Number(targetSize)>0&&mime!=="image/png"){
+          const png=["jpg-to-png","webp-to-png"].includes(tool), mime=tool==="image-compressor"?compressFormat:tool==="image-resizer"&&resizeMode==="file-size"?resizeOutput:png?"image/png":"image/jpeg";
+          let blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,tool==="image-compressor"?quality/100:tool==="image-resizer"&&resizeMode==="file-size"?0.9:0.92));
+          if(((tool==="image-compressor"&&Number(targetSize)>0)||(tool==="image-resizer"&&resizeMode==="file-size"&&Number(resizeTargetMB)>0))&&mime!=="image/png"){
+            const limit=(tool==="image-compressor"?Number(targetSize)/1024:Number(resizeTargetMB))*1024*1024;
+            let q=tool==="image-compressor"?quality:90;
+            while(blob&&blob.size>limit&&q>20){q=Math.max(20,q-5);blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,q/100));}
+          }
             const limit=Number(targetSize)*1024;
             let q=quality;
             while(blob&&blob.size>limit&&q>20){q=Math.max(20,q-5);blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,q/100));}
           }          if(!blob) throw new Error("Could not process image.");
           const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped","image-enhance":"enhanced","image-scan":"scanned"}[tool]||"processed";
-          const extension=tool==="image-compressor"?(compressFormat==="image/png"?"png":compressFormat==="image/webp"?"webp":"jpg"):png?"png":"jpg";
+          const outputFormat=tool==="image-compressor"?compressFormat:tool==="image-resizer"&&resizeMode==="file-size"?resizeOutput:null;
+          const extension=outputFormat?(outputFormat==="image/png"?"png":outputFormat==="image/webp"?"webp":"jpg"):png?"png":"jpg";
           const resultName = safeName(file.name)+"-"+suffix+"."+extension;
           if (tool !== "image-enhance") setDownloadResults(current => [...current, { name: resultName, blob, kind: "image" }]);
           canvas.width=0; canvas.height=0; setProgress(Math.round((i+1)/files.length*100));
@@ -1062,11 +1083,26 @@ export default function ToolConverter() {
           <label className="block text-xs font-bold">{tr("ছবির গুণমান","Image quality")}: {quality}%<input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} disabled={busy||compressFormat==="image/png"} className="mt-2 w-full sm:max-w-sm"/></label>
         </div>}
         {tool==="image-resizer" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <label className="block text-xs font-bold">{tr("প্রস্তুত সাইজ","Preset size")}<select value={resizePreset} onChange={e=>setResizePreset(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="custom">{tr("কাস্টম সাইজ","Custom size")}</option><option value="small">640px — Small</option><option value="medium">1280px — HD</option><option value="large">1920px — Full HD</option><option value="hd">2560px — 2K</option></select></label>
-          <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={resizeLock} onChange={e=>setResizeLock(e.target.checked)} disabled={busy} className="h-4 w-4"/>{tr("ছবির অনুপাত ঠিক রাখুন","Keep aspect ratio")}</label>
-          <div className="grid grid-cols-2 gap-3"><label className="text-xs font-bold">{tr("প্রস্থ (px)","Width (px)")}<input type="number" min="1" value={width} onChange={e=>{setWidth(e.target.value);setResizePreset("custom");}} disabled={busy||resizePreset!=="custom"} className="mt-1 min-h-10 w-full rounded-xl border bg-white px-3"/></label><label className="text-xs font-bold">{tr("উচ্চতা (px)","Height (px)")}<input type="number" min="1" value={height} onChange={e=>{setHeight(e.target.value);setResizePreset("custom");}} disabled={busy||resizePreset!=="custom"||resizeLock} placeholder={tr("অটো","Auto")} className="mt-1 min-h-10 w-full rounded-xl border bg-white px-3"/></label></div>
-          <p className="text-[11px] text-slate-500">{tr("অনুপাত চালু থাকলে ছবি বিকৃত হবে না এবং নির্ধারিত বাউন্ডের মধ্যে ছোট হবে; বন্ধ করলে নির্দিষ্ট Width × Height অনুযায়ী রিসাইজ হবে।","With aspect ratio on, the image won't distort and will fit within the bounds; turn it off to resize to exact Width × Height.")}</p>
-        </div>}
+          <div><p className="mb-2 text-xs font-extrabold text-slate-800">{tr("আপনি কী পরিবর্তন করতে চান?","What would you like to change?")}</p><div className="grid grid-cols-3 gap-2">
+            {[["dimensions",tr("ছবির সাইজ","Dimensions")],["ratio",tr("রেশিও","Aspect ratio")],["file-size",tr("MB কমানো","File size")]].map(([v,label])=><button key={v} type="button" onClick={()=>setResizeMode(v)} disabled={busy} className={`min-h-11 rounded-lg border px-2 text-xs font-bold ${resizeMode===v?"border-brand-600 bg-brand-50 text-brand-800":"border-slate-200 bg-white text-slate-600"}`}>{label}</button>)}
+          </div></div>
+          {resizeMode==="dimensions" && <div className="space-y-3">
+            <label className="block text-xs font-bold">{tr("দ্রুত সাইজ বেছে নিন","Quick size")}<select value={resizePreset} onChange={e=>setResizePreset(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="custom">{tr("নিজে সাইজ দিন","Custom size")}</option><option value="small">640px — {tr("ছোট","Small")}</option><option value="medium">1280px — HD</option><option value="large">1920px — Full HD</option><option value="hd">2560px — 2K</option></select></label>
+            <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={resizeLock} onChange={e=>setResizeLock(e.target.checked)} disabled={busy} className="h-4 w-4"/>{tr("ছবির অনুপাত ঠিক রাখুন (বিকৃত হবে না)","Keep proportions (no distortion)")}</label>
+            <div className="grid grid-cols-2 gap-3"><label className="text-xs font-bold">{tr("প্রস্থ (px)","Width (px)")}<input type="number" min="1" value={width} onChange={e=>{setWidth(e.target.value);setResizePreset("custom");}} disabled={busy||resizePreset!=="custom"} className="mt-1 min-h-10 w-full rounded-xl border bg-white px-3"/></label><label className="text-xs font-bold">{tr("উচ্চতা (px)","Height (px)")}<input type="number" min="1" value={height} onChange={e=>{setHeight(e.target.value);setResizePreset("custom");}} disabled={busy||resizePreset!=="custom"||resizeLock} placeholder={tr("অটো","Auto")} className="mt-1 min-h-10 w-full rounded-xl border bg-white px-3"/></label></div>
+            <p className="text-[11px] text-slate-500">{tr("অনুপাত ঠিক রাখলে শুধু প্রস্থ/উচ্চতা সীমার মধ্যে ছোট হবে; বন্ধ করলে নির্দিষ্ট মাপ বসবে।","With proportions on, the image fits within the dimensions; turn it off to force exact dimensions.")}</p>
+          </div>}
+          {resizeMode==="ratio" && <div className="space-y-2">
+            <label className="block text-xs font-bold">{tr("কোন রেশিও চান?","Choose aspect ratio")}<select value={resizeRatio} onChange={e=>setResizeRatio(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="original">{tr("মূল রেশিও রাখুন","Keep original")}</option><option value="1:1">1:1 — {tr("স্কয়ার","Square")}</option><option value="4:3">4:3 — {tr("ছবি","Photo")}</option><option value="3:2">3:2 — {tr("ল্যান্ডস্কেপ","Landscape")}</option><option value="16:9">16:9 — {tr("ওয়াইড","Wide")}</option><option value="9:16">9:16 — {tr("স্টোরি / পোর্ট্রেট","Story / Portrait")}</option><option value="3:4">3:4 — {tr("পোর্ট্রেট","Portrait")}</option></select></label>
+            <label className="block text-xs font-bold">{tr("সর্বোচ্চ দৈর্ঘ্য (px)","Maximum longest side (px)")}<input type="number" min="1" value={width} onChange={e=>setWidth(e.target.value)} disabled={busy} className="mt-1 min-h-10 w-full rounded-xl border bg-white px-3"/></label>
+            <p className="text-[11px] text-slate-500">{tr("নির্বাচিত রেশিও অনুযায়ী ছবির মাঝখান থেকে ক্রপ হবে; ছবির বাইরের অংশ বাদ যাবে।","The image is center-cropped to the selected ratio; outer edges may be removed.")}</p>
+          </div>}
+          {resizeMode==="file-size" && <div className="space-y-3">
+            <label className="block text-xs font-bold">{tr("ফাইল সাইজ কত MB করতে চান?","Target file size (MB)")}<input type="number" min="0.05" max="50" step="0.05" value={resizeTargetMB} onChange={e=>setResizeTargetMB(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"/></label>
+            <label className="block text-xs font-bold">{tr("ছবির ফরম্যাট","Image format")}<select value={resizeOutput} onChange={e=>setResizeOutput(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="image/jpeg">JPG — {tr("সবার জন্য উপযোগী","widely compatible")}</option><option value="image/webp">WebP — {tr("কম সাইজ","smaller file")}</option></select></label>
+            <p className="text-[11px] text-slate-500">{tr("ছবির গুণমান কমিয়ে নির্ধারিত MB-এর কাছাকাছি আনার চেষ্টা করবে। খুব ছোট সাইজ নিশ্চিত নয়; প্রয়োজনে Image Compressor ব্যবহার করুন।","It lowers image quality to get close to the target MB. Exact size is not guaranteed; use Image Compressor if needed.")}</p>
+          </div>}
+        </div>
         <div className="mt-4 flex flex-wrap items-center gap-3"><button type="button" disabled={busy||(!files.length&&!["qr","textpdf"].includes(mode))} onClick={runTool} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-extrabold text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50">{busy?<><LoaderCircle size={17} className="animate-spin"/>{tr("কাজ চলছে…","Working…")}</>:<><Icon size={17}/>{tr("প্রক্রিয়া শুরু করুন","Start processing")}</>}</button>{files.length>0&&<button type="button" disabled={busy} onClick={()=>{setFiles([]);setResultText("");setStatus("");setError("");setProgress(0);setBackgroundResults([]);setEnhanceResults([]);backgroundUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));backgroundUrlsRef.current=[];enhanceUrlsRef.current.forEach(url=>URL.revokeObjectURL(url));enhanceUrlsRef.current=[];if(inputRef.current)inputRef.current.value="";}} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"><X size={16}/>{tr("মুছুন","Clear")}</button>}</div>
         {busy&&<div className="mt-4 rounded-xl border border-slate-100 bg-white p-3" role="status" aria-live="polite"><div className="mb-2 flex items-center justify-between gap-3 text-xs"><span className="min-w-0 font-semibold text-slate-700">{status||tr("ফাইল প্রক্রিয়া হচ্ছে…","Processing files…")}</span><span className="shrink-0 font-bold tabular-nums text-brand-700">{progress<0?tr("চলমান","In progress"):`${progress}%`}</span></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full bg-brand-600 transition-all duration-300 ${progress<0?"w-1/3 animate-pulse":""}`} style={progress>=0?{width:progress+"%"}:undefined}/></div><p className="mt-2 text-[10px] text-slate-400">{progress<0?tr("এই ধাপে নির্ভুল শতাংশ পাওয়া যায় না; কাজ শেষ হলে সম্পন্ন দেখাবে।","Exact percentage is unavailable for this step; completion will be shown when it finishes."):tr("সম্পন্ন কাজের পরিমাণ","Measured task completion")}</p></div>}
         {status&&!busy&&<p className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-800"><CheckCircle2 size={17}/>{status}</p>}
