@@ -460,40 +460,26 @@ export default function DocumentScanEditor() {
                 <button type="button" onClick={detectActiveAgain} disabled={detecting||busy} className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-cyan-50 px-2.5 text-[10px] font-bold text-cyan-800 disabled:opacity-50"><WandSparkles size={13}/>{detecting?tr("খুঁজছে…","Detecting…"):tr("আবার শনাক্ত","Re-detect")}</button>
                 <button type="button" onClick={resetCorners} disabled={busy} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[10px] font-bold text-slate-600 disabled:opacity-50"><Crop size={13}/>{tr("কর্নার রিসেট","Reset corners")}</button>
               </div></div>
-              <section className="mx-auto w-full max-w-[760px] rounded-[1.4rem] border border-slate-200 bg-gradient-to-b from-slate-50 to-white p-3 shadow-sm sm:p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-100 text-cyan-800"><Crop size={18}/></span>
-                    <div><h3 className="text-sm font-extrabold text-slate-900">{tr("এরিয়া সিলেকশন","Area selection")}</h3><p className="text-[10px] text-slate-500">{tr("চারটি কোণা মিলিয়ে ডকুমেন্টের সীমানা ঠিক করুন","Align all four corners with the document edges")}</p></div>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-[10px] font-bold text-cyan-800"><span className="h-1.5 w-1.5 rounded-full bg-cyan-600"/>{tr("৪টি পয়েন্ট","4 control points")}</span>
+              <section className="mx-auto w-full max-w-[760px]">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div><h3 className="text-sm font-semibold text-slate-800">{tr("এরিয়া সিলেকশন","Area selection")}</h3><p className="mt-0.5 text-[11px] text-slate-500">{tr("চারটি কোণা টেনে ডকুমেন্টের সীমানা ঠিক করুন","Drag the four corners to fit the document")}</p></div>
+                  <button type="button" onClick={resetCorners} disabled={busy} className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"><RotateCcw size={13}/>{tr("রিসেট","Reset")}</button>
                 </div>
-                <div className="relative mx-auto w-full overflow-hidden rounded-xl border-[3px] border-white bg-slate-950 shadow-[0_8px_28px_rgba(15,23,42,.18)] ring-1 ring-slate-200" style={{aspectRatio:`${dimensions.width}/${dimensions.height}`}}>
+                <div className="relative mx-auto w-full overflow-hidden rounded-xl bg-slate-950" style={{aspectRatio:`${dimensions.width}/${dimensions.height}`}}>
                   <img src={active.originalUrl} alt="Document to crop" draggable="false" className="absolute inset-0 h-full w-full select-none object-fill"/>
                   <svg ref={svgRef} viewBox="0 0 1000 1000" preserveAspectRatio="none" className="absolute inset-0 h-full w-full touch-none" onPointerMove={handlePointerMove} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag}>
-                    <defs>
-                      <mask id="document-area-outside-mask">
-                        <rect width="1000" height="1000" fill="white"/>
-                        <polygon points={cornerPoints} fill="black"/>
-                      </mask>
-                      <filter id="document-area-handle-shadow" x="-100%" y="-100%" width="300%" height="300%"><feDropShadow dx="0" dy="2" stdDeviation="3" floodOpacity=".35"/></filter>
-                    </defs>
-                    <rect width="1000" height="1000" fill="rgba(2,6,23,.58)" mask="url(#document-area-outside-mask)" pointerEvents="none"/>
-                    <polygon points={cornerPoints} fill="rgba(6,182,212,.10)" stroke="rgba(255,255,255,.95)" strokeWidth="13" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
-                    <polygon points={cornerPoints} fill="none" stroke="#06b6d4" strokeWidth="5" strokeDasharray="12 8" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
-                    {(active.corners||[]).map((point,index)=><g key={index} filter="url(#document-area-handle-shadow)">
-                      <circle cx={point.x*1000} cy={point.y*1000} r="58" fill="rgba(8,145,178,.16)" stroke="transparent" strokeWidth="1" style={{cursor:"grab",touchAction:"none"}} onPointerDown={event=>{event.preventDefault();draggingRef.current=true;setDragPoint(index);event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}}/>
-                      <circle cx={point.x*1000} cy={point.y*1000} r="24" fill="#fff" stroke="#0891b2" strokeWidth="6" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
-                      <circle cx={point.x*1000} cy={point.y*1000} r="7" fill="#0891b2" pointerEvents="none"/>
-                      <g pointerEvents="none"><rect x={point.x*1000-16} y={point.y*1000-67} width="32" height="27" rx="8" fill="#0e7490" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke"/><text x={point.x*1000} y={point.y*1000-48} textAnchor="middle" fontSize="17" fontWeight="800" fill="#fff">{index+1}</text></g>
+                    <defs><mask id="document-selection-mask"><rect width="1000" height="1000" fill="white"/><polygon points={cornerPoints} fill="black"/></mask></defs>
+                    <rect width="1000" height="1000" fill="rgba(15,23,42,.38)" mask="url(#document-selection-mask)" pointerEvents="none"/>
+                    <polygon points={cornerPoints} fill="rgba(14,165,233,.07)" stroke="#ffffff" strokeWidth="9" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
+                    <polygon points={cornerPoints} fill="none" stroke="#0ea5e9" strokeWidth="2" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
+                    {(active.corners||[]).map((point,index)=><g key={index}>
+                      <circle cx={point.x*1000} cy={point.y*1000} r="42" fill="transparent" stroke="transparent" style={{cursor:"grab",touchAction:"none"}} onPointerDown={event=>{event.preventDefault();draggingRef.current=true;setDragPoint(index);event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}}/>
+                      <circle cx={point.x*1000} cy={point.y*1000} r="13" fill="#ffffff" stroke="#0284c7" strokeWidth="3" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
+                      <circle cx={point.x*1000} cy={point.y*1000} r="3" fill="#0284c7" pointerEvents="none"/>
                     </g>)}
                   </svg>
-                  <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border border-white/20 bg-slate-950/75 px-3 py-1 text-[10px] font-semibold text-white shadow-sm">{tr("হ্যান্ডেল টেনে সীমানা ঠিক করুন","Drag handles to adjust the boundary")}</div>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {["উপর-বাম","উপর-ডান","নিচ-ডান","নিচ-বাম"].map((label,index)=><div key={label} className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-[10px] font-bold ${dragPoint===index?"border-cyan-400 bg-cyan-50 text-cyan-800":"border-slate-200 bg-white text-slate-600"}`}><span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-700 text-[10px] text-white">{index+1}</span>{tr(label,["Top left","Top right","Bottom right","Bottom left"][index])}</div>)}
-                </div>
-                <p className="mt-3 flex items-start gap-2 rounded-lg bg-slate-100 px-3 py-2 text-[11px] leading-5 text-slate-600"><Move size={15} className="mt-0.5 shrink-0 text-cyan-700"/><span>{tr("প্রতিটি নম্বরযুক্ত গোল হ্যান্ডেল ধরে টেনে কাগজের কোণায় বসান। নীল-সবুজ অংশটি স্ক্যানে থাকবে, বাইরের অন্ধকার অংশ বাদ যাবে।","Drag each numbered round handle onto a document corner. The highlighted area will be kept; the dark outside area will be removed.")}</span></p>
+                <p className="mt-2 text-[11px] text-slate-500">{tr("সাদা গোল পয়েন্টগুলো টেনে কাগজের চার কোণায় বসান।","Drag the white handles to the four corners of the document.")}</p>
               </section>
               {active.detectError && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{active.detectError}</p>}
             </div>
