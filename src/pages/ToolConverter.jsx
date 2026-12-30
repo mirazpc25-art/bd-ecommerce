@@ -493,7 +493,7 @@ export default function ToolConverter() {
     backgroundUrlsRef.current = [];
    
     enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = [];
-    return () => { backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = []; passportUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); passportUrlsRef.current = []; enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = []; };
+    return () => { backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = []; enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = []; };
   }, [tool]);
   if (!config) return <main className="container-shell py-10"><Link to="/tools" className="text-sm font-bold text-brand-700">{tr("টুলসে ফিরে যান","Back to Tools")}</Link><p className="mt-5">{tr("এই টুলটি পাওয়া যায়নি।","This tool was not found.")}</p></main>;
   if (tool === "pdf-editor") return <PdfEditor />;
@@ -511,7 +511,6 @@ export default function ToolConverter() {
     setBackgroundResults([]); setEnhanceResults([]);
     enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = [];
     backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = [];
-    passportUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); passportUrlsRef.current = [];
     
     const max = mode === "background" || tool === "image-enhance" ? 1 : mode === "scan" || mode === "jpgpdf" ? 30 : mode === "merge" ? 20 : 10;
     const accepted = config.accept.split(",").map(value => value.trim().toLowerCase());
@@ -911,7 +910,6 @@ export default function ToolConverter() {
           <div className="mb-3 flex items-center gap-2"><CheckCircle2 size={17} className="text-emerald-600"/><h2 className="text-sm font-black text-slate-800">{tr("প্রসেস সম্পন্ন — ফলাফল প্রিভিউ","Processing complete — result preview")}</h2></div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {downloadResults.map((item,index)=><article key={item.name+index} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-3"><p className="mb-2 truncate text-xs font-bold text-slate-700">{item.name}</p><ResultPreview item={item} tr={tr}/><button type="button" onClick={()=>saveBlob(item.blob,item.name)} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-700 px-3 py-2 text-xs font-extrabold text-white"><Download size={15}/>{tr("ডাউনলোড","Download")}</button></article>)}
-            {passportResults.map((item,index)=><article key={item.name+index} className="overflow-hidden rounded-xl border border-slate-200 bg-white p-3"><p className="mb-2 truncate text-xs font-bold text-slate-700">{item.name}</p><div className="flex h-56 items-center justify-center rounded-lg bg-slate-100 p-2"><img src={item.resultUrl} alt={tr("তৈরি করা ছবি","Created image")} className="max-h-full max-w-full object-contain"/></div><button type="button" onClick={()=>saveBlob(item.blob,item.name)} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-brand-700 px-3 py-2 text-xs font-extrabold text-white"><Download size={15}/>{tr("ডাউনলোড","Download")}</button></article>)}
           </div>
         </section>}
 {["ocr","pdfinfo","pdftotext"].includes(mode)&&resultText&&<section className={`mt-6 overflow-hidden rounded-2xl border ${mode==="ocr"?"border-indigo-200 bg-white shadow-sm":"border-slate-200"}`} aria-live="polite">
