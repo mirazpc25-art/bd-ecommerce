@@ -961,13 +961,13 @@ export default function ToolConverter() {
           }
           const canvas=document.createElement("canvas"); canvas.width=w; canvas.height=h;
           const ctx=canvas.getContext("2d");
-          if(["png-to-jpg","image-compressor"].includes(tool)&&compressFormat!=="image/png"){ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);}
+          if((["png-to-jpg","image-compressor"].includes(tool)&&compressFormat!=="image/png")||(tool==="image-resizer"&&resizeMode==="file-size"&&resizeOutput!=="image/png")){ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);}
           if(tool==="image-rotate"){
             ctx.translate(w/2,h/2);ctx.rotate(rotation*Math.PI/180);
             ctx.scale(rotateFlip==="horizontal"?-1:1,rotateFlip==="vertical"?-1:1);
             ctx.drawImage(img,-img.naturalWidth/2,-img.naturalHeight/2);
           }
-          else if(tool==="image-crop")ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+          else if(tool==="image-crop"||(tool==="image-resizer"&&resizeMode==="ratio"&&resizeRatio!=="original"))ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
           else{if(tool==="grayscale-image")ctx.filter="grayscale(1)";if(tool==="image-enhance"){const a=enhance/100;ctx.filter="brightness("+(0.92+a*0.25)+") contrast("+(0.95+a*0.65)+") saturate("+(0.85+a*0.6)+")";}ctx.drawImage(img,0,0,w,h);}
           URL.revokeObjectURL(img.src);
           const png=["jpg-to-png","webp-to-png"].includes(tool), mime=tool==="image-compressor"?compressFormat:tool==="image-resizer"&&resizeMode==="file-size"?resizeOutput:png?"image/png":"image/jpeg";
@@ -977,9 +977,6 @@ export default function ToolConverter() {
             let q=tool==="image-compressor"?quality:90;
             while(blob&&blob.size>limit&&q>20){q=Math.max(20,q-5);blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,q/100));}
           }
-            const limit=Number(targetSize)*1024;
-            let q=quality;
-            while(blob&&blob.size>limit&&q>20){q=Math.max(20,q-5);blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,q/100));}
           }          if(!blob) throw new Error("Could not process image.");
           const suffix={"png-to-jpg":"converted","jpg-to-png":"converted","webp-to-png":"converted","image-resizer":"resized","image-compressor":"compressed","image-rotate":"rotated","grayscale-image":"grayscale","image-crop":"cropped","image-enhance":"enhanced","image-scan":"scanned"}[tool]||"processed";
           const outputFormat=tool==="image-compressor"?compressFormat:tool==="image-resizer"&&resizeMode==="file-size"?resizeOutput:null;
