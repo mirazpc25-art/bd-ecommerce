@@ -596,7 +596,22 @@ export default function ToolConverter() {
             canvas.width = outputWidth; canvas.height = outputHeight;
             const ctx = canvas.getContext("2d");
             if (!ctx) throw new Error("Could not create passport photo canvas.");
-            ctx.fillStyle =       } else if (mode === "background") {
+            ctx.fillStyle = passportBackground; ctx.fillRect(0, 0, outputWidth, outputHeight);
+            ctx.drawImage(cutoutCanvas, sx, sy, sw, sh, 0, 0, outputWidth, outputHeight);
+            const blob = await new Promise((resolve, reject) => canvas.toBlob(v => v ? resolve(v) : reject(new Error("Could not export passport photo.")), "image/jpeg", 0.95));
+            const originalUrl = URL.createObjectURL(files[i]);
+            const resultUrl = URL.createObjectURL(blob);
+            passportUrlsRef.current.push(originalUrl, resultUrl);
+            results.push({ name: safeName(files[i].name) + "-passport.jpg", originalUrl, resultUrl, blob });
+            setPassportResults([...results]);
+            canvas.width = 0; canvas.height = 0;
+          } finally {
+            cutoutCanvas.width = 0; cutoutCanvas.height = 0;
+          }
+          setProgress(Math.round(((i + 1) / files.length) * 100));
+        }
+        setStatus(tr("পাসপোর্ট সাইজ ছবি তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।", "Passport-size photo created. Review the result and download it."));
+      } else if (mode === "background") {
         setProgress(-1);
         setStatus(tr("আলাদা AI Worker প্রস্তুত হচ্ছে…", "Preparing isolated AI worker…"));
         const worker = new Worker(new URL("../workers/backgroundRemoval.worker.js", import.meta.url), { type: "module" });
