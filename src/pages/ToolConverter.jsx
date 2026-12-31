@@ -302,7 +302,7 @@ function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, re
 
   return <div
     className="relative isolate w-full overflow-hidden rounded-xl bg-slate-950"
-    style={{ aspectRatio: `${imageSize.width} / ${imageSize.height}`, maxHeight: "min(76vh, 900px)" }}
+    style={{ aspectRatio: `${imageSize.width} / ${imageSize.height}`, width: `min(100%, ${(imageSize.width / imageSize.height) * 76}vh)`, maxHeight: "76vh", marginInline: "auto" }}
   >
     {comparing ? <>
       {/* Render the processed PNG as the base layer. The original is a separate,
