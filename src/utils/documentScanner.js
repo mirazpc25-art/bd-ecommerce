@@ -416,72 +416,59 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
       // Original intentionally preserves the unmodified captured page.
       cv.imshow(cropped, warped);
     } else {
-      // Remove uneven illumination first, while retaining the original RGB ink colours.
-      const baseCanvas = document.createElement("canvas");
-      baseCanvas.width = outWidth;
-      baseCanvas.height = outHeight;
-      const baseCtx = baseCanvas.getContext("2d", { willReadFrequently: true });
-      filterGray = new cv.Mat();
-      filterProcessed = new cv.Mat();
-      const clipLimit = filter === "shadow" ? 3.0 : filter === "auto" ? 1.45 : 2.0;
-      filterClahe = cv.createCLAHE(clipLimit, new cv.Size(8, 8));
-      cv.cvtColor(warped, filterGray, cv.COLOR_RGBA2GRAY);
-      filterClahe.apply(filterGray, filterProcessed);
-      const correctedCanvas = document.createElement("canvas");
-      correctedCanvas.width = outWidth;
-      correctedCanvas.height = outHeight;
-      cv.imshow(correctedCanvas, filterProcessed);
-      cv.imshow(baseCanvas, warped);
-      const sourcePixels = baseCtx.getImageData(0, 0, outWidth, outHeight);
-      const luminancePixels = correctedCanvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, outWidth, outHeight).data;
-      for (let i = 0; i < sourcePixels.data.length; i += 4) {
-        const before = Math.max(18, 0.299 * sourcePixels.data[i] + 0.587 * sourcePixels.data[i + 1] + 0.114 * sourcePixels.data[i + 2]);
-        const after = luminancePixels[i];
-        const gain = Math.max(0.58, Math.min(filter === "shadow" ? 2.0 : 1.55, after / before));
-        sourcePixels.data[i] = Math.min(255, sourcePixels.data[i] * gain);
-        sourcePixels.data[i + 1] = Math.min(255, sourcePixels.data[i + 1] * gain);
-        sourcePixels.data[i + 2] = Math.min(255, sourcePixels.data[i + 2] * gain);
-      }
-      baseCtx.putImageData(sourcePixels, 0, 0);
-      correctedCanvas.width = correctedCanvas.height = 0;
-      const corrected = cv.imread(baseCanvas);
+      // Reliable, distinct browser-canvas filters applied after the perspective crop.
+      // Start from the already warped document so every preview contains only the selected area.
+      cv.imshow(cropped, warped);
+      const frame = cropCtx.getImageData(0, 0, outWidth, outHeight);
+      const data = frame.data;
+      const width = outWidth, height = outHeight;
+      const original = new Uint8ClampedArray(data);
+      const clamp = value => Math.max(0, Math.min(255, value));
+      const luminance = (r,g,b) => 0.299*r + 0.587*g + 0.114*b;
 
-      if (filter === "bw" || filter === "gray") {
-        cleanupGray = new cv.Mat();
-        cleanupBinary = new cv.Mat();
-        cv.cvtColor(corrected, cleanupGray, cv.COLOR_RGBA2GRAY);
-        if (filter === "bw") {
-          cv.threshold(cleanupGray, cleanupBinary, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
-        } else {
-          cv.cvtColor(cleanupGray, cleanupBinary, cv.COLOR_GRAY2RGBA);
+      if (filter === "gray") {
+        for (let i=0;i<data.length;i+=4) {
+          const y=luminance(original[i],original[i+1],original[i+2]);
+          data[i]=data[i+1]=data[i+2]=y;
         }
-        cv.imshow(cropped, cleanupBinary);
+      } else if (filter === "bw") {
+        const histogram=new Uint32Array(256);
+        let total=0, sum=0;
+        for(let i=0;i<data.length;i+=4){const y=Math.round(luminance(original[i],original[i+1],original[i+2]));histogram[y]++;sum+=y;total++;}
+        let sumB=0,wB=0,best=-1,threshold=160;
+        for(let t=0;t<256;t++){wB+=histogram[t];if(!wB)continue;const wF=total-wB;if(!wF)break;sumB+=t*histogram[t];const mB=sumB/wB,mF=(sum-sumB)/wF;const between=wB*wF*(mB-mF)*(mB-mF);if(between>best){best=between;threshold=t;}}
+        for(let i=0;i<data.length;i+=4){const y=luminance(original[i],original[i+1],original[i+2])>threshold?255:0;data[i]=data[i+1]=data[i+2]=y;}
       } else if (filter === "enhanced") {
-        enhanceBlur = new cv.Mat();
-        sharpened = new cv.Mat();
-        cv.GaussianBlur(corrected, enhanceBlur, new cv.Size(0, 0), 1.35);
-        cv.addWeighted(corrected, 1.55, enhanceBlur, -0.55, 0, sharpened);
-        cv.imshow(cropped, sharpened);
-      } else {
-        cv.imshow(cropped, corrected);
-        const frame = cropCtx.getImageData(0, 0, outWidth, outHeight);
-        const data = frame.data;
-        for (let i = 0; i < data.length; i += 4) {
-          const y = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-          let saturation = 1, contrast = 1, brightness = 1;
-          if (filter === "auto") { contrast = 1.035; brightness = 1.015; }
-          if (filter === "color") { saturation = 1.28; contrast = 1.045; brightness = 1.015; }
-          if (filter === "light") { contrast = 1.04; brightness = 1.10; }
-          if (filter === "shadow") { contrast = 1.035; brightness = 1.025; }
-          for (let channel = 0; channel < 3; channel++) {
-            const value = y + (data[i + channel] - y) * saturation;
-            data[i + channel] = Math.max(0, Math.min(255, ((value - 128) * contrast + 128) * brightness));
+        // 3x3 unsharp mask to make printed edges and text crisper.
+        for(let y=1;y<height-1;y++) for(let x=1;x<width-1;x++) {
+          const i=(y*width+x)*4;
+          for(let ch=0;ch<3;ch++) {
+            const blur=(original[i-4+ch]+original[i+4+ch]+original[i-width*4+ch]+original[i+width*4+ch]+original[i-width*4-4+ch]+original[i-width*4+4+ch]+original[i+width*4-4+ch]+original[i+width*4+4+ch])/8;
+            data[i+ch]=clamp(original[i+ch]*1.5-blur*0.5);
           }
         }
-        cropCtx.putImageData(frame, 0, 0);
+      } else if (filter === "shadow") {
+        // Estimate uneven lighting from a 5x5 neighbourhood and gently normalize it.
+        const gray=new Float32Array(width*height);
+        for(let p=0;p<gray.length;p++){const i=p*4;gray[p]=luminance(original[i],original[i+1],original[i+2]);}
+        for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+          let sum=0,count=0;
+          for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&xx<width&&yy>=0&&yy<height){sum+=gray[yy*width+xx];count++;}}
+          const i=(y*width+x)*4, local=sum/Math.max(1,count), target=218;
+          const gain=Math.max(0.78,Math.min(1.42,target/Math.max(65,local)));
+          for(let ch=0;ch<3;ch++) data[i+ch]=clamp((original[i+ch]-local)*1.08+local*gain);
+        }
+      } else {
+        for(let i=0;i<data.length;i+=4) {
+          const r=original[i],g=original[i+1],b=original[i+2],y=luminance(r,g,b);
+          let saturation=1,contrast=1,brightness=1;
+          if(filter==="auto"){contrast=1.12;brightness=1.035;}
+          else if(filter==="color"){saturation=1.42;contrast=1.08;brightness=1.025;}
+          else if(filter==="light"){contrast=1.04;brightness=1.16;}
+          for(let ch=0;ch<3;ch++){const value=y+([r,g,b][ch]-y)*saturation;data[i+ch]=clamp((value-128)*contrast+128+(brightness-1)*255);}
+        }
       }
-      corrected.delete();
-      baseCanvas.width = baseCanvas.height = 0;
+      cropCtx.putImageData(frame,0,0);
     }
 
     const quarterTurn = ((Number(rotation) % 360) + 360) % 360;
