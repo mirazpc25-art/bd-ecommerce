@@ -266,7 +266,23 @@ function UploadPreview({ file, onRemove, tr }) {
 
 
 
-function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, resultName, resultLabel, comparePosition = 50, onCompareChange, compareBeforeLabel, compareAfterLabel, tr }) {
+function CropSelection({ box, onChange, tr }) {
+ const root=useRef(null), drag=useRef(null);
+ useEffect(()=>{
+  const move=e=>{const d=drag.current,r=root.current&&root.current.getBoundingClientRect();if(!d||!r)return;const dx=(e.clientX-d.x)/r.width*100,dy=(e.clientY-d.y)/r.height*100,b=d.box,n={...b};
+   if(d.mode==='move'){n.x=Math.max(0,Math.min(100-b.width,b.x+dx));n.y=Math.max(0,Math.min(100-b.height,b.y+dy));}
+   else {if(d.mode.includes('w')){const q=b.x+b.width;n.x=Math.max(0,Math.min(q-4,b.x+dx));n.width=q-n.x;}if(d.mode.includes('e'))n.width=Math.max(4,Math.min(100-b.x,b.width+dx));if(d.mode.includes('n')){const q=b.y+b.height;n.y=Math.max(0,Math.min(q-4,b.y+dy));n.height=q-n.y;}if(d.mode.includes('s'))n.height=Math.max(4,Math.min(100-b.y,b.height+dy));}
+   onChange(n);};
+  const stop=()=>{drag.current=null;};window.addEventListener('pointermove',move);window.addEventListener('pointerup',stop);window.addEventListener('pointercancel',stop);return()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',stop);window.removeEventListener('pointercancel',stop);};
+ },[onChange]);
+ const start=(e,mode)=>{e.preventDefault();e.stopPropagation();drag.current={mode,x:e.clientX,y:e.clientY,box:{...box}};};
+ const hs=[['n','top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize'],['s','bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 cursor-ns-resize'],['e','right-0 top-1/2 translate-x-1/2 -translate-y-1/2 cursor-ew-resize'],['w','left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize'],['nw','left-0 top-0 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize'],['ne','right-0 top-0 translate-x-1/2 -translate-y-1/2 cursor-nesw-resize'],['sw','left-0 bottom-0 -translate-x-1/2 translate-y-1/2 cursor-nesw-resize'],['se','right-0 bottom-0 translate-x-1/2 translate-y-1/2 cursor-nwse-resize']];
+ return <div ref={root} className='absolute inset-0 z-20' style={{touchAction:'none'}}><div onPointerDown={e=>start(e,'move')} className='absolute border-2 border-white shadow-[0_0_0_9999px_rgba(0,0,0,.48)]' style={{left:box.x+'%',top:box.y+'%',width:box.width+'%',height:box.height+'%'}}>
+  <div className='pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3 opacity-60'><i className='border-r border-white/70'/><i className='border-r border-white/70'/><i/><i className='border-r border-t border-white/70'/><i className='border-r border-t border-white/70'/><i className='border-t border-white/70'/><i className='border-r border-t border-white/70'/><i className='border-r border-t border-white/70'/><i className='border-t border-white/70'/></div>
+  {hs.map(([m,k])=><span key={m} onPointerDown={e=>start(e,m)} className={'absolute z-10 h-3.5 w-3.5 rounded-sm border-2 border-white bg-brand-600 shadow '+k}/>)}
+ </div><span className='pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-950/75 px-3 py-1.5 text-[10px] font-bold text-white'>{tr('বক্স টেনে সরান • হ্যান্ডেল টেনে মাপ বদলান','Drag box to move • Drag handles to resize')}</span></div>;
+}
+function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, resultName, resultLabel, comparePosition = 50, onCompareChange, compareBeforeLabel, compareAfterLabel, cropMode = false, cropBox, onCropBoxChange, tr }) {
   const [src, setSrc] = useState("");
   const [imageSize, setImageSize] = useState({ width: 4, height: 3 });
   useEffect(() => {
@@ -336,7 +352,7 @@ function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, re
       <div className="pointer-events-none absolute bottom-16 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-slate-950/70 px-3 py-1.5 text-[10px] font-semibold text-white/90 shadow-lg backdrop-blur-sm">
         {tr("ছবির যেকোনো জায়গায় টেনে তুলনা করুন","Drag anywhere on the image to compare")}
       </div>
-    </> : <img src={resultUrl || src} alt={resultUrl ? resultLabel : tr("আপলোড করা ছবির প্রিভিউ", "Uploaded image preview")} onLoad={updateImageSize} draggable="false" className="absolute inset-0 h-full w-full select-none object-contain"/>}
+    </> : <><img src={resultUrl || src} alt={resultUrl ? resultLabel : tr("আপলোড করা ছবির প্রিভিউ", "Uploaded image preview")} onLoad={updateImageSize} draggable="false" className="absolute inset-0 h-full w-full select-none object-contain"/>{cropMode && !resultUrl && cropBox && <CropSelection box={cropBox} onChange={onCropBoxChange} tr={tr}/>}</>}
 
     <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 border-t border-white/10 bg-slate-950/90 px-3 py-2.5 text-left text-white backdrop-blur-md" onClick={stopCompareEvent}>
       <div className="min-w-0">
@@ -351,7 +367,7 @@ function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, re
     </div>
   </div>;
 }
-function UnifiedImageStage({ file, item, resultUrl: externalResultUrl, resultName: externalResultName, resultBlob: externalResultBlob, resultLabel, comparePosition, onCompareChange, onReplace, onRemove, tr }) {
+function UnifiedImageStage({ file, item, resultUrl: externalResultUrl, resultName: externalResultName, resultBlob: externalResultBlob, resultLabel, comparePosition, onCompareChange, cropMode, cropBox, onCropBoxChange, onReplace, onRemove, tr }) {
   const [generatedUrl, setGeneratedUrl] = useState("");
   useEffect(() => {
     if (!item?.blob || externalResultUrl) { setGeneratedUrl(""); return; }
@@ -372,6 +388,9 @@ function UnifiedImageStage({ file, item, resultUrl: externalResultUrl, resultNam
     onCompareChange={resultUrl ? onCompareChange : undefined}
     compareBeforeLabel={tr("ORIGINAL", "ORIGINAL")}
     compareAfterLabel={resultLabel || tr("PROCESSED", "PROCESSED")}
+    cropMode={cropMode}
+    cropBox={cropBox}
+    onCropBoxChange={onCropBoxChange}
     tr={tr}
     onReplace={onReplace}
     onRemove={onRemove}
@@ -521,6 +540,7 @@ export default function ToolConverter() {
   const [angle, setAngle] = useState("90");
   const [rotateFlip, setRotateFlip] = useState("none");
   const [cropPreset, setCropPreset] = useState("free");
+  const [cropBox, setCropBox] = useState({ x: 10, y: 10, width: 80, height: 80 });
   const [resizeMode, setResizeMode] = useState("dimensions");
   const [resizeRatio, setResizeRatio] = useState("original");
   const [resizeTargetMB, setResizeTargetMB] = useState("1");
@@ -939,7 +959,7 @@ export default function ToolConverter() {
             const ratios={square:1,"4:3":4/3,"3:2":3/2,"16:9":16/9,"9:16":9/16,"3:4":3/4};
             const ratio=ratios[cropPreset];
             if(ratio){if(w/h>ratio){sw=Math.round(h*ratio);sx=Math.floor((w-sw)/2);}else{sh=Math.round(w/ratio);sy=Math.floor((h-sh)/2);}}
-            else {sx=Math.max(0,Math.min(w-1,Number(cropX)||0));sy=Math.max(0,Math.min(h-1,Number(cropY)||0));sw=Math.max(1,Math.min(w-sx,Number(cropW)||w));sh=Math.max(1,Math.min(h-sy,Number(cropH)||h));}
+            else {sx=Math.max(0,Math.min(w-1,Math.round(w*cropBox.x/100)));sy=Math.max(0,Math.min(h-1,Math.round(h*cropBox.y/100)));sw=Math.max(1,Math.min(w-sx,Math.round(w*cropBox.width/100)));sh=Math.max(1,Math.min(h-sy,Math.round(h*cropBox.height/100)));}
             w=sw;h=sh;
           }
           if(rotation===90||rotation===270)[w,h]=[h,w];
@@ -1057,6 +1077,9 @@ export default function ToolConverter() {
               resultLabel={tr("প্রসেস সম্পন্ন","Processing complete")}
               comparePosition={comparePosition}
               onCompareChange={setComparePosition}
+              cropMode={tool==="image-crop"}
+              cropBox={cropBox}
+              onCropBoxChange={setCropBox}
               onReplace={()=>inputRef.current?.click()}
               onRemove={()=>{setFiles(cur=>cur.filter((_,n)=>n!==index));setDownloadResults(cur=>cur.filter(item=>!item.name.startsWith(safeName(file.name)+"-")));if(index===0){setBackgroundResults([]);setEnhanceResults([]);}}}
               tr={tr}
@@ -1088,8 +1111,8 @@ export default function ToolConverter() {
         </div>}
         {tool==="image-crop" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <label className="block text-xs font-bold">{tr("ক্রপ অনুপাত","Crop aspect ratio")}<select value={cropPreset} onChange={e=>setCropPreset(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="free">{tr("ফ্রি / কাস্টম","Free / custom")}</option><option value="square">1:1 — Square</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option><option value="9:16">9:16 — {tr("স্টোরি","Story")}</option><option value="3:4">3:4 — {tr("পোর্ট্রেট","Portrait")}</option></select></label>
-          {cropPreset==="free" && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[[cropX,setCropX,"X"],[cropY,setCropY,"Y"],[cropW,setCropW,"Width"],[cropH,setCropH,"Height"]].map(([v,set,n])=><label key={n} className="text-xs font-bold">{n} (px)<input type="number" min="0" value={v} onChange={e=>set(e.target.value)} disabled={busy} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-2"/></label>)}</div>}
-          <p className="text-[11px] text-slate-500">{tr("প্রিসেট বেছে নিলে ছবির মাঝখান থেকে সেই অনুপাতে ক্রপ হবে। ফ্রি মোডে X, Y, Width ও Height নিজে দিন।","A preset crops from the image center. In Free mode, enter X, Y, Width and Height manually.")}</p>
+          {cropPreset==="free" && <button type="button" disabled={busy} onClick={()=>setCropBox({x:10,y:10,width:80,height:80})} className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">{tr("ক্রপ বক্স রিসেট","Reset crop box")}</button>}
+          <p className="text-[11px] text-slate-500">{tr("প্রিসেট বেছে নিলে ছবির মাঝখান থেকে সেই অনুপাতে ক্রপ হবে। ফ্রি মোডে X, Y, Width ও Height নিজে দিন।","ফ্রি মোডে ছবির ওপরের বক্স টেনে সরান এবং আটটি হ্যান্ডেল টেনে আকার বদলান। প্রিসেট অনুপাত ছবির মাঝখান থেকে ক্রপ করে।")}</p>
         </div>}
         
         {mode==="ocr" && <div className="mt-4 grid gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 sm:grid-cols-2">
