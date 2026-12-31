@@ -448,15 +448,12 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
           }
         }
       } else if (filter === "shadow") {
-        // Estimate uneven lighting from a 5x5 neighbourhood and gently normalize it.
-        const gray=new Float32Array(width*height);
-        for(let p=0;p<gray.length;p++){const i=p*4;gray[p]=luminance(original[i],original[i+1],original[i+2]);}
-        for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
-          let sum=0,count=0;
-          for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&xx<width&&yy>=0&&yy<height){sum+=gray[yy*width+xx];count++;}}
-          const i=(y*width+x)*4, local=sum/Math.max(1,count), target=218;
-          const gain=Math.max(0.78,Math.min(1.42,target/Math.max(65,local)));
-          for(let ch=0;ch<3;ch++) data[i+ch]=clamp((original[i+ch]-local)*1.08+local*gain);
+        // Fast gamma lift brightens dark/shaded regions without a costly neighbourhood scan.
+        for(let i=0;i<data.length;i+=4) {
+          const y=luminance(original[i],original[i+1],original[i+2]);
+          const corrected=255*Math.pow(Math.max(0,y)/255,0.78);
+          const gain=corrected/Math.max(24,y);
+          for(let ch=0;ch<3;ch++) data[i+ch]=clamp(original[i+ch]*gain);
         }
       } else {
         for(let i=0;i<data.length;i+=4) {
