@@ -24,6 +24,7 @@ export default function IDCardScanner() {
   const { t } = useLanguage();
   const tr = (bn,en) => t(bn,en);
   const [sides,setSides] = useState({front:null,back:null});
+  const [activeSide,setActiveSide] = useState("front");
   const areaSvgRefs = useRef({});
   const dragPointRef = useRef({side:null,index:-1});
   const [pdfPreviewUrl,setPdfPreviewUrl] = useState("");
@@ -56,7 +57,7 @@ export default function IDCardScanner() {
       setSides(current=>({...current,[side]:{...current[side],file,corners}}));
       setStatus(tr(side==="front"?"সামনের পাশ প্রস্তুত।":"পেছনের পাশ প্রস্তুত।",side==="front"?"Front side ready.":"Back side ready."));
     } catch(e) {
-      setSides(current=>({...current,[side]:{...current[side],corners:[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]}}));
+      setSides(current=>({...current,[side]:{...current[side],corners:[{x:0.025,y:0.025},{x:0.975,y:0.025},{x:0.975,y:0.975},{x:0.025,y:0.975}]}}));
       setError(tr("কার্ডের সীমানা স্বয়ংক্রিয়ভাবে ধরা যায়নি। পুরো ছবি ব্যবহার করা হবে; কার্ডের চারপাশসহ ছবি দিন।","Card edges could not be detected. The full image will be used; retake with the card edges visible if needed."));
     }
   };
@@ -87,13 +88,13 @@ export default function IDCardScanner() {
     const drag=dragPointRef.current, svg=areaSvgRefs.current[side];
     if(drag.side!==side || drag.index<0 || !svg) return;
     const rect=svg.getBoundingClientRect();
-    const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
-    const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
+    const x=Math.max(0.02,Math.min(0.98,(event.clientX-rect.left)/rect.width));
+    const y=Math.max(0.02,Math.min(0.98,(event.clientY-rect.top)/rect.height));
     const points=sides[side]?.corners;
     if(points) updateSideCorners(side,points.map((point,index)=>index===drag.index?{x,y}:point));
   };
   const stopAreaDrag = () => { dragPointRef.current={side:null,index:-1}; };
-  const resetSideArea = side => updateSideCorners(side,[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]);
+  const resetSideArea = side => updateSideCorners(side,[{x:0.025,y:0.025},{x:0.975,y:0.025},{x:0.975,y:0.975},{x:0.025,y:0.975}]);
 
   useEffect(()=>{
     let cancelled=false;
@@ -134,7 +135,7 @@ export default function IDCardScanner() {
 
   const sideCard=(side,title,subtitle,inputRef)=> {
     const item=sides[side];
-    return <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    return <section className={`overflow-hidden rounded-2xl border border-slate-200 bg-white ${side===activeSide?"block":"hidden"} sm:block`}>
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-3">
         <div><h2 className="text-sm font-black text-slate-800">{title}</h2><p className="text-[10px] text-slate-500">{subtitle}</p></div>
         {item&&<button type="button" onClick={()=>{if(sides[side]?.originalUrl) URL.revokeObjectURL(sides[side].originalUrl);setSides(current=>({...current,[side]:null}));setResultUrl(side,"");setPdfReady(false);}} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={tr("ছবি সরান","Remove image")}><X size={16}/></button>}
@@ -143,9 +144,9 @@ export default function IDCardScanner() {
       {item?.file ? <div className="bg-slate-50 p-3">
         <div className="relative mx-auto w-full overflow-hidden rounded-lg bg-slate-900" style={{aspectRatio:"4 / 3"}}>
           <img src={item.originalUrl} alt={title} draggable="false" className="absolute inset-0 h-full w-full select-none object-fill"/>
-          <svg ref={node=>{areaSvgRefs.current[side]=node;}} viewBox="0 0 1000 1000" preserveAspectRatio="none" className="absolute inset-0 h-full w-full touch-none" onPointerMove={event=>handleAreaPointerMove(side,event)} onPointerUp={stopAreaDrag} onPointerCancel={stopAreaDrag} onLostPointerCapture={stopAreaDrag}>
+          <svg ref={node=>{areaSvgRefs.current[side]=node;}} viewBox="0 0 1000 1000" preserveAspectRatio="none" className="absolute inset-0 h-full w-full touch-none select-none" style={{touchAction:"none"}} onPointerMove={event=>handleAreaPointerMove(side,event)} onPointerUp={stopAreaDrag} onPointerCancel={stopAreaDrag} onLostPointerCapture={stopAreaDrag}>
             <polygon points={(item.corners||[]).map(p=>`${p.x*1000},${p.y*1000}`).join(" ")} fill="rgba(15,23,42,.25)" stroke="#0ea5e9" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
-            {(item.corners||[]).map((p,index)=><g key={index}><circle cx={p.x*1000} cy={p.y*1000} r="46" fill="transparent" onPointerDown={event=>{event.preventDefault();dragPointRef.current={side,index};event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}} style={{cursor:"grab",touchAction:"none"}}/><circle cx={p.x*1000} cy={p.y*1000} r="5" fill="#0284c7" stroke="white" strokeWidth="1.5" pointerEvents="none"/></g>)}
+            {(item.corners||[]).map((p,index)=><g key={index}><circle cx={p.x*1000} cy={p.y*1000} r="76" fill="transparent" onPointerDown={event=>{event.preventDefault();event.stopPropagation();dragPointRef.current={side,index};event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}} style={{cursor:"grab",touchAction:"none"}}/><circle cx={p.x*1000} cy={p.y*1000} r="13" fill="#0284c7" stroke="white" strokeWidth="4" vectorEffect="non-scaling-stroke" pointerEvents="none"/><circle cx={p.x*1000} cy={p.y*1000} r="3" fill="white" pointerEvents="none"/></g>)}
           </svg>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="truncate text-[10px] text-slate-500">{item.file.name}</p><div className="flex gap-1.5"><button type="button" onClick={()=>resetSideArea(side)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600"><RotateCcw size={11} className="mr-1 inline"/>{tr("এরিয়া রিসেট","Reset area")}</button><button type="button" onClick={()=>inputRef.current?.click()} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600">{tr("ছবি বদলান","Change image")}</button></div></div>
@@ -162,7 +163,7 @@ export default function IDCardScanner() {
         <div><h1 className="text-xl font-black text-slate-900 sm:text-2xl">{tr("ID Card Scanner","ID Card Scanner")}</h1><p className="mt-1 text-sm text-slate-600">{tr("জাতীয় পরিচয়পত্র বা ID কার্ডের সামনে-পেছনের ছবি আলাদাভাবে স্ক্যান করে একই A4 PDF-এ সেভ করুন।","Scan the front and back of an ID card separately and save both on one A4 PDF.")}</p></div>
       </header>
       <div className="space-y-4 p-4 sm:p-6">
-        <div className="grid gap-3 sm:grid-cols-2">{sideCard("front",tr("সামনের পাশ","Front side"),tr("কার্ডের সামনের ছবি দিন","Upload the front of the card"),frontInput)}{sideCard("back",tr("পেছনের পাশ","Back side"),tr("কার্ডের পেছনের ছবি দিন","Upload the back of the card"),backInput)}</div>
+        <div className="grid grid-cols-2 gap-2 sm:hidden"><button type="button" onClick={()=>setActiveSide("front")} className={`rounded-xl border px-3 py-3 text-xs font-extrabold ${activeSide==="front"?"border-sky-600 bg-sky-50 text-sky-800":"border-slate-200 bg-white text-slate-600"}`}>{tr("সামনের পাশ","Front side")}</button><button type="button" onClick={()=>setActiveSide("back")} className={`rounded-xl border px-3 py-3 text-xs font-extrabold ${activeSide==="back"?"border-sky-600 bg-sky-50 text-sky-800":"border-slate-200 bg-white text-slate-600"}`}>{tr("পেছনের পাশ","Back side")}</button></div><p className="text-[11px] text-slate-500 sm:hidden">{tr("এক পাশের চারটি পয়েন্ট ঠিক করে উপরের ট্যাব থেকে অন্য পাশে যান।","Adjust the four points, then switch sides using the tabs above.")}</p><div className="grid gap-3 sm:grid-cols-2">{sideCard("front",tr("সামনের পাশ","Front side"),tr("কার্ডের সামনের ছবি দিন","Upload the front of the card"),frontInput)}{sideCard("back",tr("পেছনের পাশ","Back side"),tr("কার্ডের পেছনের ছবি দিন","Upload the back of the card"),backInput)}</div>
         <section className="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
           <h2 className="mb-3 text-xs font-extrabold text-slate-700">{tr("স্ক্যান ফিল্টার","Scan filter")}</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{FILTERS.map(([id,bn,en])=><button key={id} type="button" onClick={()=>{setFilter(id);setPdfReady(false);}} className={`min-h-10 rounded-lg border px-2 py-2 text-xs font-bold ${filter===id?"border-emerald-600 bg-emerald-50 text-emerald-800":"border-slate-200 bg-white text-slate-600"}`}>{tr(bn,en)}</button>)}</div>
