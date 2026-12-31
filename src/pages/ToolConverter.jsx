@@ -1077,7 +1077,7 @@ export default function ToolConverter() {
               resultLabel={tr("প্রসেস সম্পন্ন","Processing complete")}
               comparePosition={comparePosition}
               onCompareChange={setComparePosition}
-              cropMode={tool==="image-crop"}
+              cropMode={tool==="image-crop" && cropPreset==="free"}
               cropBox={cropBox}
               onCropBoxChange={setCropBox}
               onReplace={()=>inputRef.current?.click()}
