@@ -413,9 +413,9 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
       cv.adaptiveThreshold(cleanupGray, cleanupBinary, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, 35, 13);
       cv.imshow(cropped, cleanupBinary);
     } else if (filter === "color-cleanup") {
-      // Color-preserving counterpart to Document Cleanup: estimate the paper's
-      // local illumination, lift shaded paper toward white, and retain darker
-      // printed text/foreground in its original color.
+      // Keep the existing color-cleanup workflow, refining only its paper mask:
+      // soft transitions reduce halos, while chroma protection keeps colored
+      // stamps, logos and other foreground objects from being whitened.
       const gray = new cv.Mat();
       const background = new cv.Mat();
       try {
@@ -426,24 +426,30 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
         const frame = cropCtx.getImageData(0, 0, outWidth, outHeight);
         const pixels = frame.data;
         const paper = background.data;
+        const smoothStep = (edge0, edge1, value) => {
+          const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
+          return t * t * (3 - 2 * t);
+        };
         for (let i = 0, p = 0; i < pixels.length; i += 4, p++) {
           const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
           const y = 0.299 * r + 0.587 * g + 0.114 * b;
           const localPaper = Math.max(65, paper[p]);
           const gain = Math.max(0.88, Math.min(1.85, 247 / localPaper));
-          const normalized = y * gain;
-          if (normalized >= 218) {
-            // Clean paper/background becomes neutral white.
-            pixels[i] = pixels[i + 1] = pixels[i + 2] = 255;
-          } else {
-            // Preserve foreground colors while compensating for local shade.
-            const saturation = 1.08;
-            for (let ch = 0; ch < 3; ch++) {
-              const channel = [r, g, b][ch];
-              const value = y + (channel - y) * saturation;
-              pixels[i + ch] = Math.max(0, Math.min(255, value * gain));
-            }
-          }
+          const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+          const paperToneConfidence = 1 - smoothStep(18, 58, chroma);
+          const brightPaperConfidence = smoothStep(178, 232, y * gain);
+          const backgroundConfidence = paperToneConfidence * brightPaperConfidence;
+          const safeGain = 1 + (gain - 1) * backgroundConfidence;
+          const correctedR = Math.max(0, Math.min(255, r * safeGain));
+          const correctedG = Math.max(0, Math.min(255, g * safeGain));
+          const correctedB = Math.max(0, Math.min(255, b * safeGain));
+          const correctedY = 0.299 * correctedR + 0.587 * correctedG + 0.114 * correctedB;
+          // Blend gradually into white instead of using a hard threshold.
+          // Strongly colored pixels are protected even when they are bright.
+          const whiten = smoothStep(218, 248, correctedY) * paperToneConfidence;
+          pixels[i] = correctedR + (255 - correctedR) * whiten;
+          pixels[i + 1] = correctedG + (255 - correctedG) * whiten;
+          pixels[i + 2] = correctedB + (255 - correctedB) * whiten;
         }
         cropCtx.putImageData(frame, 0, 0);
       } finally {
