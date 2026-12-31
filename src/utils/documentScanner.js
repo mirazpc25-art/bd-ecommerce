@@ -498,7 +498,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
         illumination = smoothCtx.getImageData(0,0,mapWidth,mapHeight).data;
       }
       const mapScaleX = mapWidth / width, mapScaleY = mapHeight / height;
-      const modeStrength = filter === "shadow" ? 1.0 : filter === "light" ? 0.78 : filter === "auto" ? 0.62 : filter === "color" ? 0.55 : filter === "enhanced" || filter === "gray" ? 0.48 : 0;
+      const modeStrength = filter === "light" ? 0.78 : filter === "auto" ? 0.62 : filter === "magic" ? 0.58 : filter === "color" ? 0.55 : filter === "enhanced" || filter === "gray" ? 0.48 : 0;
       if (illumination && modeStrength > 0) {
         for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
           const i=(y*width+x)*4;
@@ -506,12 +506,10 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
           const my=Math.min(mapHeight-1,Math.floor((y+0.5)*mapScaleY));
           const mi=(my*mapWidth+mx)*4;
           const localPaper=luminance(illumination[mi],illumination[mi+1],illumination[mi+2]);
-          const target=filter==="shadow"?250:filter==="light"?252:248;
-          const desiredGain=Math.max(1,target/Math.max(72,localPaper));
+          const desiredGain=Math.max(1,252/Math.max(72,localPaper));
           const gain=1+(clamp(desiredGain,1,1.9)-1)*modeStrength;
           const pixelY=luminance(original[i],original[i+1],original[i+2]);
-          // Protect dark ink and solid foreground objects. Only pixels close to
-          // the locally estimated paper tone are treated as background/shadow.
+          // Protect dark ink and solid foreground objects; lift paper tones locally.
           const paperConfidence=clamp((pixelY-(localPaper-76))/48)/255;
           const backgroundGain=1+(gain-1)*paperConfidence;
           for(let ch=0;ch<3;ch++) data[i+ch]=clamp(original[i+ch]*backgroundGain);
@@ -545,21 +543,15 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
             data[i+ch]=clamp(corrected[i+ch]*1.5-blur*0.5);
           }
         }
-      } else if (filter === "shadow") {
-        // Fast gamma lift brightens dark/shaded regions without a costly neighbourhood scan.
-        for(let i=0;i<data.length;i+=4) {
-          const y=luminance(corrected[i],corrected[i+1],corrected[i+2]);
-          const corrected=255*Math.pow(Math.max(0,y)/255,0.78);
-          const gain=corrected/Math.max(24,y);
-          for(let ch=0;ch<3;ch++) data[i+ch]=clamp(corrected[i+ch]*gain);
-        }
       } else {
         for(let i=0;i<data.length;i+=4) {
           const r=corrected[i],g=corrected[i+1],b=corrected[i+2],y=luminance(r,g,b);
           let saturation=1,contrast=1,brightness=1;
           if(filter==="auto"){contrast=1.12;brightness=1.035;}
+          else if(filter==="magic"){saturation=1.24;contrast=1.18;brightness=1.025;}
           else if(filter==="color"){saturation=1.42;contrast=1.08;brightness=1.025;}
           else if(filter==="light"){contrast=1.04;brightness=1.16;}
+          else if(filter==="dark"){contrast=1.08;brightness=0.88;}
           for(let ch=0;ch<3;ch++){const value=y+([r,g,b][ch]-y)*saturation;data[i+ch]=clamp((value-128)*contrast+128+(brightness-1)*255);}
         }
       }
