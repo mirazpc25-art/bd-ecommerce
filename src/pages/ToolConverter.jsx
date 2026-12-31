@@ -300,10 +300,11 @@ function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, re
     }
   };
 
-  return <div
-    className="relative isolate w-full overflow-hidden rounded-xl bg-slate-950"
-    style={{ aspectRatio: `${imageSize.width} / ${imageSize.height}`, width: `min(100%, ${(imageSize.width / imageSize.height) * 76}vh)`, maxHeight: "76vh", marginInline: "auto" }}
-  >
+  return <div className="w-full">
+    <div
+      className="relative isolate mx-auto w-full overflow-hidden rounded-xl bg-slate-950"
+      style={{ aspectRatio: `${imageSize.width} / `${imageSize.height}`, width: `min(100%, `${(imageSize.width / imageSize.height) * 76}vh)`, maxHeight: "76vh" }}
+    >
     {comparing ? <>
       {/* Render the processed PNG as the base layer. The original is a separate,
           absolutely positioned overlay clipped to the left of the comparison handle. */}
@@ -354,7 +355,8 @@ function FullImagePreview({ file, onRemove, onReplace, resultUrl, resultBlob, re
       </div>
     </> : <><img src={resultUrl || src} alt={resultUrl ? resultLabel : tr("আপলোড করা ছবির প্রিভিউ", "Uploaded image preview")} onLoad={updateImageSize} draggable="false" className="absolute inset-0 h-full w-full select-none object-contain"/>{cropMode && !resultUrl && cropBox && <CropSelection box={cropBox} onChange={onCropBoxChange} tr={tr}/>}</>}
 
-    <div className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 border-t border-white/10 bg-slate-950/90 px-3 py-2.5 text-left text-white backdrop-blur-md" onClick={stopCompareEvent}>
+    </div>
+    <div className="relative z-30 mt-2 flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-950 px-3 py-2.5 text-left text-white shadow-sm" onClick={stopCompareEvent}>
       <div className="min-w-0">
         <p className="truncate text-xs font-bold">{resultUrl ? resultName : file.name}</p>
         <p className="text-[10px] text-white/70">{resultUrl ? (comparing ? tr("স্লাইডার টেনে Original ও ফলাফল পাশাপাশি তুলনা করুন","Drag the slider to compare the original and result") : resultLabel) : (file.size/1048576).toFixed(2)+" MB"}</p>
