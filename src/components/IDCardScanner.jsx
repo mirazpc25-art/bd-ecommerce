@@ -13,6 +13,23 @@ const FILTERS = [
 ];
 const CARD_WIDTH_MM = 85.6;
 const CARD_HEIGHT_MM = 53.98;
+const getFilterPreviewStyle = (filter, adjustment) => {
+  const strength = Math.max(50, Math.min(150, Number(adjustment) || 100)) / 100;
+  const styles = {
+    auto: "contrast(" + (1 + 0.12 * strength) + ") brightness(" + (1 + 0.035 * strength) + ")",
+    magic: "saturate(" + (1 + 0.24 * strength) + ") contrast(" + (1 + 0.18 * strength) + ") brightness(" + (1 + 0.025 * strength) + ")",
+    color: "saturate(" + (1 + 0.42 * strength) + ") contrast(" + (1 + 0.08 * strength) + ") brightness(" + (1 + 0.025 * strength) + ")",
+    enhanced: "contrast(" + (1 + 0.2 * strength) + ")",
+    cleanup: "grayscale(1) contrast(" + (1.35 * strength) + ")",
+    "color-cleanup": "contrast(" + (1.13 * strength) + ") brightness(" + (1.04 * strength) + ")",
+    gray: "grayscale(1)",
+    bw: "grayscale(1) contrast(" + (2.2 * strength) + ")",
+    light: "brightness(" + (1 + 0.16 * strength) + ") contrast(" + (1 + 0.04 * strength) + ")",
+    dark: "brightness(" + Math.max(0.5, 1 - 0.12 * strength) + ") contrast(" + (1.08 * strength) + ")",
+    original: "none"
+  };
+  return { filter: styles[filter] || "none" };
+};
 const blobToDataUrl = blob => new Promise((resolve,reject) => {
   const reader = new FileReader();
   reader.onload = () => resolve(reader.result);
@@ -57,7 +74,7 @@ export default function IDCardScanner() {
       setSides(current=>({...current,[side]:{...current[side],file,corners}}));
       setStatus(tr(side==="front"?"সামনের পাশ প্রস্তুত।":"পেছনের পাশ প্রস্তুত।",side==="front"?"Front side ready.":"Back side ready."));
     } catch(e) {
-      setSides(current=>({...current,[side]:{...current[side],corners:[{x:0.025,y:0.025},{x:0.975,y:0.025},{x:0.975,y:0.975},{x:0.025,y:0.975}]}}));
+      setSides(current=>({...current,[side]:{...current[side],corners:[{x:0.04,y:0.04},{x:0.96,y:0.04},{x:0.96,y:0.96},{x:0.04,y:0.96}]}}));
       setError(tr("কার্ডের সীমানা স্বয়ংক্রিয়ভাবে ধরা যায়নি। পুরো ছবি ব্যবহার করা হবে; কার্ডের চারপাশসহ ছবি দিন।","Card edges could not be detected. The full image will be used; retake with the card edges visible if needed."));
     }
   };
@@ -88,13 +105,13 @@ export default function IDCardScanner() {
     const drag=dragPointRef.current, svg=areaSvgRefs.current[side];
     if(drag.side!==side || drag.index<0 || !svg) return;
     const rect=svg.getBoundingClientRect();
-    const x=Math.max(0.02,Math.min(0.98,(event.clientX-rect.left)/rect.width));
-    const y=Math.max(0.02,Math.min(0.98,(event.clientY-rect.top)/rect.height));
+    const x=Math.max(0.04,Math.min(0.96,(event.clientX-rect.left)/rect.width));
+    const y=Math.max(0.04,Math.min(0.96,(event.clientY-rect.top)/rect.height));
     const points=sides[side]?.corners;
     if(points) updateSideCorners(side,points.map((point,index)=>index===drag.index?{x,y}:point));
   };
   const stopAreaDrag = () => { dragPointRef.current={side:null,index:-1}; };
-  const resetSideArea = side => updateSideCorners(side,[{x:0.025,y:0.025},{x:0.975,y:0.025},{x:0.975,y:0.975},{x:0.025,y:0.975}]);
+  const resetSideArea = side => updateSideCorners(side,[{x:0.04,y:0.04},{x:0.96,y:0.04},{x:0.96,y:0.96},{x:0.04,y:0.96}]);
 
   useEffect(()=>{
     let cancelled=false;
@@ -143,10 +160,10 @@ export default function IDCardScanner() {
       <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={e=>{const file=e.target.files?.[0];e.target.value="";selectSide(side,file);}}/>
       {item?.file ? <div className="bg-slate-50 p-3">
         <div className="relative mx-auto w-full overflow-hidden rounded-lg bg-slate-900" style={{aspectRatio:"4 / 3"}}>
-          <img src={item.originalUrl} alt={title} draggable="false" className="absolute inset-0 h-full w-full select-none object-fill"/>
+          <img src={item.originalUrl} alt={title} draggable="false" style={getFilterPreviewStyle(filter,adjustment)} className="absolute inset-0 h-full w-full select-none object-fill transition-[filter] duration-200"/>
           <svg ref={node=>{areaSvgRefs.current[side]=node;}} viewBox="0 0 1000 1000" preserveAspectRatio="none" className="absolute inset-0 h-full w-full touch-none select-none" style={{touchAction:"none"}} onPointerMove={event=>handleAreaPointerMove(side,event)} onPointerUp={stopAreaDrag} onPointerCancel={stopAreaDrag} onLostPointerCapture={stopAreaDrag}>
             <polygon points={(item.corners||[]).map(p=>`${p.x*1000},${p.y*1000}`).join(" ")} fill="rgba(15,23,42,.25)" stroke="#0ea5e9" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
-            {(item.corners||[]).map((p,index)=>{const px=Math.max(22,Math.min(978,p.x*1000)),py=Math.max(22,Math.min(978,p.y*1000));return <g key={index}><circle cx={px} cy={py} r="82" fill="transparent" onPointerDown={event=>{event.preventDefault();event.stopPropagation();dragPointRef.current={side,index};event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}} style={{cursor:"grab",touchAction:"none"}}/><circle cx={px} cy={py} r="13" fill="#0284c7" stroke="white" strokeWidth="4" vectorEffect="non-scaling-stroke" pointerEvents="none"/><circle cx={px} cy={py} r="3" fill="white" pointerEvents="none"/></g>;})}
+            {(item.corners||[]).map((p,index)=>{const px=Math.max(40,Math.min(960,p.x*1000)),py=Math.max(40,Math.min(960,p.y*1000));return <g key={index}><circle cx={px} cy={py} r="82" fill="transparent" onPointerDown={event=>{event.preventDefault();event.stopPropagation();dragPointRef.current={side,index};event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}} style={{cursor:"grab",touchAction:"none"}}/><circle cx={px} cy={py} r="5.5" fill="#0284c7" stroke="white" strokeWidth="2" vectorEffect="non-scaling-stroke" pointerEvents="none"/><circle cx={px} cy={py} r="3" fill="white" pointerEvents="none"/></g>;})}
           </svg>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="truncate text-[10px] text-slate-500">{item.file.name}</p><div className="flex gap-1.5"><button type="button" onClick={()=>resetSideArea(side)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600"><RotateCcw size={11} className="mr-1 inline"/>{tr("এরিয়া রিসেট","Reset area")}</button><button type="button" onClick={()=>inputRef.current?.click()} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600">{tr("ছবি বদলান","Change image")}</button></div></div>
