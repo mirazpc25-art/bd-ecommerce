@@ -56,7 +56,7 @@ export default function IDCardScanner() {
       setSides(current=>({...current,[side]:{file,corners}}));
       setStatus(tr(side==="front"?"সামনের পাশ প্রস্তুত।":"পেছনের পাশ প্রস্তুত।",side==="front"?"Front side ready.":"Back side ready."));
     } catch(e) {
-      setSides(current=>({...current,[side]:{file,originalUrl:URL.createObjectURL(file),corners:[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]}}));
+      setSides(current=>({...current,[side]:{...current[side],corners:[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]}}));
       setError(tr("কার্ডের সীমানা স্বয়ংক্রিয়ভাবে ধরা যায়নি। পুরো ছবি ব্যবহার করা হবে; কার্ডের চারপাশসহ ছবি দিন।","Card edges could not be detected. The full image will be used; retake with the card edges visible if needed."));
     }
   };
@@ -117,7 +117,7 @@ export default function IDCardScanner() {
     return <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-3">
         <div><h2 className="text-sm font-black text-slate-800">{title}</h2><p className="text-[10px] text-slate-500">{subtitle}</p></div>
-        {item&&<button type="button" onClick={()=>{setSides(current=>({...current,[side]:null}));setResultUrl(side,"");setPdfReady(false);}} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={tr("ছবি সরান","Remove image")}><X size={16}/></button>}
+        {item&&<button type="button" onClick={()=>{if(sides[side]?.originalUrl) URL.revokeObjectURL(sides[side].originalUrl);setSides(current=>({...current,[side]:null}));setResultUrl(side,"");setPdfReady(false);}} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label={tr("ছবি সরান","Remove image")}><X size={16}/></button>}
       </div>
       <button type="button" onClick={()=>{setSelectedSide(side);inputRef.current?.click();}} className="flex min-h-52 w-full flex-col items-center justify-center gap-2 bg-slate-50 p-3 text-center hover:bg-slate-100">
         <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={e=>{const file=e.target.files?.[0];e.target.value="";selectSide(side,file);}}/>
@@ -151,15 +151,18 @@ export default function IDCardScanner() {
         <section className="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
           <h2 className="mb-3 text-xs font-extrabold text-slate-700">{tr("স্ক্যান ফিল্টার","Scan filter")}</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{FILTERS.map(([id,bn,en])=><button key={id} type="button" onClick={()=>{setFilter(id);setPdfReady(false);}} className={`min-h-10 rounded-lg border px-2 py-2 text-xs font-bold ${filter===id?"border-emerald-600 bg-emerald-50 text-emerald-800":"border-slate-200 bg-white text-slate-600"}`}>{tr(bn,en)}</button>)}</div>
-          <label className="block text-xs font-extrabold text-slate-700">{tr("স্ক্যান ফিল্টার","Scan filter")}
-            <select value={filter} onChange={e=>{setFilter(e.target.value);setPdfReady(false);}} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
-              {FILTERS.map(([id,bn,en])=><option key={id} value={id}>{tr(bn,en)}</option>)}
-            </select>
-          </label>
           <div className="mt-3 flex items-center justify-between text-xs font-bold text-slate-700"><label htmlFor="id-card-strength">{tr("ফিল্টার কনট্রাস্ট / মাত্রা","Filter contrast / strength")}</label><span className="tabular-nums">{adjustment}%</span></div>
           <input id="id-card-strength" type="range" min="50" max="150" step="5" value={adjustment} disabled={busy} onChange={e=>{setAdjustment(Number(e.target.value));setPdfReady(false);}} className="mt-2 w-full accent-emerald-600"/>
           <div className="flex justify-between text-[10px] text-slate-400"><span>{tr("কম","Less")}</span><span>{tr("স্বাভাবিক","Normal")}</span><span>{tr("বেশি","More")}</span></div>
           <button type="button" onClick={()=>{setFilter("auto");setAdjustment(100);}} disabled={busy} className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-600"><RotateCcw size={13}/>{tr("রিসেট","Reset")}</button>
+        </section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+          <h2 className="mb-3 text-sm font-extrabold text-slate-800">{tr("প্রসেস করা স্ক্যান প্রিভিউ","Processed scan preview")}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(["front","back"]).map(side=><div key={side} className="rounded-xl bg-slate-50 p-2"><p className="mb-2 text-xs font-bold text-slate-600">{side==="front"?tr("সামনের পাশ","Front side"):tr("পেছনের পাশ","Back side")}</p>
+              {results[side]?<img src={results[side]} alt={side==="front"?"Processed front":"Processed back"} className="max-h-48 w-full rounded-lg object-contain"/>:<p className="flex min-h-28 items-center justify-center text-xs text-slate-400">{tr("ছবি আপলোড করুন","Upload an image")}</p>}
+            </div>)}
+          </div>
         </section>
         {busy&&<p className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800"><LoaderCircle size={15} className="animate-spin"/>{tr("দুই পাশ প্রসেস করা হচ্ছে…","Processing both sides…")}</p>}
         {status&&!busy&&<p className="text-xs font-semibold text-emerald-700">{status}</p>}
