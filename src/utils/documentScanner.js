@@ -412,6 +412,44 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
       cv.cvtColor(warped, cleanupGray, cv.COLOR_RGBA2GRAY);
       cv.adaptiveThreshold(cleanupGray, cleanupBinary, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, 35, 13);
       cv.imshow(cropped, cleanupBinary);
+    } else if (filter === "color-cleanup") {
+      // Color-preserving counterpart to Document Cleanup: estimate the paper's
+      // local illumination, lift shaded paper toward white, and retain darker
+      // printed text/foreground in its original color.
+      const gray = new cv.Mat();
+      const background = new cv.Mat();
+      try {
+        cv.cvtColor(warped, gray, cv.COLOR_RGBA2GRAY);
+        const kernelSize = Math.max(31, Math.min(101, (Math.floor(Math.min(outWidth, outHeight) / 45) | 1)));
+        cv.GaussianBlur(gray, background, new cv.Size(kernelSize, kernelSize), 0, 0, cv.BORDER_REPLICATE);
+        cv.imshow(cropped, warped);
+        const frame = cropCtx.getImageData(0, 0, outWidth, outHeight);
+        const pixels = frame.data;
+        const paper = background.data;
+        for (let i = 0, p = 0; i < pixels.length; i += 4, p++) {
+          const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+          const y = 0.299 * r + 0.587 * g + 0.114 * b;
+          const localPaper = Math.max(65, paper[p]);
+          const gain = Math.max(0.88, Math.min(1.85, 247 / localPaper));
+          const normalized = y * gain;
+          if (normalized >= 218) {
+            // Clean paper/background becomes neutral white.
+            pixels[i] = pixels[i + 1] = pixels[i + 2] = 255;
+          } else {
+            // Preserve foreground colors while compensating for local shade.
+            const saturation = 1.08;
+            for (let ch = 0; ch < 3; ch++) {
+              const channel = [r, g, b][ch];
+              const value = y + (channel - y) * saturation;
+              pixels[i + ch] = Math.max(0, Math.min(255, value * gain));
+            }
+          }
+        }
+        cropCtx.putImageData(frame, 0, 0);
+      } finally {
+        gray.delete();
+        background.delete();
+      }
     } else if (filter === "original") {
       // Original intentionally preserves the unmodified captured page.
       cv.imshow(cropped, warped);
