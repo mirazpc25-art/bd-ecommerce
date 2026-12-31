@@ -24,7 +24,6 @@ export default function IDCardScanner() {
   const { t } = useLanguage();
   const tr = (bn,en) => t(bn,en);
   const [sides,setSides] = useState({front:null,back:null});
-  const [selectedSide,setSelectedSide] = useState("front");
   const areaSvgRefs = useRef({});
   const dragPointRef = useRef({side:null,index:-1});
   const [pdfPreviewUrl,setPdfPreviewUrl] = useState("");
@@ -40,6 +39,7 @@ export default function IDCardScanner() {
   const resultsRef = useRef({front:"",back:""});
 
   useEffect(()=>()=>{ Object.values(resultsRef.current).forEach(url=>url&&URL.revokeObjectURL(url)); },[]);
+  useEffect(()=>()=>{ if(pdfPreviewUrl) URL.revokeObjectURL(pdfPreviewUrl); },[pdfPreviewUrl]);
   const setResultUrl = (side,url) => {
     const old = resultsRef.current[side];
     if(old) URL.revokeObjectURL(old);
@@ -49,7 +49,6 @@ export default function IDCardScanner() {
   const selectSide = async (side,file) => {
     if(!file) return;
     if(!file.type.startsWith("image/")) { setError(tr("JPG, PNG বা WebP ছবি নির্বাচন করুন।","Choose a JPG, PNG or WebP image.")); return; }
-    setSelectedSide(side);
     setSides(current=>({...current,[side]:{file,originalUrl:URL.createObjectURL(file),corners:null}}));
     setResultUrl(side,""); setPdfReady(false); setError(""); setStatus(tr("কার্ডের চারপাশ শনাক্ত হচ্ছে…","Detecting card edges…"));
     try {
