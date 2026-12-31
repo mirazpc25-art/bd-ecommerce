@@ -455,11 +455,16 @@ export default function DocumentScanEditor() {
         {busy && <div className="mt-4 flex items-center gap-2 rounded-xl bg-cyan-50 p-3 text-sm font-semibold text-cyan-800"><LoaderCircle size={17} className="animate-spin"/>{status || tr("প্রসেস হচ্ছে…","Processing…")}</div>}
         {pages.length>0 && <>
           <div className="mt-5 grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-            {pages.map((page,index)=><button key={page.id} type="button" onClick={()=>setActiveId(page.id)} className={`relative overflow-hidden rounded-xl border-2 ${page.id===active?.id?"border-cyan-600 ring-2 ring-cyan-100":"border-slate-200"}`}>
-              <img src={page.originalUrl} alt={page.file.name} className="aspect-[3/4] w-full bg-slate-100 object-cover"/>
-              <span className="absolute bottom-1 left-1 rounded-md bg-slate-950/75 px-1.5 py-0.5 text-[10px] font-bold text-white">{index+1}</span>
-              {page.detected && <span className="absolute right-1 top-1 rounded-full bg-emerald-600 p-1 text-white"><Check size={10}/></span>}
-            </button>)}
+            {pages.map((page,index)=><div key={page.id} className={`relative overflow-hidden rounded-xl border-2 ${page.id===active?.id?"border-cyan-600 ring-2 ring-cyan-100":"border-slate-200"}`}>
+              <button type="button" onClick={()=>setActiveId(page.id)} aria-label={tr(`পৃষ্ঠা ${index+1} নির্বাচন করুন`,`Select page ${index+1}`)} className="block w-full">
+                <img src={page.originalUrl} alt={page.file.name} className="aspect-[3/4] w-full bg-slate-100 object-cover"/>
+                <span className="absolute bottom-1 left-1 rounded-md bg-slate-950/75 px-1.5 py-0.5 text-[10px] font-bold text-white">{index+1}</span>
+                {page.detected && <span className="absolute right-1 top-1 rounded-full bg-emerald-600 p-1 text-white"><Check size={10}/></span>}
+              </button>
+              <button type="button" onClick={()=>removePage(page.id)} aria-label={tr(`পৃষ্ঠা ${index+1} বাদ দিন`,`Remove page ${index+1}`)} title={tr("এই ছবি বাদ দিন","Remove this image")} className="absolute right-1 top-1 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-white shadow-sm transition hover:bg-rose-700">
+                <Trash2 size={12}/>
+              </button>
+            </div>)}
           </div>
           {active && <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,.8fr)]">
             <div className="min-w-0">
