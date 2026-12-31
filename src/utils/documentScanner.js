@@ -444,12 +444,19 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
           const correctedG = Math.max(0, Math.min(255, g * safeGain));
           const correctedB = Math.max(0, Math.min(255, b * safeGain));
           const correctedY = 0.299 * correctedR + 0.587 * correctedG + 0.114 * correctedB;
+          // Add a restrained contrast boost around white so remaining text and
+          // foreground objects become slightly deeper without shifting their hue.
+          const inkContrast = 1.08;
+          const contrastedR = Math.max(0, Math.min(255, 245 + (correctedR - 245) * inkContrast));
+          const contrastedG = Math.max(0, Math.min(255, 245 + (correctedG - 245) * inkContrast));
+          const contrastedB = Math.max(0, Math.min(255, 245 + (correctedB - 245) * inkContrast));
+          const contrastedY = 0.299 * contrastedR + 0.587 * contrastedG + 0.114 * contrastedB;
           // Blend gradually into white instead of using a hard threshold.
           // Strongly colored pixels are protected even when they are bright.
-          const whiten = smoothStep(218, 248, correctedY) * paperToneConfidence;
-          pixels[i] = correctedR + (255 - correctedR) * whiten;
-          pixels[i + 1] = correctedG + (255 - correctedG) * whiten;
-          pixels[i + 2] = correctedB + (255 - correctedB) * whiten;
+          const whiten = smoothStep(218, 248, contrastedY) * paperToneConfidence;
+          pixels[i] = contrastedR + (255 - contrastedR) * whiten;
+          pixels[i + 1] = contrastedG + (255 - contrastedG) * whiten;
+          pixels[i + 2] = contrastedB + (255 - contrastedB) * whiten;
         }
         cropCtx.putImageData(frame, 0, 0);
       } finally {
