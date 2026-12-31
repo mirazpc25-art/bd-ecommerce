@@ -67,11 +67,11 @@ export default function IDCardScanner() {
   const selectSide = async (side,file) => {
     if(!file) return;
     if(!file.type.startsWith("image/")) { setError(tr("JPG, PNG বা WebP ছবি নির্বাচন করুন।","Choose a JPG, PNG or WebP image.")); return; }
-    setSides(current=>({...current,[side]:{file,originalUrl:URL.createObjectURL(file),corners:null}}));
+    let imageWidth=0,imageHeight=0;\n    try { const bitmap=await createImageBitmap(file); imageWidth=bitmap.width; imageHeight=bitmap.height; bitmap.close?.(); } catch {}\n    setSides(current=>({...current,[side]:{file,originalUrl:URL.createObjectURL(file),corners:null,imageWidth,imageHeight}}));
     setResultUrl(side,""); setPdfReady(false); setError(""); setStatus(tr("কার্ডের চারপাশ শনাক্ত হচ্ছে…","Detecting card edges…"));
     try {
       const corners = await detectDocumentCorners(file);
-      setSides(current=>({...current,[side]:{...current[side],file,corners}}));
+      setSides(current=>({...current,[side]:{...current[side],file,corners,imageWidth,imageWidth:current[side]?.imageWidth||imageWidth,imageHeight:current[side]?.imageHeight||imageHeight}}));
       setStatus(tr(side==="front"?"সামনের পাশ প্রস্তুত।":"পেছনের পাশ প্রস্তুত।",side==="front"?"Front side ready.":"Back side ready."));
     } catch(e) {
       setSides(current=>({...current,[side]:{...current[side],corners:[{x:0.04,y:0.04},{x:0.96,y:0.04},{x:0.96,y:0.96},{x:0.04,y:0.96}]}}));
@@ -119,7 +119,7 @@ export default function IDCardScanner() {
       bitmap.close?.();
       const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error(tr("ছবি ঘোরানো যায়নি।","Could not rotate image."))),item.file.type==="image/png"?"image/png":"image/jpeg",0.96));
       canvas.width=0; canvas.height=0;
-      const rotatedFile=new File([blob],item.file.name,{type:blob.type,lastModified:Date.now()});
+      const extension=blob.type==="image/png"?"png":"jpg";\n      const baseName=item.file.name.replace(/\\.[^.]+$/,"");\n      const rotatedFile=new File([blob],`${baseName}-rotated.${extension}`,{type:blob.type,lastModified:Date.now()});
       if(item.originalUrl) URL.revokeObjectURL(item.originalUrl);
       await selectSide(side,rotatedFile);
     } catch(e) {
@@ -136,7 +136,7 @@ export default function IDCardScanner() {
     if(points) updateSideCorners(side,points.map((point,index)=>index===drag.index?{x,y}:point));
   };
   const stopAreaDrag = () => { dragPointRef.current={side:null,index:-1}; };
-  const resetSideArea = side => updateSideCorners(side,[{x:0.04,y:0.04},{x:0.96,y:0.04},{x:0.96,y:0.96},{x:0.04,y:0.96}]);
+  const resetSideArea = side => updateSideCorners(side,[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]);
 
   useEffect(()=>{
     let cancelled=false;
@@ -184,11 +184,11 @@ export default function IDCardScanner() {
       </div>
       <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={e=>{const file=e.target.files?.[0];e.target.value="";selectSide(side,file);}}/>
       {item?.file ? <div className="bg-slate-50 p-3">
-        <div className="relative mx-auto w-full overflow-hidden rounded-lg bg-slate-900" style={{aspectRatio:"4 / 3"}}>
-          <img src={item.originalUrl} alt={title} draggable="false" style={getFilterPreviewStyle(filter,adjustment)} className="absolute inset-0 h-full w-full select-none object-fill transition-[filter] duration-200"/>
+        <div className="relative mx-auto w-full overflow-hidden rounded-lg bg-slate-900" style={{aspectRatio:item.imageWidth&&item.imageHeight?`${item.imageWidth} / ${item.imageHeight}`:"4 / 3"}}>
+          <img src={item.originalUrl} alt={title} draggable="false" style={getFilterPreviewStyle(filter,adjustment)} className="absolute inset-0 h-full w-full select-none object-fill"/>
           <svg ref={node=>{areaSvgRefs.current[side]=node;}} viewBox="0 0 1000 1000" preserveAspectRatio="none" className="absolute inset-0 h-full w-full touch-none select-none" style={{touchAction:"none"}} onPointerMove={event=>handleAreaPointerMove(side,event)} onPointerUp={stopAreaDrag} onPointerCancel={stopAreaDrag} onLostPointerCapture={stopAreaDrag}>
             <polygon points={(item.corners||[]).map(p=>`${p.x*1000},${p.y*1000}`).join(" ")} fill="rgba(15,23,42,.25)" stroke="#0ea5e9" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
-            {(item.corners||[]).map((p,index)=>{const px=Math.max(40,Math.min(960,p.x*1000)),py=Math.max(40,Math.min(960,p.y*1000));return <g key={index}><circle cx={px} cy={py} r="82" fill="transparent" onPointerDown={event=>{event.preventDefault();event.stopPropagation();dragPointRef.current={side,index};event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}} style={{cursor:"grab",touchAction:"none"}}/><circle cx={px} cy={py} r="5.5" fill="#0284c7" stroke="white" strokeWidth="2" vectorEffect="non-scaling-stroke" pointerEvents="none"/><circle cx={px} cy={py} r="3" fill="white" pointerEvents="none"/></g>;})}
+            {(item.corners||[]).map((p,index)=>{const px=Math.max(0,Math.min(1000,p.x*1000)),py=Math.max(0,Math.min(1000,p.y*1000));return <g key={index}><circle cx={px} cy={py} r="82" fill="transparent" onPointerDown={event=>{event.preventDefault();event.stopPropagation();dragPointRef.current={side,index};event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}} style={{cursor:"grab",touchAction:"none"}}/><circle cx={px} cy={py} r="5.5" fill="#0284c7" stroke="white" strokeWidth="2" vectorEffect="non-scaling-stroke" pointerEvents="none"/><circle cx={px} cy={py} r="3" fill="white" pointerEvents="none"/></g>;})}
           </svg>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="truncate text-[10px] text-slate-500">{item.file.name}</p><div className="flex gap-1.5"><button type="button" onClick={()=>rotateSideImage(side)} disabled={busy} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600 disabled:opacity-50"><RotateCw size={11} className="mr-1 inline"/>{tr("৯০° ঘোরান","Rotate 90°")}</button><button type="button" onClick={()=>resetSideArea(side)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600"><RotateCcw size={11} className="mr-1 inline"/>{tr("এরিয়া রিসেট","Reset area")}</button><button type="button" onClick={()=>inputRef.current?.click()} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600">{tr("ছবি বদলান","Change image")}</button></div></div>
