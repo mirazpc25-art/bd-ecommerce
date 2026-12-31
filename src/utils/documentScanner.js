@@ -446,7 +446,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
           const correctedY = 0.299 * correctedR + 0.587 * correctedG + 0.114 * correctedB;
           // Add a restrained contrast boost around white so remaining text and
           // foreground objects become slightly deeper without shifting their hue.
-          const inkContrast = 1.08;
+          const inkContrast = 1.13;
           const contrastedR = Math.max(0, Math.min(255, 245 + (correctedR - 245) * inkContrast));
           const contrastedG = Math.max(0, Math.min(255, 245 + (correctedG - 245) * inkContrast));
           const contrastedB = Math.max(0, Math.min(255, 245 + (correctedB - 245) * inkContrast));
