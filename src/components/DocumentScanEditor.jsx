@@ -11,6 +11,7 @@ const FILTERS = [
   { id: "enhanced", bn: "ক্লিয়ার", en: "Clear" },
   { id: "shadow", bn: "ছায়া কমান", en: "Shadow fix" },
   { id: "cleanup", bn: "ডকুমেন্ট ক্লিন", en: "Document cleanup" },
+  { id: "color-cleanup", bn: "ডকুমেন্ট কালার ক্লিন", en: "Document Color Cleanup" },
   { id: "gray", bn: "গ্রেস্কেল", en: "Gray" },
   { id: "bw", bn: "সাদা-কালো", en: "B&W" },
   { id: "light", bn: "উজ্জ্বল", en: "Light" },
