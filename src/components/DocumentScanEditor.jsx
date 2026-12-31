@@ -176,7 +176,7 @@ export default function DocumentScanEditor() {
     setPreviewKey("");
     const timer = setTimeout(async () => {
       try {
-        const blob = await renderDocumentScan(page.file, page.corners, page.filter || "auto", page.rotation || 0);
+        const blob = await renderDocumentScan(page.file, page.corners, page.filter || "auto", page.rotation || 0, page.adjustment ?? 100);
         if (cancelled) return;
         const nextUrl = URL.createObjectURL(blob);
         setPreviewUrl(old => { if (old) URL.revokeObjectURL(old); return nextUrl; });
@@ -189,7 +189,7 @@ export default function DocumentScanEditor() {
       }
     }, 80);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [active?.id, JSON.stringify(active?.corners || []), active?.filter, active?.rotation, previewTick]);
+  }, [active?.id, JSON.stringify(active?.corners || []), active?.filter, active?.adjustment, active?.rotation, previewTick]);
 
   const addFiles = async event => {
     const selected = Array.from(event.target.files || []);
@@ -268,7 +268,7 @@ export default function DocumentScanEditor() {
     if (!active || ocrBusy || busy) return;
     setOcrBusy(true); setError(""); setOcrText("");
     try {
-      const blob = await renderDocumentScan(active.file, active.corners, active.filter, active.rotation);
+      const blob = await renderDocumentScan(active.file, active.corners, active.filter, active.rotation, active.adjustment ?? 100);
       const { createWorker } = await import("tesseract.js");
       const worker = await createWorker("eng+ben");
       try {
@@ -288,7 +288,7 @@ export default function DocumentScanEditor() {
     if (!active || busy) return;
     setBusy(true); setError(""); setStatus(tr("JPG তৈরি হচ্ছে…","Exporting JPG…"));
     try {
-      const rawBlob = await renderDocumentScan(active.file, active.corners, active.filter, active.rotation);
+      const rawBlob = await renderDocumentScan(active.file, active.corners, active.filter, active.rotation, active.adjustment ?? 100);
       const blob = await decorateScanBlob(rawBlob, watermark, signature, exportSettings.quality);
       saveFile(blob, `digital-point-scan-${activeIndex + 1}.jpg`);
       setStatus(tr("JPG ডাউনলোড শুরু হয়েছে।","JPG download started."));
@@ -363,7 +363,7 @@ export default function DocumentScanEditor() {
         // Yield between page renders so progress remains responsive on mobile.
         await new Promise(resolve => requestAnimationFrame(() => resolve()));
         const page = pages[i];
-        const rawBlob = await renderDocumentScan(page.file, page.corners, page.filter, page.rotation);
+        const rawBlob = await renderDocumentScan(page.file, page.corners, page.filter, page.rotation, page.adjustment ?? 100);
         const blob = await decorateScanBlob(rawBlob, watermark, signature, exportSettings.quality);
         const dataUrl = await new Promise((resolve, reject) => {
           const reader = new FileReader(); reader.onload = () => resolve(reader.result);
@@ -506,6 +506,15 @@ export default function DocumentScanEditor() {
                 <p className="mb-3 text-[11px] text-slate-500">{tr("প্রতিটি ফিল্টারের আলাদা প্রসেসিং আছে। নির্বাচন করলে ডান পাশের প্রিভিউ সঙ্গে সঙ্গে বদলাবে; PDF ও JPG-তেও একই ফলাফল থাকবে।","Each filter uses a distinct image-processing method. The preview updates when selected, and the same result is used in PDF and JPG exports.")}</p>
                 <div className="grid grid-cols-3 gap-2">
                   {FILTERS.map(filter=><button key={filter.id} type="button" onClick={()=>updateActive({filter:filter.id})} className={`min-h-10 rounded-lg border px-2 text-xs font-bold ${active.filter===filter.id?"border-cyan-600 bg-cyan-50 text-cyan-800":"border-slate-200 text-slate-600"}`}>{tr(filter.bn,filter.en)}</button>)}
+                </div>
+                <div className="mt-4 rounded-xl bg-slate-50 p-3">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <label htmlFor="scan-filter-adjustment" className="text-xs font-bold text-slate-700">{tr("ফিল্টার কনট্রাস্ট / মাত্রা","Filter contrast / strength")}</label>
+                    <span className="rounded-md bg-white px-2 py-1 text-xs font-extrabold tabular-nums text-cyan-800">{active.adjustment ?? 100}%</span>
+                  </div>
+                  <input id="scan-filter-adjustment" type="range" min="50" max="150" step="5" value={active.adjustment ?? 100} onChange={event=>updateActive({adjustment:Number(event.target.value)})} className="w-full accent-cyan-700"/>
+                  <div className="mt-1 flex justify-between text-[10px] text-slate-500"><span>{tr("কম","Less")}</span><span>{tr("স্বাভাবিক","Normal")}</span><span>{tr("বেশি","More")}</span></div>
+                  <button type="button" onClick={()=>updateActive({adjustment:100})} className="mt-2 text-[11px] font-bold text-cyan-700">{tr("ডিফল্টে ফিরিয়ে আনুন","Reset to default")}</button>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" onClick={()=>rotate(-90)} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 px-2 text-xs font-bold"><RotateCcw size={15}/>{tr("বামে ৯০°","Left 90°")}</button>
