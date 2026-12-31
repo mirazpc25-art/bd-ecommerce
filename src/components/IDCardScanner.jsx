@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CreditCard, Download, LoaderCircle, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, CreditCard, Download, LoaderCircle, RotateCcw, RotateCw, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { jsPDF } from "jspdf";
 import { useLanguage } from "../context/LanguageContext";
@@ -101,6 +101,31 @@ export default function IDCardScanner() {
   },[sides.front?.file,sides.back?.file,sides.front?.corners,sides.back?.corners,filter,adjustment]);
 
   const updateSideCorners = (side,next) => { setSides(current=>({...current,[side]:{...current[side],corners:next}})); setPdfReady(false); };
+  const rotateSideImage = async side => {
+    const item=sides[side];
+    if(!item?.file || busy) return;
+    setError("");
+    setStatus(tr("ছবি ৯০° ঘোরানো হচ্ছে…","Rotating image 90°…"));
+    try {
+      const bitmap=await createImageBitmap(item.file);
+      const canvas=document.createElement("canvas");
+      canvas.width=bitmap.height;
+      canvas.height=bitmap.width;
+      const context=canvas.getContext("2d");
+      if(!context) throw new Error(tr("ছবি ঘোরানো যায়নি।","Could not rotate image."));
+      context.translate(canvas.width/2,canvas.height/2);
+      context.rotate(Math.PI/2);
+      context.drawImage(bitmap,-bitmap.width/2,-bitmap.height/2);
+      bitmap.close?.();
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error(tr("ছবি ঘোরানো যায়নি।","Could not rotate image."))),item.file.type==="image/png"?"image/png":"image/jpeg",0.96));
+      canvas.width=0; canvas.height=0;
+      const rotatedFile=new File([blob],item.file.name,{type:blob.type,lastModified:Date.now()});
+      if(item.originalUrl) URL.revokeObjectURL(item.originalUrl);
+      await selectSide(side,rotatedFile);
+    } catch(e) {
+      setError(e?.message||tr("ছবি ঘোরানো যায়নি।","Could not rotate image."));
+    }
+  };
   const handleAreaPointerMove = (side,event) => {
     const drag=dragPointRef.current, svg=areaSvgRefs.current[side];
     if(drag.side!==side || drag.index<0 || !svg) return;
@@ -166,7 +191,7 @@ export default function IDCardScanner() {
             {(item.corners||[]).map((p,index)=>{const px=Math.max(40,Math.min(960,p.x*1000)),py=Math.max(40,Math.min(960,p.y*1000));return <g key={index}><circle cx={px} cy={py} r="82" fill="transparent" onPointerDown={event=>{event.preventDefault();event.stopPropagation();dragPointRef.current={side,index};event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}} style={{cursor:"grab",touchAction:"none"}}/><circle cx={px} cy={py} r="5.5" fill="#0284c7" stroke="white" strokeWidth="2" vectorEffect="non-scaling-stroke" pointerEvents="none"/><circle cx={px} cy={py} r="3" fill="white" pointerEvents="none"/></g>;})}
           </svg>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="truncate text-[10px] text-slate-500">{item.file.name}</p><div className="flex gap-1.5"><button type="button" onClick={()=>resetSideArea(side)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600"><RotateCcw size={11} className="mr-1 inline"/>{tr("এরিয়া রিসেট","Reset area")}</button><button type="button" onClick={()=>inputRef.current?.click()} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600">{tr("ছবি বদলান","Change image")}</button></div></div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="truncate text-[10px] text-slate-500">{item.file.name}</p><div className="flex gap-1.5"><button type="button" onClick={()=>rotateSideImage(side)} disabled={busy} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600 disabled:opacity-50"><RotateCw size={11} className="mr-1 inline"/>{tr("৯০° ঘোরান","Rotate 90°")}</button><button type="button" onClick={()=>resetSideArea(side)} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600"><RotateCcw size={11} className="mr-1 inline"/>{tr("এরিয়া রিসেট","Reset area")}</button><button type="button" onClick={()=>inputRef.current?.click()} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-600">{tr("ছবি বদলান","Change image")}</button></div></div>
       </div> : <button type="button" onClick={()=>inputRef.current?.click()} className="flex min-h-52 w-full flex-col items-center justify-center gap-2 bg-slate-50 p-3 text-center hover:bg-slate-100"><CreditCard size={32} className="text-brand-600"/><span className="text-xs font-bold text-slate-700">{tr("ছবি আপলোড করুন","Upload image")}</span><span className="text-[10px] text-slate-400">JPG · PNG · WebP</span></button>}
       {item?.file&&<p className="truncate border-t border-slate-100 px-3 py-2 text-[10px] text-slate-500">{item.file.name}</p>}
     </section>;
