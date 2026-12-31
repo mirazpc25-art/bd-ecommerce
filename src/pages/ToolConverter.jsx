@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Upload, ScanText, FileImage, FileOutput, Download, Copy, X, LoaderCircle, CheckCircle2, Eraser, Scan, WandSparkles } from "lucide-react";
+import { ArrowLeft, Upload, ScanText, FileImage, FileOutput, Download, Copy, X, LoaderCircle, CheckCircle2, Eraser, Scan, WandSparkles, CreditCard } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { scanDocumentImage } from "../utils/documentScanner";
 import DocumentScanEditor from "../components/DocumentScanEditor";
+import IDCardScanner from "../components/IDCardScanner";
 import PdfEditor from "../components/PdfEditor";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -89,6 +90,7 @@ const CONFIG = {
   "image-enhance": { title: ["ইমেজ এনহান্স", "Image Enhance"], description: ["একবারে একটি ছবি AI দিয়ে উন্নত করুন।", "Enhance one image at a time with AI."], accept: "image/*", Icon: WandSparkles, mode: "image", multiple: false },
   "background-remove": { title: ["ব্যাকগ্রাউন্ড রিমুভ", "Background Remover"], description: ["একবারে একটি ছবি থেকে ফ্রি AI দিয়ে ব্যাকগ্রাউন্ড সরান।", "Remove the background from one image at a time with free AI."], accept: "image/*", Icon: Eraser, mode: "background", multiple: false },
   "image-scan": { title: ["ডকুমেন্ট স্ক্যানার", "Document Scanner"], description: ["একসঙ্গে সর্বোচ্চ ৩০টি ছবি স্ক্যান করে একটি PDF তৈরি ও ডাউনলোড করুন।", "Scan up to 30 images at once and download them as one PDF."], accept: "image/*", Icon: Scan, mode: "scan", multiple: true },
+  "id-card-scanner": { title: ["ID Card Scanner", "ID Card Scanner"], description: ["ID কার্ডের সামনে ও পেছনের পাশ স্ক্যান করে মূল মাপে A4 PDF তৈরি করুন।", "Scan both sides of an ID card and create an A4 PDF at original card size."], accept: "image/*", Icon: CreditCard, mode: "idcard", multiple: false },
   "image-to-text": { title: ["ইমেজ টু টেক্সট", "Image to Text"], description: ["এক বা একাধিক ছবি থেকে বাংলা ও ইংরেজি লেখা বের করুন।", "Extract Bengali and English text from one or more images."], accept: "image/*", Icon: ScanText, mode: "ocr", multiple: true },
   "jpg-to-pdf": { title: ["JPG to PDF", "JPG to PDF"], description: ["এক বা একাধিক ছবি দিয়ে PDF তৈরি করুন।", "Create a PDF from one or more images."], accept: "image/jpeg,image/png,image/webp", Icon: FileOutput, mode: "jpgpdf", multiple: true },
   "pdf-to-jpg": { title: ["PDF to JPG", "PDF to JPG"], description: ["PDF-এর প্রতিটি পৃষ্ঠা আলাদা JPG ছবিতে রূপান্তর করুন।", "Convert every PDF page into a separate JPG image."], accept: "application/pdf,.pdf", Icon: FileImage, mode: "pdfjpg" },
@@ -553,6 +555,7 @@ export default function ToolConverter() {
   const accent = tool === "image-to-text" ? "indigo" : tool === "background-remove" ? "rose" : tool === "image-enhance" ? "violet" : mode === "pdfinfo" || mode === "pdftotext" || mode === "merge" || mode === "split" || mode === "rotatepdf" || mode === "jpgpdf" || mode === "pdfjpg" ? "sky" : "emerald";
   const accentStyles = { indigo: "from-indigo-50 via-white to-violet-50 border-indigo-100 text-indigo-700", rose: "from-rose-50 via-white to-orange-50 border-rose-100 text-rose-700", violet: "from-violet-50 via-white to-fuchsia-50 border-violet-100 text-violet-700", sky: "from-sky-50 via-white to-cyan-50 border-sky-100 text-sky-700", blue: "from-blue-50 via-white to-indigo-50 border-blue-100 text-blue-700", emerald: "from-emerald-50 via-white to-teal-50 border-emerald-100 text-emerald-700" }[accent];
   if (tool === "image-scan") return <DocumentScanEditor />;
+  if (tool === "id-card-scanner") return <IDCardScanner />;
 
   const onSelect = (event) => {
     const chosen = Array.from(event.target.files || []);
