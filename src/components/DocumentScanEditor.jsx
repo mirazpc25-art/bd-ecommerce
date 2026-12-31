@@ -471,15 +471,14 @@ export default function DocumentScanEditor() {
                     <defs><mask id="document-selection-mask"><rect width="1000" height="1000" fill="white"/><polygon points={cornerPoints} fill="black"/></mask></defs>
                     <rect width="1000" height="1000" fill="rgba(15,23,42,.38)" mask="url(#document-selection-mask)" pointerEvents="none"/>
                     <polygon points={cornerPoints} fill="rgba(14,165,233,.07)" stroke="none" pointerEvents="none"/>
-                    <polygon points={cornerPoints} fill="none" stroke="#0ea5e9" strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
+                    <polygon points={cornerPoints} fill="none" stroke="#0ea5e9" strokeWidth="0.8" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
                     {(active.corners||[]).map((point,index)=><g key={index}>
                       <circle cx={point.x*1000} cy={point.y*1000} r="42" fill="transparent" stroke="transparent" style={{cursor:"grab",touchAction:"none"}} onPointerDown={event=>{event.preventDefault();draggingRef.current=true;setDragPoint(index);event.currentTarget.ownerSVGElement?.setPointerCapture(event.pointerId);}}/>
                       <circle cx={point.x*1000} cy={point.y*1000} r="3.5" fill="#0284c7" stroke="none" vectorEffect="non-scaling-stroke" pointerEvents="none"/>
-                      <circle cx={point.x*1000} cy={point.y*1000} r="1.2" fill="#ffffff" pointerEvents="none"/>
                     </g>)}
                   </svg>
                 </div>
-                <p className="mt-2 text-[11px] text-slate-500">{tr("সাদা গোল পয়েন্টগুলো টেনে কাগজের চার কোণায় বসান।","Drag the white handles to the four corners of the document.")}</p>
+                <p className="mt-2 text-[11px] text-slate-500">{tr("নীল পয়েন্টগুলো টেনে কাগজের চার কোণায় বসান।","Drag the blue handles to the four corners of the document.")}</p>
               </section>
               {active.detectError && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">{active.detectError}</p>}
             </div>
