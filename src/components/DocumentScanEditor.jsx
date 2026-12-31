@@ -492,7 +492,7 @@ export default function DocumentScanEditor() {
               <div className="rounded-2xl border border-slate-200 p-3">
                 <div className="mb-2 flex items-center justify-between"><h3 className="text-sm font-extrabold text-slate-800">{tr("স্ক্যান প্রিভিউ","Scan preview")}</h3>{previewBusy&&<LoaderCircle size={15} className="animate-spin text-cyan-700"/>}</div>
                 <div className="flex min-h-56 items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2">
-                  {previewUrl && previewKey===currentPreviewKey ? <img src={previewUrl} alt="Cropped scan preview" className="max-h-[420px] max-w-full object-contain"/> : <span className="text-xs text-slate-400">{previewBusy?tr("প্রিভিউ তৈরি হচ্ছে…","Preparing preview…"):tr("প্রিভিউ লোড হচ্ছে…","Loading preview…")}</span>}
+                  {previewUrl && previewKey===currentPreviewKey ? <img src={previewUrl} alt="Cropped scan preview" className="max-h-[420px] max-w-full object-contain"/> : active?.originalUrl ? <img src={active.originalUrl} alt="Document upload preview" className="max-h-[420px] max-w-full object-contain opacity-75"/> : <span className="text-xs text-slate-400">{tr("প্রিভিউ তৈরি হচ্ছে…","Preparing preview…")}</span>}
                 </div>
               </div>
               <div className="rounded-2xl border border-slate-200 p-3">
