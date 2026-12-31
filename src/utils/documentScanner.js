@@ -426,6 +426,42 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
       const clamp = value => Math.max(0, Math.min(255, value));
       const luminance = (r,g,b) => 0.299*r + 0.587*g + 0.114*b;
 
+      // Build a blurred low-resolution illumination map of the selected page.
+      // This estimates paper brightness across the page, so dark/shaded regions
+      // receive stronger correction than already bright areas.
+      const mapWidth = 72, mapHeight = Math.max(24, Math.round(72 * height / Math.max(1,width)));
+      const mapCanvas = document.createElement("canvas");
+      mapCanvas.width = mapWidth; mapCanvas.height = mapHeight;
+      const mapCtx = mapCanvas.getContext("2d", { willReadFrequently: true });
+      const smoothCanvas = document.createElement("canvas");
+      smoothCanvas.width = mapWidth; smoothCanvas.height = mapHeight;
+      const smoothCtx = smoothCanvas.getContext("2d", { willReadFrequently: true });
+      let illumination = null;
+      if (mapCtx && smoothCtx) {
+        mapCtx.drawImage(cropped, 0, 0, mapWidth, mapHeight);
+        smoothCtx.filter = "blur(2px)";
+        smoothCtx.drawImage(mapCanvas, 0, 0);
+        smoothCtx.filter = "none";
+        illumination = smoothCtx.getImageData(0,0,mapWidth,mapHeight).data;
+      }
+      const mapScaleX = mapWidth / width, mapScaleY = mapHeight / height;
+      const modeStrength = filter === "shadow" ? 1.0 : filter === "light" ? 0.78 : filter === "auto" ? 0.62 : filter === "color" ? 0.55 : filter === "enhanced" || filter === "gray" ? 0.48 : 0;
+      if (illumination && modeStrength > 0) {
+        for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+          const i=(y*width+x)*4;
+          const mx=Math.min(mapWidth-1,Math.floor((x+0.5)*mapScaleX));
+          const my=Math.min(mapHeight-1,Math.floor((y+0.5)*mapScaleY));
+          const mi=(my*mapWidth+mx)*4;
+          const localPaper=luminance(illumination[mi],illumination[mi+1],illumination[mi+2]);
+          const target=filter==="shadow"?238:filter==="light"?242:232;
+          const desiredGain=target/Math.max(72,localPaper);
+          const gain=1+(clamp(desiredGain,0.82,1.72)-1)*modeStrength;
+          for(let ch=0;ch<3;ch++) data[i+ch]=clamp(original[i+ch]*gain);
+        }
+      }
+      mapCanvas.width=0; mapCanvas.height=0;
+      smoothCanvas.width=0; smoothCanvas.height=0;
+
       if (filter === "gray") {
         for (let i=0;i<data.length;i+=4) {
           const y=luminance(original[i],original[i+1],original[i+2]);
