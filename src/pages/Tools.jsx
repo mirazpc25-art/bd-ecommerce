@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Wrench, FilePenLine, ScanText, FileImage, FileOutput, Images, ImageDown, Maximize2, Files, Scissors, RotateCw, Palette, Crop, QrCode, FileText, Info, FileSearch, Eraser, Scan, WandSparkles } from "lucide-react";
+import { ArrowRight, Wrench, FilePenLine, ScanText, FileImage, FileOutput, Images, ImageDown, Maximize2, Files, Scissors, RotateCw, Palette, Crop, QrCode, FileText, Info, FileSearch, Eraser, Scan, WandSparkles, CreditCard } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 const groups = [
  {name:["ছবি এডিট ও উন্নতকরণ","Image Editing & Enhancement"],note:["ছবি সুন্দর করুন, ব্যাকগ্রাউন্ড সরান ও স্ক্যানের মতো পরিষ্কার করুন।","Enhance photos, remove backgrounds and clean up document scans."],tools:[
  ["image-enhance","ইমেজ এনহান্স","Image Enhance","ছবির উজ্জ্বলতা, কনট্রাস্ট ও রঙ উন্নত করুন।","Improve brightness, contrast and color.",WandSparkles,"violet"],
  ["background-remove","ব্যাকগ্রাউন্ড রিমুভ","Background Remover","ছবির বিষয়বস্তু রেখে ব্যাকগ্রাউন্ড সরান।","Remove the background while keeping the subject.",Eraser,"rose"],
  ["image-scan","ডকুমেন্ট স্ক্যান","Document Scanner","ডকুমেন্টের ছবি পরিষ্কার ও পড়ার উপযোগী করুন।","Clean up document photos for easier reading.",Scan,"cyan"],
+ ["id-card-scanner","ID Card Scanner","ID Card Scanner","ID কার্ডের সামনে ও পেছনের পাশ স্ক্যান করে একই A4 PDF-এ মূল মাপে সেভ করুন।","Scan both sides of an ID card and save them at original size in one A4 PDF.",CreditCard,"teal"],
  ["image-to-text","ইমেজ টু টেক্সট","Image to Text","ছবি থেকে বাংলা ও ইংরেজি লেখা বের করুন।","Extract Bengali and English text from images.",ScanText,"violet"],
  ["image-compressor","ইমেজ কমপ্রেসর","Image Compressor","ছবির ফাইল সাইজ কমান।","Reduce image file size.",ImageDown,"emerald"],
  ["image-resizer","ইমেজ রিসাইজার","Image Resizer","ছবির মাপ পরিবর্তন করুন।","Resize images.",Maximize2,"cyan"],
