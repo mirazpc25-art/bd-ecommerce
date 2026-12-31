@@ -366,7 +366,7 @@ export async function detectDocumentCorners(file) {
 }
 
 // Apply the user's editable quadrilateral, perspective correction, rotation and selected scan filter.
-export async function renderDocumentScan(file, normalizedCorners, filter = "auto", rotation = 0) {
+export async function renderDocumentScan(file, normalizedCorners, filter = "auto", rotation = 0, adjustment = 100) {
   if (!(file instanceof Blob) || !file.type.startsWith("image/")) throw new Error("শুধু ছবির ফাইল নির্বাচন করুন।");
   if (!Array.isArray(normalizedCorners) || normalizedCorners.length !== 4) throw new Error("চারটি কর্নার ঠিক করুন।");
   const cv = await getCv();
@@ -410,7 +410,9 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
       cleanupGray = new cv.Mat();
       cleanupBinary = new cv.Mat();
       cv.cvtColor(warped, cleanupGray, cv.COLOR_RGBA2GRAY);
-      cv.adaptiveThreshold(cleanupGray, cleanupBinary, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, 35, 13);
+      const strength = Math.max(50, Math.min(150, Number(adjustment) || 100));
+      const thresholdBias = (strength - 100) * 0.12;
+      cv.adaptiveThreshold(cleanupGray, cleanupBinary, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, 35, 13 - thresholdBias);
       cv.imshow(cropped, cleanupBinary);
     } else if (filter === "color-cleanup") {
       // Keep the existing color-cleanup workflow, refining only its paper mask:
@@ -532,7 +534,8 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
         for(let i=0;i<data.length;i+=4){const y=Math.round(luminance(corrected[i],corrected[i+1],corrected[i+2]));histogram[y]++;sum+=y;total++;}
         let sumB=0,wB=0,best=-1,threshold=160;
         for(let t=0;t<256;t++){wB+=histogram[t];if(!wB)continue;const wF=total-wB;if(!wF)break;sumB+=t*histogram[t];const mB=sumB/wB,mF=(sum-sumB)/wF;const between=wB*wF*(mB-mF)*(mB-mF);if(between>best){best=between;threshold=t;}}
-        for(let i=0;i<data.length;i+=4){const y=luminance(corrected[i],corrected[i+1],corrected[i+2])>threshold?255:0;data[i]=data[i+1]=data[i+2]=y;}
+        const thresholdBias = (Math.max(50, Math.min(150, Number(adjustment) || 100)) - 100) * 0.45;
+        for(let i=0;i<data.length;i+=4){const y=luminance(corrected[i],corrected[i+1],corrected[i+2])>threshold+thresholdBias?255:0;data[i]=data[i+1]=data[i+2]=y;}
       } else if (filter === "enhanced") {
         // 3x3 unsharp mask to make printed edges and text crisper.
         for(let y=1;y<height-1;y++) for(let x=1;x<width-1;x++) {
@@ -561,6 +564,21 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
         }
       }
       cropCtx.putImageData(frame,0,0);
+    }
+
+    // A single fine contrast control is shared by every filter. Binary filters
+    // use threshold adjustment above because their pixels are already pure black/white.
+    const strength = Math.max(50, Math.min(150, Number(adjustment) || 100));
+    if (strength !== 100 && filter !== "cleanup" && filter !== "bw") {
+      const contrast = strength / 100;
+      const frame = cropCtx.getImageData(0, 0, cropped.width, cropped.height);
+      const pixels = frame.data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        for (let channel = 0; channel < 3; channel++) {
+          pixels[i + channel] = Math.max(0, Math.min(255, (pixels[i + channel] - 128) * contrast + 128));
+        }
+      }
+      cropCtx.putImageData(frame, 0, 0);
     }
 
     const quarterTurn = ((Number(rotation) % 360) + 360) % 360;
