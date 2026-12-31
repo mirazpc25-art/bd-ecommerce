@@ -453,47 +453,55 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
           const my=Math.min(mapHeight-1,Math.floor((y+0.5)*mapScaleY));
           const mi=(my*mapWidth+mx)*4;
           const localPaper=luminance(illumination[mi],illumination[mi+1],illumination[mi+2]);
-          const target=filter==="shadow"?238:filter==="light"?242:232;
-          const desiredGain=target/Math.max(72,localPaper);
-          const gain=1+(clamp(desiredGain,0.82,1.72)-1)*modeStrength;
-          for(let ch=0;ch<3;ch++) data[i+ch]=clamp(original[i+ch]*gain);
+          const target=filter==="shadow"?250:filter==="light"?252:248;
+          const desiredGain=Math.max(1,target/Math.max(72,localPaper));
+          const gain=1+(clamp(desiredGain,1,1.9)-1)*modeStrength;
+          const pixelY=luminance(original[i],original[i+1],original[i+2]);
+          // Protect dark ink and solid foreground objects. Only pixels close to
+          // the locally estimated paper tone are treated as background/shadow.
+          const paperConfidence=clamp((pixelY-(localPaper-76))/48)/255;
+          const backgroundGain=1+(gain-1)*paperConfidence;
+          for(let ch=0;ch<3;ch++) data[i+ch]=clamp(original[i+ch]*backgroundGain);
         }
       }
+      // Keep the locally corrected pixels as the source for the selected filter.
+      // This prevents later filter passes from accidentally restoring the shaded original.
+      const corrected = new Uint8ClampedArray(data);
       mapCanvas.width=0; mapCanvas.height=0;
       smoothCanvas.width=0; smoothCanvas.height=0;
 
       if (filter === "gray") {
         for (let i=0;i<data.length;i+=4) {
-          const y=luminance(original[i],original[i+1],original[i+2]);
+          const y=luminance(corrected[i],corrected[i+1],corrected[i+2]);
           data[i]=data[i+1]=data[i+2]=y;
         }
       } else if (filter === "bw") {
         const histogram=new Uint32Array(256);
         let total=0, sum=0;
-        for(let i=0;i<data.length;i+=4){const y=Math.round(luminance(original[i],original[i+1],original[i+2]));histogram[y]++;sum+=y;total++;}
+        for(let i=0;i<data.length;i+=4){const y=Math.round(luminance(corrected[i],corrected[i+1],corrected[i+2]));histogram[y]++;sum+=y;total++;}
         let sumB=0,wB=0,best=-1,threshold=160;
         for(let t=0;t<256;t++){wB+=histogram[t];if(!wB)continue;const wF=total-wB;if(!wF)break;sumB+=t*histogram[t];const mB=sumB/wB,mF=(sum-sumB)/wF;const between=wB*wF*(mB-mF)*(mB-mF);if(between>best){best=between;threshold=t;}}
-        for(let i=0;i<data.length;i+=4){const y=luminance(original[i],original[i+1],original[i+2])>threshold?255:0;data[i]=data[i+1]=data[i+2]=y;}
+        for(let i=0;i<data.length;i+=4){const y=luminance(corrected[i],corrected[i+1],corrected[i+2])>threshold?255:0;data[i]=data[i+1]=data[i+2]=y;}
       } else if (filter === "enhanced") {
         // 3x3 unsharp mask to make printed edges and text crisper.
         for(let y=1;y<height-1;y++) for(let x=1;x<width-1;x++) {
           const i=(y*width+x)*4;
           for(let ch=0;ch<3;ch++) {
             const blur=(original[i-4+ch]+original[i+4+ch]+original[i-width*4+ch]+original[i+width*4+ch]+original[i-width*4-4+ch]+original[i-width*4+4+ch]+original[i+width*4-4+ch]+original[i+width*4+4+ch])/8;
-            data[i+ch]=clamp(original[i+ch]*1.5-blur*0.5);
+            data[i+ch]=clamp(corrected[i+ch]*1.5-blur*0.5);
           }
         }
       } else if (filter === "shadow") {
         // Fast gamma lift brightens dark/shaded regions without a costly neighbourhood scan.
         for(let i=0;i<data.length;i+=4) {
-          const y=luminance(original[i],original[i+1],original[i+2]);
+          const y=luminance(corrected[i],corrected[i+1],corrected[i+2]);
           const corrected=255*Math.pow(Math.max(0,y)/255,0.78);
           const gain=corrected/Math.max(24,y);
-          for(let ch=0;ch<3;ch++) data[i+ch]=clamp(original[i+ch]*gain);
+          for(let ch=0;ch<3;ch++) data[i+ch]=clamp(corrected[i+ch]*gain);
         }
       } else {
         for(let i=0;i<data.length;i+=4) {
-          const r=original[i],g=original[i+1],b=original[i+2],y=luminance(r,g,b);
+          const r=corrected[i],g=corrected[i+1],b=corrected[i+2],y=luminance(r,g,b);
           let saturation=1,contrast=1,brightness=1;
           if(filter==="auto"){contrast=1.12;brightness=1.035;}
           else if(filter==="color"){saturation=1.42;contrast=1.08;brightness=1.025;}
