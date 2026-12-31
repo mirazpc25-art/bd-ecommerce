@@ -113,6 +113,7 @@ export default function DocumentScanEditor() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [previewUrl, setPreviewUrl] = useState("");
+  const [previewKey, setPreviewKey] = useState("");
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewTick, setPreviewTick] = useState(0);
   const [dragPoint, setDragPoint] = useState(-1);
@@ -164,23 +165,28 @@ export default function DocumentScanEditor() {
     if (pdfUrlRef.current) URL.revokeObjectURL(pdfUrlRef.current);
   }, []);
 
+  const currentPreviewKey = active ? `${active.id}:${active.filter}:${active.rotation}:${JSON.stringify(active.corners)}:${previewTick}` : "";
   useEffect(() => {
     if (!active || draggingRef.current) return;
     let cancelled = false;
+    const page = active;
+    const key = `${page.id}:${page.filter}:${page.rotation}:${JSON.stringify(page.corners)}:${previewTick}`;
     setPreviewBusy(true);
+    setPreviewKey("");
     const timer = setTimeout(async () => {
       try {
-        const blob = await renderDocumentScan(active.file, active.corners, active.filter, active.rotation);
+        const blob = await renderDocumentScan(page.file, page.corners, page.filter || "auto", page.rotation || 0);
         if (cancelled) return;
         const nextUrl = URL.createObjectURL(blob);
         setPreviewUrl(old => { if (old) URL.revokeObjectURL(old); return nextUrl; });
+        setPreviewKey(key);
         setError("");
       } catch (e) {
         if (!cancelled) setError(e?.message || tr("প্রিভিউ তৈরি করা যায়নি।","Could not create preview."));
       } finally {
         if (!cancelled) setPreviewBusy(false);
       }
-    }, 180);
+    }, 80);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [active?.id, JSON.stringify(active?.corners || []), active?.filter, active?.rotation, previewTick]);
 
@@ -486,7 +492,7 @@ export default function DocumentScanEditor() {
               <div className="rounded-2xl border border-slate-200 p-3">
                 <div className="mb-2 flex items-center justify-between"><h3 className="text-sm font-extrabold text-slate-800">{tr("স্ক্যান প্রিভিউ","Scan preview")}</h3>{previewBusy&&<LoaderCircle size={15} className="animate-spin text-cyan-700"/>}</div>
                 <div className="flex min-h-56 items-center justify-center overflow-hidden rounded-xl bg-slate-100 p-2">
-                  {previewUrl?<img src={previewUrl} alt="Cropped scan preview" className="max-h-[420px] max-w-full object-contain"/>:<span className="text-xs text-slate-400">{tr("প্রিভিউ তৈরি হচ্ছে…","Preparing preview…")}</span>}
+                  {previewUrl && previewKey===currentPreviewKey ? <img src={previewUrl} alt="Cropped scan preview" className="max-h-[420px] max-w-full object-contain"/> : <span className="text-xs text-slate-400">{previewBusy?tr("প্রিভিউ তৈরি হচ্ছে…","Preparing preview…"):tr("প্রিভিউ লোড হচ্ছে…","Loading preview…")}</span>}
                 </div>
               </div>
               <div className="rounded-2xl border border-slate-200 p-3">
