@@ -121,7 +121,9 @@ export default function IDCardScanner() {
       bitmap.close?.();
       const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error(tr("ছবি ঘোরানো যায়নি।","Could not rotate image."))),item.file.type==="image/png"?"image/png":"image/jpeg",0.96));
       canvas.width=0; canvas.height=0;
-      const extension=blob.type==="image/png"?"png":"jpg";\n      const baseName=item.file.name.replace(/\\.[^.]+$/,"");\n      const rotatedFile=new File([blob],`${baseName}-rotated.${extension}`,{type:blob.type,lastModified:Date.now()});
+      const extension=blob.type==="image/png"?"png":"jpg";
+      const baseName=item.file.name.replace(/\.[^.]+$/,"");
+      const rotatedFile=new File([blob],`${baseName}-rotated.${extension}`,{type:blob.type,lastModified:Date.now()});
       if(item.originalUrl) URL.revokeObjectURL(item.originalUrl);
       await selectSide(side,rotatedFile);
     } catch(e) {
