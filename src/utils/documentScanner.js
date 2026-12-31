@@ -421,7 +421,7 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
       baseCanvas.height = outHeight;
       let baseCtx = baseCanvas.getContext("2d", { willReadFrequently: true });
       let corrected = warped;
-      if (filter !== "original") {
+      {
         filterGray = new cv.Mat();
         filterProcessed = new cv.Mat();
         filterClahe = cv.createCLAHE(filter === "shadow" ? 3.0 : 2.2, new cv.Size(8, 8));
@@ -445,8 +445,6 @@ export async function renderDocumentScan(file, normalizedCorners, filter = "auto
         baseCtx.putImageData(sourcePixels, 0, 0);
         correctedCanvas.width = correctedCanvas.height = 0;
         corrected = cv.imread(baseCanvas);
-      } else {
-        cv.imshow(baseCanvas, warped);
       }
 
       if (filter === "bw" || filter === "gray") {
