@@ -67,14 +67,16 @@ export default function IDCardScanner() {
   const selectSide = async (side,file) => {
     if(!file) return;
     if(!file.type.startsWith("image/")) { setError(tr("JPG, PNG বা WebP ছবি নির্বাচন করুন।","Choose a JPG, PNG or WebP image.")); return; }
-    let imageWidth=0,imageHeight=0;\n    try { const bitmap=await createImageBitmap(file); imageWidth=bitmap.width; imageHeight=bitmap.height; bitmap.close?.(); } catch {}\n    setSides(current=>({...current,[side]:{file,originalUrl:URL.createObjectURL(file),corners:null,imageWidth,imageHeight}}));
+    let imageWidth=0,imageHeight=0;
+    try { const bitmap=await createImageBitmap(file); imageWidth=bitmap.width; imageHeight=bitmap.height; bitmap.close?.(); } catch {}
+    setSides(current=>({...current,[side]:{file,originalUrl:URL.createObjectURL(file),corners:null,imageWidth,imageHeight}}));
     setResultUrl(side,""); setPdfReady(false); setError(""); setStatus(tr("কার্ডের চারপাশ শনাক্ত হচ্ছে…","Detecting card edges…"));
     try {
       const corners = await detectDocumentCorners(file);
       setSides(current=>({...current,[side]:{...current[side],file,corners,imageWidth,imageWidth:current[side]?.imageWidth||imageWidth,imageHeight:current[side]?.imageHeight||imageHeight}}));
       setStatus(tr(side==="front"?"সামনের পাশ প্রস্তুত।":"পেছনের পাশ প্রস্তুত।",side==="front"?"Front side ready.":"Back side ready."));
     } catch(e) {
-      setSides(current=>({...current,[side]:{...current[side],corners:[{x:0.04,y:0.04},{x:0.96,y:0.04},{x:0.96,y:0.96},{x:0.04,y:0.96}]}}));
+      setSides(current=>({...current,[side]:{...current[side],corners:[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]}}));
       setError(tr("কার্ডের সীমানা স্বয়ংক্রিয়ভাবে ধরা যায়নি। পুরো ছবি ব্যবহার করা হবে; কার্ডের চারপাশসহ ছবি দিন।","Card edges could not be detected. The full image will be used; retake with the card edges visible if needed."));
     }
   };
@@ -130,8 +132,8 @@ export default function IDCardScanner() {
     const drag=dragPointRef.current, svg=areaSvgRefs.current[side];
     if(drag.side!==side || drag.index<0 || !svg) return;
     const rect=svg.getBoundingClientRect();
-    const x=Math.max(0.04,Math.min(0.96,(event.clientX-rect.left)/rect.width));
-    const y=Math.max(0.04,Math.min(0.96,(event.clientY-rect.top)/rect.height));
+    const x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+    const y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));
     const points=sides[side]?.corners;
     if(points) updateSideCorners(side,points.map((point,index)=>index===drag.index?{x,y}:point));
   };
