@@ -7,14 +7,15 @@ import { detectDocumentCorners, renderDocumentScan } from "../utils/documentScan
 
 const FILTERS = [
   { id: "auto", bn: "অটো", en: "Auto" },
+  { id: "magic", bn: "ম্যাজিক কালার", en: "Magic Color" },
   { id: "color", bn: "রঙিন", en: "Color" },
-  { id: "enhanced", bn: "ক্লিয়ার", en: "Clear" },
-  { id: "shadow", bn: "ছায়া কমান", en: "Shadow fix" },
+  { id: "enhanced", bn: "শার্প", en: "Sharpen" },
   { id: "cleanup", bn: "ডকুমেন্ট ক্লিন", en: "Document cleanup" },
   { id: "color-cleanup", bn: "ডকুমেন্ট কালার ক্লিন", en: "Document Color Cleanup" },
   { id: "gray", bn: "গ্রেস্কেল", en: "Gray" },
   { id: "bw", bn: "সাদা-কালো", en: "B&W" },
-  { id: "light", bn: "উজ্জ্বল", en: "Light" },
+  { id: "light", bn: "লাইটেন", en: "Lighten" },
+  { id: "dark", bn: "ডার্কেন", en: "Darken" },
   { id: "original", bn: "মূল", en: "Original" }
 ];
 
