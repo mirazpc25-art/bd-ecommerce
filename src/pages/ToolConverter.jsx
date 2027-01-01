@@ -998,15 +998,23 @@ export default function ToolConverter() {
               sh = Math.max(1, Math.min(sh - sy, Math.round(img.naturalHeight * cropBox.height / 100)));
             }
           }
-          let outW = sw, outH = sh;
           const rotation = studioOps.rotate ? Number(angle) : 0;
+          if (studioOps.resize && resizeMode === "ratio" && resizeRatio !== "original") {
+            const ratios = { "1:1": 1, "4:3": 4/3, "3:2": 3/2, "16:9": 16/9, "9:16": 9/16, "3:4": 3/4 };
+            const wanted = ratios[resizeRatio];
+            const sourceWanted = rotation === 90 || rotation === 270 ? 1 / wanted : wanted;
+            if (sw / sh > sourceWanted) {
+              const nextW = Math.max(1, Math.round(sh * sourceWanted));
+              sx += Math.floor((sw - nextW) / 2); sw = nextW;
+            } else {
+              const nextH = Math.max(1, Math.round(sw / sourceWanted));
+              sy += Math.floor((sh - nextH) / 2); sh = nextH;
+            }
+          }
+          let outW = sw, outH = sh;
           if (rotation === 90 || rotation === 270) [outW, outH] = [outH, outW];
           if (studioOps.resize) {
             if (resizeMode === "ratio" && resizeRatio !== "original") {
-              const ratios = { "1:1": 1, "4:3": 4/3, "3:2": 3/2, "16:9": 16/9, "9:16": 9/16, "3:4": 3/4 };
-              const wanted = ratios[resizeRatio];
-              if (outW / outH > wanted) outW = Math.round(outH * wanted);
-              else outH = Math.round(outW / wanted);
               const scale = Math.min(1, (Number(width) || 1200) / Math.max(outW, outH));
               outW = Math.max(1, Math.round(outW * scale)); outH = Math.max(1, Math.round(outH * scale));
             } else {
