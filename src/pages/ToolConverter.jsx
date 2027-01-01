@@ -666,7 +666,7 @@ export default function ToolConverter() {
       if (mode === "qr") {
         const qr = (await import("qrcode")).default;
         const a = qrInput.trim(), b = qrSecondary.trim(), d = qrTertiary.trim();
-        let payload = qrType === "url" && a && !/^https?:\\/\\//i.test(a) ? "https://" + a : a;
+        let payload = qrType === "url" && a && !/^https?:\/\//i.test(a) ? "https://" + a : a;
         if (qrType === "wifi") {
           if (!a || !b) throw new Error(tr("Wi-Fi নাম (SSID) ও পাসওয়ার্ড দিন।","Enter the Wi-Fi name (SSID) and password."));
           const esc = value => value.replace(/([\\\\;,:"])/g, "\\\\$1");
