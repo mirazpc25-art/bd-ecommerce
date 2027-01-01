@@ -704,10 +704,11 @@ export default function ToolConverter() {
           else modules += '<rect x="'+xx+'" y="'+yy+'" width="'+s+'" height="'+s+'"/>';
         }
         const logoSize=px*.19, logoX=(px-logoSize)/2, logoY=(px-logoSize)/2;
-        const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+px+'" height="'+px+'" viewBox="0 0 '+px+' '+px+'">'+defs+'<rect width="100%" height="100%" fill="'+qrLight+'"/><g fill="'+(qrGradient?'url(#g)':qrDark)+'">'+modules+'</g>'+(logoData?'<rect x="'+(logoX-unit*.25)+'" y="'+(logoY-unit*.25)+'" width="'+(logoSize+unit*.5)+'" height="'+(logoSize+unit*.5)+'" rx="'+unit+'" fill="'+qrLight+'"/><image href="'+logoData+'" x="'+logoX+'" y="'+logoY+'" width="'+logoSize+'" height="'+logoSize+'"/>':'')+'<text x="'+(px/2)+'" y="'+(px-unit*.2)+'" text-anchor="middle" font-size="'+Math.max(12,px*.032)+'" font-family="Arial" font-weight="700" fill="'+qrDark+'">'+safeLabel+'</text></svg>';
+        const labelHeight=qrLabel ? Math.max(36,unit*2.5) : 0, outHeight=px+labelHeight;
+        const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+px+'" height="'+outHeight+'" viewBox="0 0 '+px+' '+outHeight+'">'+defs+'<rect width="100%" height="100%" fill="'+qrLight+'"/><g fill="'+(qrGradient?'url(#g)':qrDark)+'">'+modules+'</g>'+(logoData?'<rect x="'+(logoX-unit*.25)+'" y="'+(logoY-unit*.25)+'" width="'+(logoSize+unit*.5)+'" height="'+(logoSize+unit*.5)+'" rx="'+unit+'" fill="'+qrLight+'"/><image href="'+logoData+'" x="'+logoX+'" y="'+logoY+'" width="'+logoSize+'" height="'+logoSize+'"/>':'')+(qrLabel?'<text x="'+(px/2)+'" y="'+(px+labelHeight*.68)+'" text-anchor="middle" font-size="'+Math.max(12,px*.032)+'" font-family="Arial" font-weight="700" fill="'+qrDark+'">'+safeLabel+'</text>':'')+'</svg>';
         const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-        const canvas=document.createElement("canvas");canvas.width=px;canvas.height=px;
-        const ctx=canvas.getContext("2d");ctx.fillStyle=qrLight;ctx.fillRect(0,0,px,px);
+        const canvas=document.createElement("canvas");canvas.width=px;canvas.height=outHeight;
+        const ctx=canvas.getContext("2d");ctx.fillStyle=qrLight;ctx.fillRect(0,0,px,outHeight);
         const gradient=ctx.createLinearGradient(0,0,px,px);gradient.addColorStop(0,qrDark);gradient.addColorStop(1,"#2563eb");ctx.fillStyle=qrGradient?gradient:qrDark;
         for(let y=0;y<count;y++)for(let x=0;x<count;x++)if(cells[y*count+x]){
           const xx=(x+margin)*unit,yy=(y+margin)*unit,s=unit;
@@ -717,10 +718,10 @@ export default function ToolConverter() {
           else ctx.fillRect(xx,yy,s,s);
         }
         if(logoData){const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=logoData;});const box=px*.22;ctx.fillStyle=qrLight;ctx.beginPath();ctx.roundRect((px-box)/2,(px-box)/2,box,box,unit);ctx.fill();ctx.drawImage(img,(px-box*.82)/2,(px-box*.82)/2,box*.82,box*.82);}
-        ctx.fillStyle=qrDark;ctx.textAlign="center";ctx.font="bold "+Math.max(12,px*.032)+"px Arial";ctx.fillText(qrLabel,px/2,px-unit*.2);
+        ctx.fillStyle=qrDark;ctx.textAlign="center";ctx.font="bold "+Math.max(12,px*.032)+"px Arial";if(qrLabel)ctx.fillText(qrLabel,px/2,px+labelHeight*.68);
         const pngData=canvas.toDataURL("image/png");
         const pngBlob=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("PNG export failed")),"image/png"));
-        const pdf=new jsPDF({unit:"px",format:[px,px]});pdf.addImage(pngData,"PNG",0,0,px,px);
+        const pdf=new jsPDF({unit:"px",format:[px,outHeight]});pdf.addImage(pngData,"PNG",0,0,px,outHeight);
         const pdfBlob=pdf.output("blob");
         canvas.width=0;canvas.height=0;
         setDownloadResults([{ name: "digital-point-qr.png", blob: pngBlob, kind: "image" }, { name: "digital-point-qr.svg", blob: svgBlob, kind: "image" }, { name: "digital-point-qr.pdf", blob: pdfBlob, kind: "pdf" }]);
