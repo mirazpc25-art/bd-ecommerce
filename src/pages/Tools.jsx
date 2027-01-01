@@ -3,6 +3,7 @@ import { ArrowRight, Wrench, FilePenLine, ScanText, FileImage, FileOutput, Image
 import { useLanguage } from "../context/LanguageContext";
 const groups = [
  {name:["ছবি এডিট ও উন্নতকরণ","Image Editing & Enhancement"],note:["ছবি সুন্দর করুন, ব্যাকগ্রাউন্ড সরান ও স্ক্যানের মতো পরিষ্কার করুন।","Enhance photos, remove backgrounds and clean up document scans."],tools:[
+ ["image-studio","অল-ইন-ওয়ান ইমেজ টুল","All-in-One Image Studio","কমপ্রেস, রিসাইজ, ক্রপ, রোটেট ও সাদা-কালো—সব কাজ এক জায়গায় করুন।","Compress, resize, crop, rotate and grayscale images in one compact workspace.",WandSparkles,"emerald"],
  ["image-enhance","ইমেজ এনহান্স","Image Enhance","ছবির উজ্জ্বলতা, কনট্রাস্ট ও রঙ উন্নত করুন।","Improve brightness, contrast and color.",WandSparkles,"violet"],
  ["background-remove","ব্যাকগ্রাউন্ড রিমুভ","Background Remover","ছবির বিষয়বস্তু রেখে ব্যাকগ্রাউন্ড সরান।","Remove the background while keeping the subject.",Eraser,"rose"],
  ["image-scan","ডকুমেন্ট স্ক্যান","Document Scanner","ডকুমেন্টের ছবি পরিষ্কার ও পড়ার উপযোগী করুন।","Clean up document photos for easier reading.",Scan,"cyan"],
