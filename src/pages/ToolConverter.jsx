@@ -562,6 +562,14 @@ export default function ToolConverter() {
   const [cropH, setCropH] = useState("500");
   const [textInput, setTextInput] = useState("");
   const [qrInput, setQrInput] = useState("");
+  const [qrType, setQrType] = useState("url");
+  const [qrSecondary, setQrSecondary] = useState("");
+  const [qrTertiary, setQrTertiary] = useState("");
+  const [qrSize, setQrSize] = useState("512");
+  const [qrMargin, setQrMargin] = useState("3");
+  const [qrCorrection, setQrCorrection] = useState("M");
+  const [qrDark, setQrDark] = useState("#111827");
+  const [qrLight, setQrLight] = useState("#ffffff");
   const [comparePosition, setComparePosition] = useState(50);
   const inputRef = useRef(null);
   const tr = (bn, en) => t(bn, en);
@@ -651,9 +659,36 @@ export default function ToolConverter() {
     try {
       if (mode === "qr") {
         const qr = (await import("qrcode")).default;
-        const data = await qr.toDataURL(qrInput.trim(), {width:400, margin:2});
-        const blob = await (await fetch(data)).blob();
-        setDownloadResults([{ name: "digital-point-qr.png", blob, kind: "image", previewUrl: data }]); setResultText(""); setStatus(tr("QR কোড তৈরি হয়েছে। ফলাফল দেখে ডাউনলোড করুন।","QR code created. Review and download it.")); setProgress(100);
+        const a = qrInput.trim(), b = qrSecondary.trim(), d = qrTertiary.trim();
+        let payload = a;
+        if (qrType === "wifi") {
+          if (!a || !b) throw new Error(tr("Wi-Fi নাম (SSID) ও পাসওয়ার্ড দিন।","Enter the Wi-Fi name (SSID) and password."));
+          const esc = value => value.replace(/([\\\\;,:"])/g, "\\\\$1");
+          payload = `WIFI:T:${d || "WPA"};S:${esc(a)};P:${esc(b)};H:false;;`;
+        } else if (qrType === "vcard") {
+          if (!a) throw new Error(tr("যোগাযোগের নাম দিন।","Enter the contact name."));
+          payload = `BEGIN:VCARD\\nVERSION:3.0\\nFN:${a}\\nTEL:${b}\\nEMAIL:${d}\\nEND:VCARD`;
+        } else if (qrType === "email") {
+          if (!a) throw new Error(tr("ইমেইল ঠিকানা দিন।","Enter an email address."));
+          payload = `mailto:${a}${b ? `?subject=${encodeURIComponent(b)}` : ""}${d ? `${b ? "&" : "?"}body=${encodeURIComponent(d)}` : ""}`;
+        } else if (qrType === "phone") payload = `tel:${a}`;
+        else if (qrType === "sms") payload = `SMSTO:${a}:${b}`;
+        else if (qrType === "whatsapp") payload = `https://wa.me/${a.replace(/[^0-9]/g, "")}${b ? `?text=${encodeURIComponent(b)}` : ""}`;
+        else if (qrType === "location") {
+          if (!a || !b) throw new Error(tr("Latitude ও longitude দিন।","Enter latitude and longitude."));
+          payload = `geo:${a},${b}${d ? `?q=${encodeURIComponent(d)}` : ""}`;
+        } else if (qrType === "event") {
+          if (!a || !b) throw new Error(tr("ইভেন্টের নাম ও শুরু হওয়ার তারিখ দিন।","Enter an event title and start date."));
+          payload = `BEGIN:VEVENT\\nSUMMARY:${a}\\nDTSTART:${b.replace(/[-:]/g, "")}\\nDESCRIPTION:${d}\\nEND:VEVENT`;
+        } else if (qrType === "bitcoin") payload = `bitcoin:${a}${b ? `?amount=${b}` : ""}${d ? `${b ? "&" : "?"}message=${encodeURIComponent(d)}` : ""}`;
+        if (!payload) throw new Error(tr("QR কোডের তথ্য লিখুন।","Enter the information for your QR code."));
+        const options = { width: Number(qrSize), margin: Number(qrMargin), errorCorrectionLevel: qrCorrection, color: { dark: qrDark, light: qrLight } };
+        const png = await qr.toDataURL(payload, options);
+        const svg = await qr.toString(payload, { ...options, type: "svg" });
+        const pngBlob = await (await fetch(png)).blob();
+        const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+        setDownloadResults([{ name: "digital-point-qr.png", blob: pngBlob, kind: "image" }, { name: "digital-point-qr.svg", blob: svgBlob, kind: "image" }]);
+        setResultText(""); setStatus(tr("QR কোড তৈরি হয়েছে। PNG ও SVG—দুই ফরম্যাটেই ডাউনলোড করতে পারবেন।","QR code created. You can download both PNG and SVG formats.")); setProgress(100);
       } else if (mode === "textpdf") {
         const doc = new jsPDF({unit:"pt",format:"a4"});
         const lines = doc.splitTextToSize(textInput,495); let y=48;
@@ -1231,7 +1266,34 @@ export default function ToolConverter() {
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-slate-500">{tr("OCR-এ ভুল থাকতে পারে—নাম, নম্বর ও বানান যাচাই করে নিন।","OCR may make mistakes—verify names, numbers and spelling.")}</p><button type="button" onClick={()=>setResultText("")} className="text-xs font-bold text-slate-500 hover:text-rose-600">{tr("লেখা মুছুন","Clear text")}</button></div>
           </div>
         </section>}
-                {mode==="qr" && <label className="mt-4 block text-xs font-bold text-slate-700">{tr("লিংক বা লেখা","Text or link")}<textarea rows={3} value={qrInput} onChange={e=>setQrInput(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="https://example.com"/></label>}
+                {mode==="qr" && <section className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
+          <div>
+            <label className="block text-xs font-extrabold text-slate-700">{tr("QR কোডের ধরন","QR code type")}</label>
+            <select value={qrType} onChange={e=>{setQrType(e.target.value);setQrInput("");setQrSecondary("");setQrTertiary("");}} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm">
+              <option value="url">Website / URL</option><option value="text">{tr("সাধারণ লেখা","Plain text")}</option><option value="wifi">Wi-Fi Access</option><option value="vcard">Contact / vCard</option><option value="email">Email</option><option value="phone">Phone Call</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp Chat</option><option value="location">Location / GPS</option><option value="event">Calendar Event</option><option value="bitcoin">Bitcoin Payment</option>
+            </select>
+          </div>
+          {#if false}{/if}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="block text-xs font-bold text-slate-700">{qrType==="wifi"?tr("Wi-Fi নাম (SSID)","Wi-Fi name (SSID)"):qrType==="vcard"?tr("ব্যক্তি/প্রতিষ্ঠানের নাম","Contact / business name"):qrType==="email"?tr("ইমেইল ঠিকানা","Email address"):qrType==="phone"?tr("ফোন নম্বর","Phone number"):qrType==="sms"?tr("প্রাপকের ফোন নম্বর","Recipient phone"):qrType==="whatsapp"?tr("WhatsApp নম্বর (দেশের কোডসহ)","WhatsApp number (with country code)"):qrType==="location"?tr("Latitude","Latitude"):qrType==="event"?tr("ইভেন্টের নাম","Event title"):qrType==="bitcoin"?tr("Bitcoin wallet address","Bitcoin wallet address"):qrType==="text"?tr("আপনার লেখা","Your text"):tr("ওয়েবসাইটের লিংক","Website URL")}
+              <input value={qrInput} onChange={e=>setQrInput(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm" placeholder={qrType==="url"?"https://example.com":qrType==="location"?"23.8103":""}/>
+            </label>
+            {qrType!=="url" && qrType!=="text" && <label className="block text-xs font-bold text-slate-700">{qrType==="wifi"?tr("পাসওয়ার্ড","Password"):qrType==="vcard"?tr("ফোন নম্বর","Phone number"):qrType==="email"?tr("ইমেইলের বিষয়","Email subject"):qrType==="sms"||qrType==="whatsapp"?tr("বার্তা","Message"):qrType==="location"?tr("Longitude","Longitude"):qrType==="event"?tr("শুরুর তারিখ/সময় (YYYYMMDDTHHmmss)","Start date/time (YYYYMMDDTHHmmss)"):tr("পরিমাণ (BTC)","Amount (BTC)")}
+              <input value={qrSecondary} onChange={e=>setQrSecondary(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm" placeholder={qrType==="location"?"90.4125":""}/>
+            </label>}
+            {(qrType==="wifi"||qrType==="vcard"||qrType==="email"||qrType==="location"||qrType==="event"||qrType==="bitcoin") && <label className="block text-xs font-bold text-slate-700 sm:col-span-2">{qrType==="wifi"?tr("নিরাপত্তা","Security"):qrType==="vcard"?tr("ইমেইল","Email"):qrType==="email"?tr("ইমেইলের বার্তা","Email body"):qrType==="location"?tr("স্থানের নাম (ঐচ্ছিক)","Place name (optional)"):qrType==="event"?tr("বিবরণ","Description"):tr("পেমেন্ট বার্তা","Payment message")}
+              <input value={qrTertiary} onChange={e=>setQrTertiary(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm" placeholder={qrType==="wifi"?"WPA / WEP / nopass":""}/>
+            </label>}
+          </div>
+          {qrType==="wifi" && <p className="text-[11px] text-slate-500">{tr("খোলা নেটওয়ার্কের জন্য পাসওয়ার্ড ফাঁকা রেখে Security-তে nopass লিখুন।","For an open network, leave password blank and set Security to nopass.")}</p>}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <label className="block text-xs font-bold text-slate-700">{tr("QR সাইজ","QR size")}<select value={qrSize} onChange={e=>setQrSize(e.target.value)} disabled={busy} className="mt-1 min-h-9 w-full rounded-lg border bg-white px-2"><option value="256">256 px</option><option value="512">512 px</option><option value="800">800 px</option><option value="1024">1024 px</option><option value="1600">1600 px</option></select></label>
+            <label className="block text-xs font-bold text-slate-700">{tr("Error correction","Error correction")}<select value={qrCorrection} onChange={e=>setQrCorrection(e.target.value)} disabled={busy} className="mt-1 min-h-9 w-full rounded-lg border bg-white px-2"><option value="L">Low (7%)</option><option value="M">Medium (15%)</option><option value="Q">Quartile (25%)</option><option value="H">High (30%)</option></select></label>
+            <label className="block text-xs font-bold text-slate-700">{tr("মার্জিন","Quiet zone")}<select value={qrMargin} onChange={e=>setQrMargin(e.target.value)} disabled={busy} className="mt-1 min-h-9 w-full rounded-lg border bg-white px-2"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option></select></label>
+            <label className="block text-xs font-bold text-slate-700">{tr("রঙের থিম","Color theme")}<div className="mt-1 flex h-9 items-center gap-2 rounded-lg border bg-white px-2"><input aria-label="QR foreground color" type="color" value={qrDark} onChange={e=>setQrDark(e.target.value)} disabled={busy} className="h-7 w-8"/><input aria-label="QR background color" type="color" value={qrLight} onChange={e=>setQrLight(e.target.value)} disabled={busy} className="h-7 w-8"/></div></label>
+          </div>
+          <p className="text-[11px] leading-5 text-slate-500">{tr("Website, লেখা, Wi-Fi, Contact, Email, Phone, SMS, WhatsApp, Location, Calendar Event ও Bitcoin Payment QR তৈরি হবে। প্রিন্টের জন্য SVG বা বড় PNG বেছে নিন। স্ক্যান সহজ রাখতে গাঢ় ও হালকা রঙের contrast রাখুন।","Create QR codes for websites, text, Wi-Fi, contacts, email, phone, SMS, WhatsApp, locations, calendar events and Bitcoin payments. Use SVG or a large PNG for print. Keep strong contrast for reliable scanning.")}</p>
+        </section>}
         {mode==="textpdf" && <label className="mt-4 block text-xs font-bold text-slate-700">{tr("ইংরেজি/ল্যাটিন লেখা","English/Latin text")}<textarea rows={8} value={textInput} onChange={e=>setTextInput(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm"/></label>}
         {tool==="image-rotate" && routeTool!=="image-studio" && <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
           <label className="block text-xs font-bold">{tr("ঘোরানোর কোণ","Rotation angle")}<select value={angle} onChange={e=>setAngle(e.target.value)} disabled={busy} className="mt-1 min-h-9 w-full rounded-lg border bg-white px-2"><option value="90">90° {tr("ডানে","Clockwise")}</option><option value="180">180°</option><option value="270">270° {tr("বামে","Counter-clockwise")}</option></select></label>
