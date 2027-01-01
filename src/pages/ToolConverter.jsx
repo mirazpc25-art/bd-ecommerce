@@ -570,6 +570,11 @@ export default function ToolConverter() {
   const [qrCorrection, setQrCorrection] = useState("M");
   const [qrDark, setQrDark] = useState("#111827");
   const [qrLight, setQrLight] = useState("#ffffff");
+  const [qrDesign, setQrDesign] = useState("classic");
+  const [qrGradient, setQrGradient] = useState(false);
+  const [qrLogo, setQrLogo] = useState(null);
+  const [qrLogoPreview, setQrLogoPreview] = useState("");
+  const [qrLabel, setQrLabel] = useState("Scan me");
   const [comparePosition, setComparePosition] = useState(50);
   const inputRef = useRef(null);
   const tr = (bn, en) => t(bn, en);
@@ -682,11 +687,39 @@ export default function ToolConverter() {
           payload = `BEGIN:VEVENT\\nSUMMARY:${a}\\nDTSTART:${b.replace(/[-:]/g, "")}\\nDESCRIPTION:${d}\\nEND:VEVENT`;
         } else if (qrType === "bitcoin") payload = `bitcoin:${a}${b ? `?amount=${b}` : ""}${d ? `${b ? "&" : "?"}message=${encodeURIComponent(d)}` : ""}`;
         if (!payload) throw new Error(tr("QR কোডের তথ্য লিখুন।","Enter the information for your QR code."));
-        const options = { width: Number(qrSize), margin: Number(qrMargin), errorCorrectionLevel: qrCorrection, color: { dark: qrDark, light: qrLight } };
-        const png = await qr.toDataURL(payload, options);
-        const svg = await qr.toString(payload, { ...options, type: "svg" });
-        const pngBlob = await (await fetch(png)).blob();
+        const matrix = qr.create(payload, { errorCorrectionLevel: qrCorrection });
+        const count = matrix.modules.size, cells = matrix.modules.data;
+        const px = Number(qrSize), margin = Number(qrMargin), unit = px / (count + margin * 2);
+        const finder = (x,y) => (x<7&&y<7)||(x>=count-7&&y<7)||(x<7&&y>=count-7);
+        let logoData = "";
+        if (qrLogo) logoData = await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(qrLogo);});
+        const safeLabel = qrLabel.replace(/[&<>"]/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+        const defs = qrGradient ? '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+qrDark+'"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>' : '';
+        let modules = '';
+        for(let y=0;y<count;y++) for(let x=0;x<count;x++) if(cells[y*count+x]) {
+          const xx=(x+margin)*unit, yy=(y+margin)*unit, s=unit;
+          if(qrDesign==="dots"&&!finder(x,y)) modules += '<circle cx="'+(xx+s/2)+'" cy="'+(yy+s/2)+'" r="'+(s*.43)+'"/>';
+          else if(qrDesign==="diamond"&&!finder(x,y)) modules += '<rect x="'+(xx+s*.16)+'" y="'+(yy+s*.16)+'" width="'+(s*.68)+'" height="'+(s*.68)+'" transform="rotate(45 '+(xx+s/2)+' '+(yy+s/2)+')"/>';
+          else if(qrDesign==="rounded"&&!finder(x,y)) modules += '<rect x="'+(xx+s*.06)+'" y="'+(yy+s*.06)+'" width="'+(s*.88)+'" height="'+(s*.88)+'" rx="'+(s*.25)+'"/>';
+          else modules += '<rect x="'+xx+'" y="'+yy+'" width="'+s+'" height="'+s+'"/>';
+        }
+        const logoSize=px*.19, logoX=(px-logoSize)/2, logoY=(px-logoSize)/2;
+        const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+px+'" height="'+px+'" viewBox="0 0 '+px+' '+px+'">'+defs+'<rect width="100%" height="100%" fill="'+qrLight+'"/><g fill="'+(qrGradient?'url(#g)':qrDark)+'">'+modules+'</g>'+(logoData?'<rect x="'+(logoX-unit*.25)+'" y="'+(logoY-unit*.25)+'" width="'+(logoSize+unit*.5)+'" height="'+(logoSize+unit*.5)+'" rx="'+unit+'" fill="'+qrLight+'"/><image href="'+logoData+'" x="'+logoX+'" y="'+logoY+'" width="'+logoSize+'" height="'+logoSize+'"/>':'')+'<text x="'+(px/2)+'" y="'+(px-unit*.2)+'" text-anchor="middle" font-size="'+Math.max(12,px*.032)+'" font-family="Arial" font-weight="700" fill="'+qrDark+'">'+safeLabel+'</text></svg>';
         const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+        const canvas=document.createElement("canvas");canvas.width=px;canvas.height=px;
+        const ctx=canvas.getContext("2d");ctx.fillStyle=qrLight;ctx.fillRect(0,0,px,px);
+        const gradient=ctx.createLinearGradient(0,0,px,px);gradient.addColorStop(0,qrDark);gradient.addColorStop(1,"#2563eb");ctx.fillStyle=qrGradient?gradient:qrDark;
+        for(let y=0;y<count;y++)for(let x=0;x<count;x++)if(cells[y*count+x]){
+          const xx=(x+margin)*unit,yy=(y+margin)*unit,s=unit;
+          if(qrDesign==="dots"&&!finder(x,y)){ctx.beginPath();ctx.arc(xx+s/2,yy+s/2,s*.43,0,Math.PI*2);ctx.fill();}
+          else if(qrDesign==="diamond"&&!finder(x,y)){ctx.save();ctx.translate(xx+s/2,yy+s/2);ctx.rotate(Math.PI/4);ctx.fillRect(-s*.34,-s*.34,s*.68,s*.68);ctx.restore();}
+          else if(qrDesign==="rounded"&&!finder(x,y)){ctx.beginPath();ctx.roundRect(xx+s*.06,yy+s*.06,s*.88,s*.88,s*.25);ctx.fill();}
+          else ctx.fillRect(xx,yy,s,s);
+        }
+        if(logoData){const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=logoData;});const box=px*.22;ctx.fillStyle=qrLight;ctx.beginPath();ctx.roundRect((px-box)/2,(px-box)/2,box,box,unit);ctx.fill();ctx.drawImage(img,(px-box*.82)/2,(px-box*.82)/2,box*.82,box*.82);}
+        ctx.fillStyle=qrDark;ctx.textAlign="center";ctx.font="bold "+Math.max(12,px*.032)+"px Arial";ctx.fillText(qrLabel,px/2,px-unit*.2);
+        const pngBlob=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("PNG export failed")),"image/png"));
+        canvas.width=0;canvas.height=0;
         setDownloadResults([{ name: "digital-point-qr.png", blob: pngBlob, kind: "image" }, { name: "digital-point-qr.svg", blob: svgBlob, kind: "image" }]);
         setResultText(""); setStatus(tr("QR কোড তৈরি হয়েছে। PNG ও SVG—দুই ফরম্যাটেই ডাউনলোড করতে পারবেন।","QR code created. You can download both PNG and SVG formats.")); setProgress(100);
       } else if (mode === "textpdf") {
@@ -1285,6 +1318,20 @@ export default function ToolConverter() {
             </label>}
           </div>
           {qrType==="wifi" && <p className="text-[11px] text-slate-500">{tr("খোলা নেটওয়ার্কের জন্য পাসওয়ার্ড ফাঁকা রেখে Security-তে nopass লিখুন।","For an open network, leave password blank and set Security to nopass.")}</p>}
+          <div className="rounded-xl border border-indigo-100 bg-white p-3">
+            <p className="mb-2 text-xs font-extrabold text-slate-800">{tr("ডিজাইন বেছে নিন","Choose a design")}</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[["classic",tr("ক্লাসিক","Classic")],["rounded",tr("রাউন্ডেড","Rounded")],["dots",tr("ডট","Dots")],["diamond",tr("ডায়মন্ড","Diamond")]].map(([v,label])=><button key={v} type="button" onClick={()=>setQrDesign(v)} disabled={busy} aria-pressed={qrDesign===v} className={"flex min-h-12 items-center gap-2 rounded-lg border p-2 text-xs font-bold "+(qrDesign===v?"border-indigo-600 bg-indigo-50 text-indigo-700":"border-slate-200 bg-white text-slate-600")}><span className="grid h-7 w-7 place-items-center rounded bg-slate-100 text-base">{v==="classic"?"▦":v==="rounded"?"▧":v==="dots"?"⠿":"◇"}</span>{label}</button>)}
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={qrGradient} onChange={e=>setQrGradient(e.target.checked)} disabled={busy} className="h-4 w-4"/>{tr("Gradient কালার","Gradient colors")}</label>
+              <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={qrLabel!==""} onChange={e=>setQrLabel(e.target.checked?"Scan me":"")} disabled={busy} className="h-4 w-4"/>{tr("নিচে টেক্সট যুক্ত করুন","Add text label")}</label>
+            </div>
+            {qrLabel!=="" && <input value={qrLabel} onChange={e=>setQrLabel(e.target.value)} disabled={busy} maxLength={32} className="mt-2 min-h-9 w-full rounded-lg border px-3 text-xs" placeholder={tr("যেমন: Scan me","e.g. Scan me")}/>}
+            <label className="mt-3 block text-xs font-bold">{tr("নিজের লোগো যুক্ত করুন (ঐচ্ছিক)","Add your logo (optional)")}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0]||null;setQrLogo(file);setQrLogoPreview(file?URL.createObjectURL(file):"");}} className="mt-1.5 block w-full text-xs"/></label>
+            {qrLogoPreview && <div className="mt-2 flex items-center gap-2"><img src={qrLogoPreview} alt="Logo preview" className="h-10 w-10 rounded border bg-white object-contain p-1"/><button type="button" onClick={()=>{URL.revokeObjectURL(qrLogoPreview);setQrLogo(null);setQrLogoPreview("");}} className="text-xs font-bold text-rose-600">{tr("লোগো সরান","Remove logo")}</button></div>}
+            <p className="mt-2 text-[10px] leading-4 text-amber-700">{tr("লোগো দিলে Error Correction H রাখুন এবং QR কোড স্ক্যান করে পরীক্ষা করুন।","When adding a logo, use Error Correction H and test-scan the QR code.")}</p>
+          </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <label className="block text-xs font-bold text-slate-700">{tr("QR সাইজ","QR size")}<select value={qrSize} onChange={e=>setQrSize(e.target.value)} disabled={busy} className="mt-1 min-h-9 w-full rounded-lg border bg-white px-2"><option value="256">256 px</option><option value="512">512 px</option><option value="800">800 px</option><option value="1024">1024 px</option><option value="1600">1600 px</option></select></label>
             <label className="block text-xs font-bold text-slate-700">{tr("Error correction","Error correction")}<select value={qrCorrection} onChange={e=>setQrCorrection(e.target.value)} disabled={busy} className="mt-1 min-h-9 w-full rounded-lg border bg-white px-2"><option value="L">Low (7%)</option><option value="M">Medium (15%)</option><option value="Q">Quartile (25%)</option><option value="H">High (30%)</option></select></label>
