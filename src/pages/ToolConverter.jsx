@@ -1024,12 +1024,14 @@ export default function ToolConverter() {
           if (!ctx) throw new Error("Could not create image canvas.");
           const outputMime = studioOps.compress ? compressFormat : "image/png";
           if (outputMime === "image/jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, outW, outH); }
+          const preRotateW = rotation === 90 || rotation === 270 ? outH : outW;
+          const preRotateH = rotation === 90 || rotation === 270 ? outW : outH;
           if (rotation) {
             ctx.translate(outW / 2, outH / 2);
             ctx.rotate(rotation * Math.PI / 180);
             ctx.scale(rotateFlip === "horizontal" ? -1 : 1, rotateFlip === "vertical" ? -1 : 1);
             if (studioOps.grayscale) ctx.filter = "grayscale(1)";
-            ctx.drawImage(img, sx, sy, sw, sh, -outW / 2, -outH / 2, outW, outH);
+            ctx.drawImage(img, sx, sy, sw, sh, -preRotateW / 2, -preRotateH / 2, preRotateW, preRotateH);
           } else {
             if (studioOps.grayscale) ctx.filter = "grayscale(1)";
             ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
@@ -1274,6 +1276,12 @@ export default function ToolConverter() {
           <div className="grid grid-cols-2 gap-2"><label className="block text-xs font-bold">{tr("আউটপুট ফরম্যাট","Output format")}<select value={compressFormat} onChange={e=>setCompressFormat(e.target.value)} disabled={busy} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-2"><option value="image/jpeg">JPG / JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option><option value="image/avif">AVIF (browser support)</option></select></label>
           <label className="block text-xs font-bold">{tr("লক্ষ্য সাইজ","Target size")}<div className="mt-1 flex gap-1"><input type="number" min="1" value={resizeTargetMB} onChange={e=>setResizeTargetMB(e.target.value)} disabled={busy||compressFormat==="image/png"} className="min-h-10 w-full min-w-0 rounded-lg border bg-white px-2"/><select value={resizeTargetUnit} onChange={e=>setResizeTargetUnit(e.target.value)} disabled={busy||compressFormat==="image/png"} className="min-h-10 rounded-lg border bg-white px-2"><option value="KB">KB</option><option value="MB">MB</option></select></div></label></div>
           <label className="block text-xs font-bold">{tr("ছবির গুণমান","Image quality")}: {quality}%<input type="range" min="20" max="100" value={quality} onChange={e=>setQuality(Number(e.target.value))} disabled={busy||compressFormat==="image/png"} className="mt-2 w-full"/></label>
+          {files[0] && <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] sm:grid-cols-3">
+            <div><p className="text-slate-500">{tr("মূল ফাইল","Original file")}</p><p className="mt-1 font-extrabold text-slate-800">{(files[0].size/1024).toFixed(1)} KB</p></div>
+            <div><p className="text-slate-500">{tr("আনুমানিক আউটপুট","Estimated output")}</p><p className="mt-1 font-extrabold text-emerald-700">{compressEstimate ? (compressEstimate.size/1024).toFixed(1)+" KB" : "—"}</p></div>
+            <div><p className="text-slate-500">{tr("সম্ভাব্য সাশ্রয়","Estimated saving")}</p><p className="mt-1 font-extrabold text-slate-800">{compressEstimate ? ((1-compressEstimate.size/files[0].size)*100).toFixed(1)+"%" : "—"}</p></div>
+          </div>}
+          <p className="text-[10px] text-slate-500">{tr("JPG, PNG, WebP ও AVIF আউটপুট ব্রাউজারের এনকোডার সাপোর্টের ওপর নির্ভরশীল। GIF, TIFF ও BMP আউটপুট এই ব্রাউজার ক্যানভাসে তৈরি করা যায় না।","JPG, PNG, WebP and AVIF output depend on browser encoder support. GIF, TIFF and BMP cannot be encoded by this browser canvas.")}</p>
         </div>}
         {tool==="image-compressor" && routeTool!=="image-studio" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <div className="grid gap-3 sm:grid-cols-2"><label className="block text-xs font-bold">{tr("আউটপুট ফরম্যাট","Output format")}<select value={compressFormat} onChange={e=>setCompressFormat(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG {tr("(লসলেস, সাইজ বেশি হতে পারে)","(lossless, may be larger)")}</option></select></label><label className="block text-xs font-bold">{tr("লক্ষ্য ফাইল সাইজ (KB)","Target file size (KB)")}<input type="number" min="20" max="20000" value={targetSize} onChange={e=>setTargetSize(e.target.value)} disabled={busy||compressFormat==="image/png"} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"/><span className="mt-1 block text-[10px] font-normal text-slate-500">{tr("সম্ভব হলে এই সাইজের কাছাকাছি নামাবে; নিশ্চিত সীমা নয়।","Attempts to get close to this size; not a guaranteed limit.")}</span></label></div>
