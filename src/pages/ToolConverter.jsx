@@ -570,6 +570,31 @@ export default function ToolConverter() {
     enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = [];
     return () => { backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = []; enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = []; };
   }, [tool]);
+
+  const [compressEstimate, setCompressEstimate] = useState(null);
+  useEffect(() => {
+    if (tool !== "image-compressor" || !files?.[0]) { setCompressEstimate(null); return; }
+    let cancelled = false;
+    const file = files[0];
+    (async () => {
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(file);
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width; canvas.height = bitmap.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas unavailable");
+        if (compressFormat === "image/jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+        ctx.drawImage(bitmap, 0, 0);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, compressFormat, quality / 100));
+        canvas.width = 0; canvas.height = 0;
+        if (!cancelled) setCompressEstimate(blob ? { size: blob.size, width: bitmap.width, height: bitmap.height } : null);
+      } catch { if (!cancelled) setCompressEstimate(null); }
+      finally { bitmap?.close?.(); }
+    })();
+    return () => { cancelled = true; };
+  }, [tool, files, compressFormat, quality]);
+
   if (!config) return <main className="container-shell py-10"><Link to="/tools" className="text-sm font-bold text-brand-700">{tr("টুলসে ফিরে যান","Back to Tools")}</Link><p className="mt-5">{tr("এই টুলটি পাওয়া যায়নি।","This tool was not found.")}</p></main>;
   if (tool === "pdf-editor") return <PdfEditor />;
   const Icon = config.Icon;
@@ -1112,9 +1137,9 @@ export default function ToolConverter() {
           <label className="block text-xs font-bold">{tr("ফ্লিপ","Flip")}<select value={rotateFlip} onChange={e=>setRotateFlip(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="none">{tr("ফ্লিপ নয়","No flip")}</option><option value="horizontal">{tr("আড়াআড়ি — বাম/ডান","Horizontal — left/right")}</option><option value="vertical">{tr("লম্বালম্বি — উপর/নিচ","Vertical — top/bottom")}</option></select></label>
         </div>}
         {tool==="image-crop" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <label className="block text-xs font-bold">{tr("ক্রপ অনুপাত","Crop aspect ratio")}<select value={cropPreset} onChange={e=>setCropPreset(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="free">{tr("ফ্রি / কাস্টম","Free / custom")}</option><option value="square">1:1 — Square</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option><option value="9:16">9:16 — {tr("স্টোরি","Story")}</option><option value="3:4">3:4 — {tr("পোর্ট্রেট","Portrait")}</option></select></label>
-          {cropPreset==="free" && <button type="button" disabled={busy} onClick={()=>setCropBox({x:10,y:10,width:80,height:80})} className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">{tr("ক্রপ বক্স রিসেট","Reset crop box")}</button>}
-          <p className="text-[11px] text-slate-500">{tr("প্রিসেট বেছে নিলে ছবির মাঝখান থেকে সেই অনুপাতে ক্রপ হবে। ফ্রি মোডে X, Y, Width ও Height নিজে দিন।","ফ্রি মোডে ছবির ওপরের বক্স টেনে সরান এবং আটটি হ্যান্ডেল টেনে আকার বদলান। প্রিসেট অনুপাত ছবির মাঝখান থেকে ক্রপ করে।")}</p>
+          <label className="block text-xs font-bold">{tr("ক্রপ অনুপাত","Crop aspect ratio")}<select value={cropPreset} onChange={e=>setCropPreset(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="free">{tr("ফ্রি / কাস্টম","Free / custom")}</option><option value="square">1:1 — Square</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option><option value="9:16">9:16 — {tr("স্টোরি","Story")}</option><option value="3:4">3:4 — {tr("পোর্ট্রেট","Portrait")}</option><option value="4:5">4:5 — {tr("পোর্ট্রেট পোস্ট","Portrait post")}</option><option value="2:3">2:3 — {tr("পোর্ট্রেট","Portrait")}</option><option value="5:4">5:4 — {tr("ল্যান্ডস্কেপ","Landscape")}</option></select></label>
+          {cropPreset==="free" && <button type="button" disabled={busy} onClick={()=>setCropBox({x:0,y:0,width:100,height:100})} className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">{tr("ক্রপ বক্স রিসেট","Reset crop box")}</button>}
+          <p className="text-[11px] text-slate-500">{tr("ছবির ওপর বক্স টেনে জায়গা বদলান, চার পাশের ৮টি হ্যান্ডেল দিয়ে মাপ ঠিক করুন। রিসেট চাপলে পুরো ছবি নির্বাচন হবে; অনুপাত বাছলে মাঝখান থেকে নির্দিষ্ট মাপে কাটবে।","Drag the crop box to move it and use its 8 handles to resize. Reset selects the full image; an aspect preset crops from the center.")}</p>
         </div>}
         
         {mode==="ocr" && <div className="mt-4 grid gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 sm:grid-cols-2">
@@ -1134,6 +1159,12 @@ export default function ToolConverter() {
         {tool==="image-scan" && <div className="mt-3 space-y-2 rounded-xl bg-cyan-50 p-3"><p className="text-xs leading-5 text-cyan-900">{tr("উন্নত পেজ শনাক্তকরণ, আলো-ছায়া সামঞ্জস্য, পার্সপেক্টিভ সংশোধন ও উচ্চ রেজোলিউশনে স্ক্যান হবে। একসঙ্গে সর্বোচ্চ ৩০টি ছবি একটি PDF-এ যুক্ত হবে।","Enhanced page detection, illumination normalization, perspective correction and high-resolution output. Up to 30 images are combined into one PDF.")}</p><label className="block text-xs font-bold text-slate-700">{tr("স্ক্যানের ধরন","Scan output")}<select value={scanMode} onChange={e=>setScanMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm sm:max-w-xs"><option value="color">{tr("রঙিন — মূল রঙ বজায় রাখুন","Color — preserve original colors")}</option><option value="gray">{tr("গ্রেস্কেল — পরিষ্কার ডকুমেন্ট","Grayscale — clean document")}</option><option value="bw">{tr("সাদা-কালো — লেখার জন্য","Black & white — text focused")}</option></select></label></div>}
         {tool==="image-compressor" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <div className="grid gap-3 sm:grid-cols-2"><label className="block text-xs font-bold">{tr("আউটপুট ফরম্যাট","Output format")}<select value={compressFormat} onChange={e=>setCompressFormat(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG {tr("(লসলেস, সাইজ বেশি হতে পারে)","(lossless, may be larger)")}</option></select></label><label className="block text-xs font-bold">{tr("লক্ষ্য ফাইল সাইজ (KB)","Target file size (KB)")}<input type="number" min="20" max="20000" value={targetSize} onChange={e=>setTargetSize(e.target.value)} disabled={busy||compressFormat==="image/png"} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"/><span className="mt-1 block text-[10px] font-normal text-slate-500">{tr("সম্ভব হলে এই সাইজের কাছাকাছি নামাবে; নিশ্চিত সীমা নয়।","Attempts to get close to this size; not a guaranteed limit.")}</span></label></div>
+          {files?.[0] && <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs sm:grid-cols-3">
+            <div><p className="text-slate-500">{tr("মূল ফাইল সাইজ","Original file size")}</p><p className="mt-1 text-base font-extrabold text-slate-900">{(files[0].size/1024).toFixed(1)} KB</p></div>
+            <div><p className="text-slate-500">{tr("আনুমানিক কমপ্রেস সাইজ","Estimated compressed size")}</p><p className="mt-1 text-base font-extrabold text-emerald-700">{compressEstimate ? (compressEstimate.size/1024).toFixed(1)+" KB" : tr("হিসাব হচ্ছে…","Calculating…")}</p></div>
+            <div className="col-span-2 sm:col-span-1"><p className="text-slate-500">{tr("সম্ভাব্য সাশ্রয়","Estimated saving")}</p><p className="mt-1 text-base font-extrabold text-slate-900">{compressEstimate ? ((1-compressEstimate.size/files[0].size)*100).toFixed(1)+"%" : "—"}</p></div>
+            {compressEstimate && <p className="col-span-2 text-[10px] text-slate-500 sm:col-span-3">{tr("আসল ফল ফরম্যাট ও ব্রাউজারের এনকোডারের কারণে কিছুটা ভিন্ন হতে পারে।","Actual output may vary slightly by format and browser encoder.")}</p>}
+          </div>}
           <label className="block text-xs font-bold">{tr("ছবির গুণমান","Image quality")}: {quality}%<input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} disabled={busy||compressFormat==="image/png"} className="mt-2 w-full sm:max-w-sm"/></label>
         </div>}
         {tool==="image-resizer" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
