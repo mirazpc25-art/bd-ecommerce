@@ -520,9 +520,10 @@ export default function ToolConverter() {
   const { tool: routeTool } = useParams();
   const { t } = useLanguage();
   const [studioAction, setStudioAction] = useState("image-compressor");
-  const tool = routeTool === "image-studio" ? studioAction : routeTool;
+  const [studioOps, setStudioOps] = useState({ crop: false, rotate: false, grayscale: false, resize: false, compress: true });
+  const tool = routeTool === "image-studio" ? "image-compressor" : routeTool;
   const baseConfig = CONFIG[tool];
-  const config = routeTool === "image-studio" && baseConfig ? { ...baseConfig, title: ["অল-ইন-ওয়ান ইমেজ টুল", "All-in-One Image Studio"], description: ["এক জায়গায় ছবি কমপ্রেস, রিসাইজ, ক্রপ, রোটেট ও সাদা-কালো করুন।", "Compress, resize, crop, rotate and grayscale images in one place."], accept: "image/*", multiple: true } : baseConfig;
+  const config = routeTool === "image-studio" && baseConfig ? { ...baseConfig, title: ["অল-ইন-ওয়ান ইমেজ টুল", "All-in-One Image Studio"], description: ["এক জায়গায় ছবি কমপ্রেস, রিসাইজ, ক্রপ, রোটেট ও সাদা-কালো করুন।", "Compress, resize, crop, rotate and grayscale images in one place."], accept: "image/*", multiple: false } : baseConfig;
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -616,7 +617,7 @@ export default function ToolConverter() {
     enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = [];
     backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = [];
     
-    const max = mode === "background" || tool === "image-enhance" ? 1 : mode === "scan" || mode === "jpgpdf" ? 30 : mode === "merge" ? 20 : 10;
+    const max = routeTool === "image-studio" || mode === "background" || tool === "image-enhance" ? 1 : mode === "scan" || mode === "jpgpdf" ? 30 : mode === "merge" ? 20 : 10;
     const accepted = config.accept.split(",").map(value => value.trim().toLowerCase());
     const valid = chosen.filter(file => accepted.some(rule =>
       rule === "*/*" ||
@@ -979,6 +980,93 @@ export default function ToolConverter() {
           bitmap?.close?.();
           if (inputCanvas) { inputCanvas.width = 0; inputCanvas.height = 0; }
         }
+      } else if (routeTool === "image-studio") {
+        const file = files[0];
+        const img = await new Promise((resolve, reject) => { const el = new Image(); el.onload = () => resolve(el); el.onerror = reject; el.src = URL.createObjectURL(file); });
+        try {
+          let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+          if (studioOps.crop) {
+            const ratios = { square: 1, "4:3": 4/3, "3:2": 3/2, "16:9": 16/9, "9:16": 9/16, "3:4": 3/4, "4:5": 4/5, "2:3": 2/3, "5:4": 5/4 };
+            const ratio = ratios[cropPreset];
+            if (ratio) {
+              if (sw / sh > ratio) { const nw = Math.round(sh * ratio); sx = Math.floor((sw - nw) / 2); sw = nw; }
+              else { const nh = Math.round(sw / ratio); sy = Math.floor((sh - nh) / 2); sh = nh; }
+            } else {
+              sx = Math.max(0, Math.min(sw - 1, Math.round(sw * cropBox.x / 100)));
+              sy = Math.max(0, Math.min(sh - 1, Math.round(sh * cropBox.y / 100)));
+              sw = Math.max(1, Math.min(sw - sx, Math.round(img.naturalWidth * cropBox.width / 100)));
+              sh = Math.max(1, Math.min(sh - sy, Math.round(img.naturalHeight * cropBox.height / 100)));
+            }
+          }
+          let outW = sw, outH = sh;
+          const rotation = studioOps.rotate ? Number(angle) : 0;
+          if (rotation === 90 || rotation === 270) [outW, outH] = [outH, outW];
+          if (studioOps.resize) {
+            if (resizeMode === "ratio" && resizeRatio !== "original") {
+              const ratios = { "1:1": 1, "4:3": 4/3, "3:2": 3/2, "16:9": 16/9, "9:16": 9/16, "3:4": 3/4 };
+              const wanted = ratios[resizeRatio];
+              if (outW / outH > wanted) outW = Math.round(outH * wanted);
+              else outH = Math.round(outW / wanted);
+              const scale = Math.min(1, (Number(width) || 1200) / Math.max(outW, outH));
+              outW = Math.max(1, Math.round(outW * scale)); outH = Math.max(1, Math.round(outH * scale));
+            } else {
+              const presets = { small: 640, medium: 1280, large: 1920, hd: 2560 };
+              const targetW = resizePreset === "custom" ? Math.max(1, Number(width) || outW) : presets[resizePreset];
+              const targetH = resizePreset === "custom" && Number(height) > 0 ? Number(height) : 0;
+              const scale = resizeLock ? Math.min(targetW / outW, targetH > 0 ? targetH / outH : Infinity) : 1;
+              outW = resizeLock ? Math.max(1, Math.round(outW * scale)) : targetW;
+              outH = resizeLock ? Math.max(1, Math.round(outH * scale)) : (targetH || outH);
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = outW; canvas.height = outH;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("Could not create image canvas.");
+          const outputMime = studioOps.compress ? compressFormat : "image/png";
+          if (outputMime === "image/jpeg") { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, outW, outH); }
+          if (rotation) {
+            ctx.translate(outW / 2, outH / 2);
+            ctx.rotate(rotation * Math.PI / 180);
+            ctx.scale(rotateFlip === "horizontal" ? -1 : 1, rotateFlip === "vertical" ? -1 : 1);
+            if (studioOps.grayscale) ctx.filter = "grayscale(1)";
+            ctx.drawImage(img, sx, sy, sw, sh, -outW / 2, -outH / 2, outW, outH);
+          } else {
+            if (studioOps.grayscale) ctx.filter = "grayscale(1)";
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+          }
+          let blob = await new Promise(resolve => canvas.toBlob(resolve, outputMime, quality / 100));
+          if (!blob || (blob.type && blob.type !== outputMime)) throw new Error("This output format is not supported by your browser. Choose JPG, PNG or WebP.");
+          if (studioOps.compress && Number(resizeTargetMB) > 0) {
+            const limit = Number(resizeTargetMB) * (resizeTargetUnit === "KB" ? 1024 : 1024 * 1024);
+            let q = quality, attempts = 0;
+            while (blob.size > limit && attempts < 16 && q > 20 && outputMime !== "image/png") {
+              q = Math.max(20, q - 5); attempts++;
+              blob = await new Promise(resolve => canvas.toBlob(resolve, outputMime, q / 100));
+            }
+            while (blob && blob.size > limit && attempts < 24 && canvas.width > 320 && canvas.height > 320) {
+              attempts++;
+              const scale = Math.max(0.55, Math.min(0.9, Math.sqrt(limit / blob.size) * 0.92));
+              const smaller = document.createElement("canvas");
+              smaller.width = Math.max(1, Math.floor(canvas.width * scale));
+              smaller.height = Math.max(1, Math.floor(canvas.height * scale));
+              const smallCtx = smaller.getContext("2d");
+              if (!smallCtx) break;
+              smallCtx.drawImage(canvas, 0, 0, smaller.width, smaller.height);
+              canvas.width = smaller.width; canvas.height = smaller.height;
+              const resizedCtx = canvas.getContext("2d");
+              if (!resizedCtx) break;
+              resizedCtx.drawImage(smaller, 0, 0); smaller.width = 0; smaller.height = 0;
+              blob = await new Promise(resolve => canvas.toBlob(resolve, outputMime, q / 100));
+            }
+          }
+          if (!blob) throw new Error("Could not process image.");
+          const ext = outputMime === "image/jpeg" ? "jpg" : outputMime === "image/webp" ? "webp" : outputMime === "image/avif" ? "avif" : "png";
+          const resultName = safeName(file.name) + "-studio." + ext;
+          setDownloadResults([{ name: resultName, blob, kind: "image" }]);
+          canvas.width = 0; canvas.height = 0;
+          setProgress(100);
+          setStatus(tr("সব নির্বাচিত পরিবর্তন একই ছবিতে প্রয়োগ হয়েছে। ফলাফল ডাউনলোড করুন।", "All selected edits have been applied to the same image. Download the result."));
+        } finally { URL.revokeObjectURL(img.src); }
       } else if (mode === "image") {
         for (let i=0; i<files.length; i++) {
           const file=files[i], img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=reject;el.src=URL.createObjectURL(file);});
@@ -1092,7 +1180,7 @@ export default function ToolConverter() {
       <div className={`flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r p-4 sm:p-6 ${accentStyles}`}><span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white shadow-sm ring-1 ring-black/5 ${accentStyles.split(" ").at(-1)}`}><Icon size={24}/></span><div><h1 className="text-xl font-black text-slate-900 sm:text-2xl">{tr(...config.title)}</h1><p className="mt-1 text-sm text-slate-600">{tr(...config.description)}</p></div></div>
       <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3 sm:px-6"><ol className="grid grid-cols-3 gap-2 text-center text-[10px] font-bold text-slate-500 sm:text-xs"><li className="rounded-xl bg-white px-2 py-2 shadow-sm"><span className="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-slate-700">1</span>{tr("ফাইল যোগ করুন","Add files")}</li><li className="rounded-xl bg-white px-2 py-2 shadow-sm"><span className="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-slate-700">2</span>{tr("সেটিং ঠিক করুন","Set options")}</li><li className="rounded-xl bg-white px-2 py-2 shadow-sm"><span className="mr-1 inline-grid h-5 w-5 place-items-center rounded-full bg-slate-100 text-slate-700">3</span>{tr("ফলাফল ডাউনলোড","Download result")}</li></ol></div>
       <div className="p-4 sm:p-6">
-        {!["qr","textpdf"].includes(mode) && <input ref={inputRef} type="file" accept={config.accept} multiple={!!config.multiple && tool !== "image-enhance"} onChange={onSelect} className="hidden"/>}
+        {!["qr","textpdf"].includes(mode) && <input ref={inputRef} type="file" accept={config.accept} multiple={!!config.multiple && tool !== "image-enhance" && routeTool!=="image-studio"} onChange={onSelect} className="hidden"/>}
         {!["qr","textpdf"].includes(mode) && <div role="button" tabIndex={0} onClick={()=>{if(!busy&&files.length===0)inputRef.current?.click();}} onKeyDown={e=>{if((e.key==="Enter"||e.key===" ")&&!busy&&files.length===0){e.preventDefault();inputRef.current?.click();}}} onDragEnter={e=>{e.preventDefault();if(!busy)setIsDragging(true);}} onDragOver={e=>{e.preventDefault();if(!busy)setIsDragging(true);}} onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget))setIsDragging(false);}} onDrop={handleDrop} aria-label={tr("ফাইল আপলোড করুন বা এখানে টেনে আনুন","Upload files or drag them here")} className={`group relative flex ${files.length > 0 && files.every(file => file.type.startsWith("image/")) ? "min-h-0 p-0" : "min-h-44 px-4 py-7"} w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed text-center outline-none transition focus-visible:ring-4 focus-visible:ring-brand-100 ${isDragging?"scale-[1.01] border-emerald-500 bg-emerald-50 shadow-inner":mode==="ocr"?"border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-violet-50/50 hover:border-indigo-400":"border-brand-200 bg-brand-50/40 hover:border-brand-400"} ${busy?"cursor-wait opacity-60":""}`}>{files.length > 0 && files.every(file => file.type.startsWith("image/")) ? <div className={`grid w-full gap-3 p-2 ${files.length > 1 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
           {files.map((file,index) => {
             const matchedResult = downloadResults.find(item => item.kind === "image" && item.name.startsWith(safeName(file.name) + "-"));
@@ -1107,7 +1195,7 @@ export default function ToolConverter() {
               resultLabel={tr("প্রসেস সম্পন্ন","Processing complete")}
               comparePosition={comparePosition}
               onCompareChange={setComparePosition}
-              cropMode={tool==="image-crop" && cropPreset==="free"}
+              cropMode={(tool==="image-crop" || (routeTool==="image-studio" && studioOps.crop)) && cropPreset==="free"}
               cropBox={cropBox}
               onCropBoxChange={setCropBox}
               onReplace={()=>inputRef.current?.click()}
@@ -1135,11 +1223,11 @@ export default function ToolConverter() {
         </section>}
                 {mode==="qr" && <label className="mt-4 block text-xs font-bold text-slate-700">{tr("লিংক বা লেখা","Text or link")}<textarea rows={3} value={qrInput} onChange={e=>setQrInput(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm" placeholder="https://example.com"/></label>}
         {mode==="textpdf" && <label className="mt-4 block text-xs font-bold text-slate-700">{tr("ইংরেজি/ল্যাটিন লেখা","English/Latin text")}<textarea rows={8} value={textInput} onChange={e=>setTextInput(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-3 text-sm"/></label>}
-        {tool==="image-rotate" && <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+        {tool==="image-rotate" && routeTool!=="image-studio" && <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
           <label className="block text-xs font-bold">{tr("ঘোরানোর কোণ","Rotation angle")}<select value={angle} onChange={e=>setAngle(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="90">90° {tr("ডানে","Clockwise")}</option><option value="180">180°</option><option value="270">270° {tr("বামে","Counter-clockwise")}</option></select></label>
           <label className="block text-xs font-bold">{tr("ফ্লিপ","Flip")}<select value={rotateFlip} onChange={e=>setRotateFlip(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="none">{tr("ফ্লিপ নয়","No flip")}</option><option value="horizontal">{tr("আড়াআড়ি — বাম/ডান","Horizontal — left/right")}</option><option value="vertical">{tr("লম্বালম্বি — উপর/নিচ","Vertical — top/bottom")}</option></select></label>
         </div>}
-        {tool==="image-crop" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        {tool==="image-crop" && routeTool!=="image-studio" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <label className="block text-xs font-bold">{tr("ক্রপ অনুপাত","Crop aspect ratio")}<select value={cropPreset} onChange={e=>setCropPreset(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="free">{tr("ফ্রি / কাস্টম","Free / custom")}</option><option value="square">1:1 — Square</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option><option value="9:16">9:16 — {tr("স্টোরি","Story")}</option><option value="3:4">3:4 — {tr("পোর্ট্রেট","Portrait")}</option><option value="4:5">4:5 — {tr("পোর্ট্রেট পোস্ট","Portrait post")}</option><option value="2:3">2:3 — {tr("পোর্ট্রেট","Portrait")}</option><option value="5:4">5:4 — {tr("ল্যান্ডস্কেপ","Landscape")}</option></select></label>
           {cropPreset==="free" && <button type="button" disabled={busy} onClick={()=>setCropBox({x:0,y:0,width:100,height:100})} className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">{tr("ক্রপ বক্স রিসেট","Reset crop box")}</button>}
           <p className="text-[11px] text-slate-500">{tr("ছবির ওপর বক্স টেনে জায়গা বদলান, চার পাশের ৮টি হ্যান্ডেল দিয়ে মাপ ঠিক করুন। রিসেট চাপলে পুরো ছবি নির্বাচন হবে; অনুপাত বাছলে মাঝখান থেকে নির্দিষ্ট মাপে কাটবে।","Drag the crop box to move it and use its 8 handles to resize. Reset selects the full image; an aspect preset crops from the center.")}</p>
@@ -1160,13 +1248,34 @@ export default function ToolConverter() {
           <p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("Real-ESRGAN General v3 দিয়ে ৪× AI restoration করে ২× ছবি তৈরি হয়। GPU-তে ৭৬৮px পর্যন্ত ইনপুট ব্যবহার হয়; GPU ব্যর্থ হলে কম রিসোর্স CPU মোডে ৩৮৪px ইনপুটে চলে। মডেল ও session একই পেজ সেশনে ক্যাশ থাকে, তাই পরের ছবি দ্রুত চলে।","Real-ESRGAN General v3 performs 4× AI restoration and creates a 2× image. GPU input is capped at 768px; if GPU fails, a lower-resource CPU pass uses 384px input. Model and sessions are cached for the page session, so later images run faster.")}</p>
         </div>}
         {tool==="image-scan" && <div className="mt-3 space-y-2 rounded-xl bg-cyan-50 p-3"><p className="text-xs leading-5 text-cyan-900">{tr("উন্নত পেজ শনাক্তকরণ, আলো-ছায়া সামঞ্জস্য, পার্সপেক্টিভ সংশোধন ও উচ্চ রেজোলিউশনে স্ক্যান হবে। একসঙ্গে সর্বোচ্চ ৩০টি ছবি একটি PDF-এ যুক্ত হবে।","Enhanced page detection, illumination normalization, perspective correction and high-resolution output. Up to 30 images are combined into one PDF.")}</p><label className="block text-xs font-bold text-slate-700">{tr("স্ক্যানের ধরন","Scan output")}<select value={scanMode} onChange={e=>setScanMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm sm:max-w-xs"><option value="color">{tr("রঙিন — মূল রঙ বজায় রাখুন","Color — preserve original colors")}</option><option value="gray">{tr("গ্রেস্কেল — পরিষ্কার ডকুমেন্ট","Grayscale — clean document")}</option><option value="bw">{tr("সাদা-কালো — লেখার জন্য","Black & white — text focused")}</option></select></label></div>}
-        {routeTool==="image-studio" && <div className="mb-3 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 p-2.5">
-          <p className="mb-2 px-1 text-[11px] font-extrabold text-emerald-900">{tr("কী করতে চান?","Choose an action")}</p>
-          <div className="grid grid-cols-5 gap-1.5">
-            {[["image-compressor",tr("কমপ্রেস","Compress"),"↓"],["image-resizer",tr("রিসাইজ","Resize"),"↔"],["image-crop",tr("ক্রপ","Crop"),"⌗"],["image-rotate",tr("রোটেট","Rotate"),"↻"],["grayscale-image",tr("B&W","B&W"),"◐"]].map(([value,label,glyph])=><button key={value} type="button" onClick={()=>{setStudioAction(value);setError("");setStatus("");setDownloadResults([]);setProgress(0);}} disabled={busy} className={"flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-[10px] font-extrabold transition "+(tool===value?"border-emerald-600 bg-emerald-600 text-white shadow-sm":"border-white bg-white text-slate-700 hover:border-emerald-300")}><span className="text-base leading-none">{glyph}</span><span className="truncate">{label}</span></button>)}
+        {routeTool==="image-studio" && <div className="mb-3 space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3">
+          <p className="text-xs font-extrabold text-emerald-950">{tr("একটি ছবিতে একাধিক কাজ একসঙ্গে করুন","Apply multiple edits to one image")}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {[["crop","crop",tr("ক্রপ","Crop")],["rotate","rotate-cw",tr("রোটেট","Rotate")],["grayscale","contrast",tr("সাদা-কালো","Grayscale")],["resize","maximize-2",tr("রিসাইজ","Resize")],["compress","minimize-2",tr("কমপ্রেস","Compress")]].map(([key,icon,label])=><label key={key} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white bg-white px-2.5 text-xs font-bold text-slate-700"><input type="checkbox" checked={!!studioOps[key]} disabled={busy} onChange={e=>setStudioOps(current=>({...current,[key]:e.target.checked}))} className="h-4 w-4 accent-emerald-600"/>{label}</label>)}
           </div>
+          <p className="text-[10px] leading-5 text-slate-500">{tr("যে কাজগুলো দরকার সেগুলো টিক দিন। একটি ছবি আপলোড করে সব নির্বাচিত পরিবর্তন একইবারে প্রয়োগ হবে।","Tick the edits you need. Upload one image and all selected changes will be applied in one pass.")}</p>
+        </div>
+        {routeTool==="image-studio" && studioOps.rotate && <div className="mb-3 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
+          <label className="block text-xs font-bold">{tr("ঘোরানোর কোণ","Rotation angle")}<select value={angle} onChange={e=>setAngle(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="90">90° {tr("ডানে","Clockwise")}</option><option value="180">180°</option><option value="270">270° {tr("বামে","Counter-clockwise")}</option></select></label>
+          <label className="block text-xs font-bold">{tr("ফ্লিপ","Flip")}<select value={rotateFlip} onChange={e=>setRotateFlip(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="none">{tr("ফ্লিপ নয়","No flip")}</option><option value="horizontal">{tr("আড়াআড়ি — বাম/ডান","Horizontal — left/right")}</option><option value="vertical">{tr("লম্বালম্বি — উপর/নিচ","Vertical — top/bottom")}</option></select></label>
         </div>}
-        {tool==="image-compressor" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        {routeTool==="image-studio" && studioOps.crop && <div className="mb-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <label className="block text-xs font-bold">{tr("ক্রপ অনুপাত","Crop aspect ratio")}<select value={cropPreset} onChange={e=>setCropPreset(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="free">{tr("ফ্রি / কাস্টম","Free / custom")}</option><option value="square">1:1 — Square</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="3:4">3:4</option><option value="4:5">4:5</option><option value="2:3">2:3</option><option value="5:4">5:4</option></select></label>
+          {cropPreset==="free" && <button type="button" disabled={busy} onClick={()=>setCropBox({x:0,y:0,width:100,height:100})} className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700">{tr("পুরো ছবি নির্বাচন","Select full image")}</button>}
+          <p className="text-[11px] text-slate-500">{tr("ছবির ওপর ক্রপ বক্স টেনে জায়গা ও মাপ ঠিক করুন।","Drag the crop box over the image to set the crop area.")}</p>
+        </div>}
+        {routeTool==="image-studio" && studioOps.resize && <div className="mb-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div className="grid grid-cols-2 gap-2"><label className="block text-xs font-bold">{tr("রিসাইজ পদ্ধতি","Resize mode")}<select value={resizeMode} onChange={e=>setResizeMode(e.target.value)} disabled={busy} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-2"><option value="dimensions">{tr("প্রস্থ/উচ্চতা","Dimensions")}</option><option value="ratio">{tr("অনুপাত","Aspect ratio")}</option></select></label>
+          <label className="block text-xs font-bold">{tr("দ্রুত সাইজ","Quick size")}<select value={resizePreset} onChange={e=>setResizePreset(e.target.value)} disabled={busy||resizeMode!=="dimensions"} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-2"><option value="custom">{tr("কাস্টম","Custom")}</option><option value="small">640px</option><option value="medium">1280px</option><option value="large">1920px</option><option value="hd">2560px</option></select></label></div>
+          {resizeMode==="dimensions" ? <div className="grid grid-cols-2 gap-2"><label className="text-xs font-bold">{tr("প্রস্থ (px)","Width (px)")}<input type="number" min="1" value={width} onChange={e=>setWidth(e.target.value)} disabled={busy||resizePreset!=="custom"} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-2"/></label><label className="text-xs font-bold">{tr("উচ্চতা (px)","Height (px)")}<input type="number" min="1" value={height} onChange={e=>setHeight(e.target.value)} disabled={busy||resizePreset!=="custom"||resizeLock} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-2"/></label></div> : <label className="block text-xs font-bold">{tr("রেশিও","Aspect ratio")}<select value={resizeRatio} onChange={e=>setResizeRatio(e.target.value)} disabled={busy} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-2"><option value="original">{tr("মূল অনুপাত","Original")}</option><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="3:2">3:2</option><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="3:4">3:4</option></select></label>}
+          <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={resizeLock} onChange={e=>setResizeLock(e.target.checked)} disabled={busy} className="h-4 w-4"/>{tr("অনুপাত ঠিক রাখুন","Keep proportions")}</label>
+        </div>}
+        {routeTool==="image-studio" && studioOps.compress && <div className="mb-3 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <div className="grid grid-cols-2 gap-2"><label className="block text-xs font-bold">{tr("আউটপুট ফরম্যাট","Output format")}<select value={compressFormat} onChange={e=>setCompressFormat(e.target.value)} disabled={busy} className="mt-1 min-h-10 w-full rounded-lg border bg-white px-2"><option value="image/jpeg">JPG / JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option><option value="image/avif">AVIF (browser support)</option></select></label>
+          <label className="block text-xs font-bold">{tr("লক্ষ্য সাইজ","Target size")}<div className="mt-1 flex gap-1"><input type="number" min="1" value={resizeTargetMB} onChange={e=>setResizeTargetMB(e.target.value)} disabled={busy||compressFormat==="image/png"} className="min-h-10 w-full min-w-0 rounded-lg border bg-white px-2"/><select value={resizeTargetUnit} onChange={e=>setResizeTargetUnit(e.target.value)} disabled={busy||compressFormat==="image/png"} className="min-h-10 rounded-lg border bg-white px-2"><option value="KB">KB</option><option value="MB">MB</option></select></div></label></div>
+          <label className="block text-xs font-bold">{tr("ছবির গুণমান","Image quality")}: {quality}%<input type="range" min="20" max="100" value={quality} onChange={e=>setQuality(Number(e.target.value))} disabled={busy||compressFormat==="image/png"} className="mt-2 w-full"/></label>
+        </div>}
+        {tool==="image-compressor" && routeTool!=="image-studio" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <div className="grid gap-3 sm:grid-cols-2"><label className="block text-xs font-bold">{tr("আউটপুট ফরম্যাট","Output format")}<select value={compressFormat} onChange={e=>setCompressFormat(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG {tr("(লসলেস, সাইজ বেশি হতে পারে)","(lossless, may be larger)")}</option></select></label><label className="block text-xs font-bold">{tr("লক্ষ্য ফাইল সাইজ (KB)","Target file size (KB)")}<input type="number" min="20" max="20000" value={targetSize} onChange={e=>setTargetSize(e.target.value)} disabled={busy||compressFormat==="image/png"} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"/><span className="mt-1 block text-[10px] font-normal text-slate-500">{tr("সম্ভব হলে এই সাইজের কাছাকাছি নামাবে; নিশ্চিত সীমা নয়।","Attempts to get close to this size; not a guaranteed limit.")}</span></label></div>
           {files?.[0] && <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs sm:grid-cols-3">
             <div><p className="text-slate-500">{tr("মূল ফাইল সাইজ","Original file size")}</p><p className="mt-1 text-base font-extrabold text-slate-900">{(files[0].size/1024).toFixed(1)} KB</p></div>
@@ -1176,7 +1285,7 @@ export default function ToolConverter() {
           </div>}
           <label className="block text-xs font-bold">{tr("ছবির গুণমান","Image quality")}: {quality}%<input type="range" min="20" max="95" value={quality} onChange={e=>setQuality(Number(e.target.value))} disabled={busy||compressFormat==="image/png"} className="mt-2 w-full sm:max-w-sm"/></label>
         </div>}
-        {tool==="image-resizer" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        {tool==="image-resizer" && routeTool!=="image-studio" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <div><p className="mb-2 text-xs font-extrabold text-slate-800">{tr("আপনি কী পরিবর্তন করতে চান?","What would you like to change?")}</p><div className="grid grid-cols-3 gap-2">
             {[["dimensions",tr("ছবির সাইজ","Dimensions")],["ratio",tr("রেশিও","Aspect ratio")],["file-size",tr("MB কমানো","File size")]].map(([v,label])=><button key={v} type="button" onClick={()=>setResizeMode(v)} disabled={busy} className={`min-h-11 rounded-lg border px-2 text-xs font-bold ${resizeMode===v?"border-brand-600 bg-brand-50 text-brand-800":"border-slate-200 bg-white text-slate-600"}`}>{label}</button>)}
           </div></div>
