@@ -718,9 +718,12 @@ export default function ToolConverter() {
         }
         if(logoData){const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=logoData;});const box=px*.22;ctx.fillStyle=qrLight;ctx.beginPath();ctx.roundRect((px-box)/2,(px-box)/2,box,box,unit);ctx.fill();ctx.drawImage(img,(px-box*.82)/2,(px-box*.82)/2,box*.82,box*.82);}
         ctx.fillStyle=qrDark;ctx.textAlign="center";ctx.font="bold "+Math.max(12,px*.032)+"px Arial";ctx.fillText(qrLabel,px/2,px-unit*.2);
+        const pngData=canvas.toDataURL("image/png");
         const pngBlob=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("PNG export failed")),"image/png"));
+        const pdf=new jsPDF({unit:"px",format:[px,px]});pdf.addImage(pngData,"PNG",0,0,px,px);
+        const pdfBlob=pdf.output("blob");
         canvas.width=0;canvas.height=0;
-        setDownloadResults([{ name: "digital-point-qr.png", blob: pngBlob, kind: "image" }, { name: "digital-point-qr.svg", blob: svgBlob, kind: "image" }]);
+        setDownloadResults([{ name: "digital-point-qr.png", blob: pngBlob, kind: "image" }, { name: "digital-point-qr.svg", blob: svgBlob, kind: "image" }, { name: "digital-point-qr.pdf", blob: pdfBlob, kind: "pdf" }]);
         setResultText(""); setStatus(tr("QR কোড তৈরি হয়েছে। PNG ও SVG—দুই ফরম্যাটেই ডাউনলোড করতে পারবেন।","QR code created. You can download both PNG and SVG formats.")); setProgress(100);
       } else if (mode === "textpdf") {
         const doc = new jsPDF({unit:"pt",format:"a4"});
