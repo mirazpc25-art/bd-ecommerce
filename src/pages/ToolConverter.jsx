@@ -517,9 +517,12 @@ async function createFullResolutionCutout(file, mask) {
 }
 
 export default function ToolConverter() {
-  const { tool } = useParams();
+  const { tool: routeTool } = useParams();
   const { t } = useLanguage();
-  const config = CONFIG[tool];
+  const [studioAction, setStudioAction] = useState("image-compressor");
+  const tool = routeTool === "image-studio" ? studioAction : routeTool;
+  const baseConfig = CONFIG[tool];
+  const config = routeTool === "image-studio" && baseConfig ? { ...baseConfig, title: ["অল-ইন-ওয়ান ইমেজ টুল", "All-in-One Image Studio"], description: ["এক জায়গায় ছবি কমপ্রেস, রিসাইজ, ক্রপ, রোটেট ও সাদা-কালো করুন।", "Compress, resize, crop, rotate and grayscale images in one place."], accept: "image/*", multiple: true } : baseConfig;
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -569,11 +572,11 @@ export default function ToolConverter() {
    
     enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = [];
     return () => { backgroundUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); backgroundUrlsRef.current = []; enhanceUrlsRef.current.forEach(url => URL.revokeObjectURL(url)); enhanceUrlsRef.current = []; };
-  }, [tool]);
+  }, [routeTool]);
 
   const [compressEstimate, setCompressEstimate] = useState(null);
   useEffect(() => {
-    if (tool !== "image-compressor" || !files?.[0]) { setCompressEstimate(null); return; }
+    if ((routeTool !== "image-studio" && tool !== "image-compressor") || !files?.[0]) { setCompressEstimate(null); return; }
     let cancelled = false;
     const file = files[0];
     (async () => {
@@ -593,7 +596,7 @@ export default function ToolConverter() {
       finally { bitmap?.close?.(); }
     })();
     return () => { cancelled = true; };
-  }, [tool, files, compressFormat, quality]);
+  }, [routeTool, tool, files, compressFormat, quality]);
 
   if (!config) return <main className="container-shell py-10"><Link to="/tools" className="text-sm font-bold text-brand-700">{tr("টুলসে ফিরে যান","Back to Tools")}</Link><p className="mt-5">{tr("এই টুলটি পাওয়া যায়নি।","This tool was not found.")}</p></main>;
   if (tool === "pdf-editor") return <PdfEditor />;
@@ -1157,6 +1160,12 @@ export default function ToolConverter() {
           <p className="mt-2 text-[11px] leading-5 text-slate-600">{tr("Real-ESRGAN General v3 দিয়ে ৪× AI restoration করে ২× ছবি তৈরি হয়। GPU-তে ৭৬৮px পর্যন্ত ইনপুট ব্যবহার হয়; GPU ব্যর্থ হলে কম রিসোর্স CPU মোডে ৩৮৪px ইনপুটে চলে। মডেল ও session একই পেজ সেশনে ক্যাশ থাকে, তাই পরের ছবি দ্রুত চলে।","Real-ESRGAN General v3 performs 4× AI restoration and creates a 2× image. GPU input is capped at 768px; if GPU fails, a lower-resource CPU pass uses 384px input. Model and sessions are cached for the page session, so later images run faster.")}</p>
         </div>}
         {tool==="image-scan" && <div className="mt-3 space-y-2 rounded-xl bg-cyan-50 p-3"><p className="text-xs leading-5 text-cyan-900">{tr("উন্নত পেজ শনাক্তকরণ, আলো-ছায়া সামঞ্জস্য, পার্সপেক্টিভ সংশোধন ও উচ্চ রেজোলিউশনে স্ক্যান হবে। একসঙ্গে সর্বোচ্চ ৩০টি ছবি একটি PDF-এ যুক্ত হবে।","Enhanced page detection, illumination normalization, perspective correction and high-resolution output. Up to 30 images are combined into one PDF.")}</p><label className="block text-xs font-bold text-slate-700">{tr("স্ক্যানের ধরন","Scan output")}<select value={scanMode} onChange={e=>setScanMode(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-lg border border-cyan-200 bg-white px-3 text-sm sm:max-w-xs"><option value="color">{tr("রঙিন — মূল রঙ বজায় রাখুন","Color — preserve original colors")}</option><option value="gray">{tr("গ্রেস্কেল — পরিষ্কার ডকুমেন্ট","Grayscale — clean document")}</option><option value="bw">{tr("সাদা-কালো — লেখার জন্য","Black & white — text focused")}</option></select></label></div>}
+        {routeTool==="image-studio" && <div className="mb-3 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 p-2.5">
+          <p className="mb-2 px-1 text-[11px] font-extrabold text-emerald-900">{tr("কী করতে চান?","Choose an action")}</p>
+          <div className="grid grid-cols-5 gap-1.5">
+            {[["image-compressor",tr("কমপ্রেস","Compress"),"↓"],["image-resizer",tr("রিসাইজ","Resize"),"↔"],["image-crop",tr("ক্রপ","Crop"),"⌗"],["image-rotate",tr("রোটেট","Rotate"),"↻"],["grayscale-image",tr("B&W","B&W"),"◐"]].map(([value,label,glyph])=><button key={value} type="button" onClick={()=>{setStudioAction(value);setError("");setStatus("");setDownloadResults([]);setProgress(0);}} disabled={busy} className={"flex min-h-[58px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-[10px] font-extrabold transition "+(tool===value?"border-emerald-600 bg-emerald-600 text-white shadow-sm":"border-white bg-white text-slate-700 hover:border-emerald-300")}><span className="text-base leading-none">{glyph}</span><span className="truncate">{label}</span></button>)}
+          </div>
+        </div>}
         {tool==="image-compressor" && <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
           <div className="grid gap-3 sm:grid-cols-2"><label className="block text-xs font-bold">{tr("আউটপুট ফরম্যাট","Output format")}<select value={compressFormat} onChange={e=>setCompressFormat(e.target.value)} disabled={busy} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG {tr("(লসলেস, সাইজ বেশি হতে পারে)","(lossless, may be larger)")}</option></select></label><label className="block text-xs font-bold">{tr("লক্ষ্য ফাইল সাইজ (KB)","Target file size (KB)")}<input type="number" min="20" max="20000" value={targetSize} onChange={e=>setTargetSize(e.target.value)} disabled={busy||compressFormat==="image/png"} className="mt-1.5 min-h-10 w-full rounded-xl border bg-white px-3"/><span className="mt-1 block text-[10px] font-normal text-slate-500">{tr("সম্ভব হলে এই সাইজের কাছাকাছি নামাবে; নিশ্চিত সীমা নয়।","Attempts to get close to this size; not a guaranteed limit.")}</span></label></div>
           {files?.[0] && <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs sm:grid-cols-3">
