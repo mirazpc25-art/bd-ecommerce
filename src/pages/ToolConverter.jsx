@@ -571,6 +571,7 @@ export default function ToolConverter() {
   const [qrDark, setQrDark] = useState("#111827");
   const [qrLight, setQrLight] = useState("#ffffff");
   const [qrDesign, setQrDesign] = useState("classic");
+  const [qrPreset, setQrPreset] = useState("custom");
   const [qrGradient, setQrGradient] = useState(false);
   const [qrLogo, setQrLogo] = useState(null);
   const [qrLogoPreview, setQrLogoPreview] = useState("");
@@ -665,7 +666,7 @@ export default function ToolConverter() {
       if (mode === "qr") {
         const qr = (await import("qrcode")).default;
         const a = qrInput.trim(), b = qrSecondary.trim(), d = qrTertiary.trim();
-        let payload = a;
+        let payload = qrType === "url" && a && !/^https?:\\/\\//i.test(a) ? "https://" + a : a;
         if (qrType === "wifi") {
           if (!a || !b) throw new Error(tr("Wi-Fi নাম (SSID) ও পাসওয়ার্ড দিন।","Enter the Wi-Fi name (SSID) and password."));
           const esc = value => value.replace(/([\\\\;,:"])/g, "\\\\$1");
@@ -1335,6 +1336,13 @@ export default function ToolConverter() {
             <label className="mt-3 block text-xs font-bold">{tr("নিজের লোগো যুক্ত করুন (ঐচ্ছিক)","Add your logo (optional)")}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files?.[0]||null;setQrLogo(file);setQrLogoPreview(file?URL.createObjectURL(file):"");}} className="mt-1.5 block w-full text-xs"/></label>
             {qrLogoPreview && <div className="mt-2 flex items-center gap-2"><img src={qrLogoPreview} alt="Logo preview" className="h-10 w-10 rounded border bg-white object-contain p-1"/><button type="button" onClick={()=>{URL.revokeObjectURL(qrLogoPreview);setQrLogo(null);setQrLogoPreview("");}} className="text-xs font-bold text-rose-600">{tr("লোগো সরান","Remove logo")}</button></div>}
             <p className="mt-2 text-[10px] leading-4 text-amber-700">{tr("লোগো দিলে Error Correction H রাখুন এবং QR কোড স্ক্যান করে পরীক্ষা করুন।","When adding a logo, use Error Correction H and test-scan the QR code.")}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3">
+            <p className="mb-2 text-xs font-extrabold text-slate-800">{tr("দ্রুত সেটিংস","Quick presets")}</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[["web",tr("ওয়েব / স্ক্রিন","Web / screen")],["print",tr("প্রিন্ট","Print")],["sticker",tr("স্টিকার","Sticker")],["custom",tr("কাস্টম","Custom")]].map(([v,label])=><button key={v} type="button" disabled={busy} aria-pressed={qrPreset===v} onClick={()=>{setQrPreset(v);if(v==="web"){setQrSize("512");setQrCorrection("M");setQrMargin("3");setQrDark("#111827");setQrLight("#ffffff");}else if(v==="print"){setQrSize("1600");setQrCorrection("H");setQrMargin("4");setQrDark("#000000");setQrLight("#ffffff");}else if(v==="sticker"){setQrSize("800");setQrCorrection("H");setQrMargin("4");setQrDark("#111827");setQrLight("#ffffff");}}} className={"min-h-9 rounded-lg border px-2 text-[11px] font-bold "+(qrPreset===v?"border-indigo-600 bg-indigo-50 text-indigo-700":"border-slate-200 bg-white text-slate-600")}>{label}</button>)}
+            </div>
+            <p className="mt-2 text-[10px] leading-4 text-slate-500">{tr("প্রিন্ট বা স্টিকারের জন্য বড় সাইজ, High correction এবং পর্যাপ্ত সাদা মার্জিন ব্যবহার করুন। কাস্টম বেছে নিলে বর্তমান সেটিংস অপরিবর্তিত থাকবে।","For print or stickers, use a larger size, High correction and enough quiet-zone margin. Custom keeps your current settings unchanged.")}</p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <label className="block text-xs font-bold text-slate-700">{tr("QR সাইজ","QR size")}<select value={qrSize} onChange={e=>setQrSize(e.target.value)} disabled={busy} className="mt-1 min-h-9 w-full rounded-lg border bg-white px-2"><option value="256">256 px</option><option value="512">512 px</option><option value="800">800 px</option><option value="1024">1024 px</option><option value="1600">1600 px</option></select></label>
