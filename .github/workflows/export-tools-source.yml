@@ -1,0 +1,44 @@
+name: Export Website Tools Source
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/export-tools-source.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package tool source files
+        run: |
+          mkdir -p DigiTools-Source/src/pages DigiTools-Source/src/components DigiTools-Source/src/utils DigiTools-Source/src/workers DigiTools-Source/src/styles
+          cp src/pages/ToolConverter.jsx src/pages/Tools.jsx DigiTools-Source/src/pages/
+          cp src/components/DocumentScanEditor.jsx src/components/IDCardScanner.jsx src/components/PdfEditor.jsx DigiTools-Source/src/components/
+          cp src/utils/documentScanner.js DigiTools-Source/src/utils/
+          cp src/workers/backgroundRemoval.worker.js DigiTools-Source/src/workers/
+          cp src/styles/index.css DigiTools-Source/src/styles/
+          cp package.json DigiTools-Source/
+          cat > DigiTools-Source/README.md <<'EOF'
+          # Website Tools Source
+          This archive contains the source files that implement the website's Tools section and its supporting scanner/PDF components.
+          
+          Main tool page: src/pages/Tools.jsx
+          Tool implementations: src/pages/ToolConverter.jsx
+          Supporting components: src/components/
+          Scanner utilities and worker: src/utils/ and src/workers/
+          Shared stylesheet: src/styles/index.css
+          
+          These are source files from the repository's main branch at the time this archive was generated. This is not a standalone project; it relies on the rest of the website source tree and dependencies listed in package.json.
+          EOF
+          cd DigiTools-Source
+          zip -r ../DigiTools-Tools-Source.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DigiTools-Tools-Source
+          path: DigiTools-Tools-Source.zip
+          if-no-files-found: error
+          retention-days: 30
