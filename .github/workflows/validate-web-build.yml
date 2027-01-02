@@ -24,3 +24,33 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build website
         run: npm run build
+      - name: Package website tools source
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p DigiTools-Source/src/pages DigiTools-Source/src/components DigiTools-Source/src/utils DigiTools-Source/src/workers DigiTools-Source/src/styles
+          cp src/pages/ToolConverter.jsx src/pages/Tools.jsx DigiTools-Source/src/pages/
+          cp src/components/DocumentScanEditor.jsx src/components/IDCardScanner.jsx src/components/PdfEditor.jsx DigiTools-Source/src/components/
+          cp src/utils/documentScanner.js DigiTools-Source/src/utils/
+          cp src/workers/backgroundRemoval.worker.js DigiTools-Source/src/workers/
+          cp src/styles/index.css DigiTools-Source/src/styles/
+          cp package.json DigiTools-Source/
+          cat > DigiTools-Source/README.md <<'EOF'
+          # Website Tools Source
+          This archive contains the source files implementing the website Tools section and supporting scanner/PDF components.
+          Main tools page: src/pages/Tools.jsx
+          Tool implementations: src/pages/ToolConverter.jsx
+          Supporting components: src/components/
+          Scanner utilities and worker: src/utils/ and src/workers/
+          Shared stylesheet: src/styles/index.css
+          This is not a standalone project; it relies on the rest of the website source tree and dependencies listed in package.json.
+          EOF
+          cd DigiTools-Source
+          zip -r ../DigiTools-Tools-Source.zip .
+      - name: Upload tools source ZIP
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DigiTools-Tools-Source
+          path: DigiTools-Tools-Source.zip
+          if-no-files-found: error
+          retention-days: 30
